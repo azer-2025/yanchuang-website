@@ -1,3 +1,4 @@
+import {changes,installAudit,system,type Actor} from './audit'
 import {Pool,PoolClient} from 'pg'
 import {join} from 'node:path'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
@@ -43,6 +44,7 @@ export async function init(){
    CREATE TABLE IF NOT EXISTS media (id uuid PRIMARY KEY,name text NOT NULL,mime text NOT NULL,bytes integer NOT NULL,created timestamptz DEFAULT now());
    CREATE TABLE IF NOT EXISTS history (revision int PRIMARY KEY,content jsonb NOT NULL,saved timestamptz DEFAULT now());
   `)
+  await installAudit(db)
   if(!(await db.query('SELECT 1 FROM admins')).rowCount){
    const pass=config.production?config.initialPassword:randomBytes(18).toString('base64url')
    if(!pass||pass.trim().length<12||pass.length>128)throw Error('首次初始化生产库需要 YC_INITIAL_ADMIN_PASSWORD（12–128 位）')
@@ -74,10 +76,10 @@ export async function read(admin=false,db:PoolClient|Pool=pool){
  const {settings,cases,revision}=rows[0]
  return {revision:revision as number,data:{...settings,cases} as Snapshot}
 }
-export async function save(data:Snapshot,version:number){
- return transaction(db=>saveWithin(db,data,version))
+export async function save(data:Snapshot,version:number,who:Actor=system){
+ return transaction(db=>saveWithin(db,data,version,who))
 }
-export async function saveWithin(db:PoolClient,data:Snapshot,version:number){
+export async function saveWithin(db:PoolClient,data:Snapshot,version:number,who?:Actor){
   check(data)
   await db.query('SELECT id FROM site WHERE id=1 FOR UPDATE')
   const before=await read(true,db)
@@ -93,5 +95,6 @@ export async function saveWithin(db:PoolClient,data:Snapshot,version:number){
   await db.query('DELETE FROM history WHERE revision<=$1',[version-50])
   await writeProjects(db,cases)
   await db.query('UPDATE site SET settings=$1,revision=revision+1 WHERE id=1',[settings])
+  if(who)await changes(db,who,before.data,data,version+1)
   return read(true,db)
 }

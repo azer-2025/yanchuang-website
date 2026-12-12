@@ -1,3 +1,4 @@
+import {audit,system,type Actor} from './audit'
 import {BadRequestException,ConflictException} from '@nestjs/common'
 import {createHash,randomUUID} from 'node:crypto'
 import {createReadStream} from 'node:fs'
@@ -100,15 +101,20 @@ async function capture(db:PoolClient,kind:Kind){
   return {id,projects:current.data.cases.length,files:items.length}
  }finally{await rm(staging,{recursive:true,force:true})}
 }
-export function createBackup(kind:'auto'|'manual'){
+export function createBackup(kind:'auto'|'manual',who:Actor=system){
  return exclusive(async db=>{
-  if(kind==='manual')return capture(db,kind)
+  if(kind==='manual'){
+   const result=await capture(db,kind)
+   await audit(db,who,'backup','手动备份',result.id)
+   return result
+  }
   const previous=(await directories()).filter(e=>e.kind==='auto')
   if(previous.length&&Date.now()-previous[0].at<day){
    try{await load(previous[0].id);return null}catch{/* replace a broken manifest */}
   }
   const result=await capture(db,'auto')
   await load(result.id)
+  await audit(db,who,'backup','自动备份',result.id)
   for(const old of previous.slice(retention-1)){
    await rm(join(folder,old.id),{recursive:true})
   }
@@ -118,7 +124,7 @@ export function createBackup(kind:'auto'|'manual'){
 export function startBackups(){
  const run=async()=>{
   try{await createBackup('auto');failure=false}
-  catch(error){failure=true;console.error('自动备份未完成',error)}
+  catch(error){failure=true;console.error('自动备份未完成',error);await audit(pool,system,'backup','自动备份失败','请检查服务日志',false).catch(()=>{})}
  }
  void run()
  setInterval(run,60*60*1000).unref()
@@ -145,7 +151,7 @@ async function repair(id:string,items:Entry[]){
   }finally{await rm(temp,{force:true})}
  }
 }
-export function restore(id:string,revision:number){
+export function restore(id:string,revision:number,who:Actor=system){
  return exclusive(async db=>{
   const current=await db.query('SELECT revision FROM site WHERE id=1 FOR UPDATE')
   if(current.rows[0].revision!==revision)throw new ConflictException('内容已更新，请刷新后重新选择恢复点。')
@@ -160,7 +166,9 @@ export function restore(id:string,revision:number){
    await db.query(`INSERT INTO media(id,name,mime,bytes,created) VALUES ($1,$2,$3,$4,$5)
     ON CONFLICT(id) DO NOTHING`,[m.id,m.name,m.mime,m.bytes,m.created])
   }
-  return saveWithin(db,target.data,revision)
+  const result=await saveWithin(db,target.data,revision)
+  await audit(db,who,'backup','恢复数据',id+' → 版本 '+result.revision)
+  return result
  }).catch(error=>{
   if(error instanceof ConflictException)throw error
   console.error('恢复失败',error)

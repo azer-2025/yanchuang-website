@@ -19,8 +19,17 @@ async function call(endpoint,body,expected=200,useLogin=true){
 }
 async function test(){
  await call('admin/content',undefined,401)
+ await call('admin/events',undefined,401)
+ await call('admin/sessions',undefined,401)
  await call('admin/content',{},401)
  await call('login',{username:'admin',password:pass},201)
+ const sessions=await call('admin/sessions')
+ assert.equal(sessions.filter(s=>s.current).length,1)
+ assert.ok(sessions.every(s=>!('token' in s)))
+ const events=await call('admin/events?filter=auth')
+ assert.equal(events.rows[0].action,'登录成功')
+ assert.ok(!JSON.stringify(events).includes(pass))
+ console.log('PASS authenticated audit and session list')
  let state=await call('admin/content')
  const original=structuredClone(state.data)
  const id='verify-'+crypto.randomUUID()
@@ -45,6 +54,9 @@ async function test(){
   state=await call('admin/content',{revision:state.revision,data})
   assert.equal(await visible(),true)
   assert.deepEqual(await call(file,undefined,200,false),raw)
+  const log=await call('admin/events?filter=content')
+  assert.ok(log.rows.some(e=>e.action==='发布项目'&&e.ok))
+  assert.ok((await call('admin/events?filter=media')).rows.some(e=>e.action==='上传素材'))
   console.log('PASS draft isolation, revision conflict, publishing and public file delivery')
  }finally{
   if(saved){

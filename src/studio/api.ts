@@ -9,6 +9,7 @@ export async function api<T>(path:string,body?:unknown,method=body?'POST':'GET')
   method,headers:{'X-YC-Client':'studio',...(!file&&body?{'Content-Type':'application/json'}:{})},
   cache:'no-store',body:file?body:body?JSON.stringify(body):undefined
  })
+ if(response.status===401&&path.startsWith("admin/"))window.dispatchEvent(new Event("yc-expired"))
  const result=await response.json().catch(()=>null)
  if(!response.ok||!result)throw new ApiError(result?.message||'服务暂时不可用，请稍后重试。',response.status)
  return result

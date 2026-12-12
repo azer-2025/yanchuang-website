@@ -65,7 +65,9 @@ function loadConfig(mode=process.env.YC_ENV||process.env.NODE_ENV||'development'
   throw Error('生产环境不能连接默认本地开发库')
  if(!['true','false'].includes(env.YC_DB_SSL??'false')||(embedded&&db.ssl))throw Error('YC_DB_SSL 无效')
  if((env.YC_STORAGE??'local')!=='local')throw Error('当前只支持 YC_STORAGE=local')
- return {production,webPort,apiHost,apiPort,origins,hosts,root,uploads,db,embedded,
+ const proxy=production?env.YC_TRUSTED_PROXY:undefined
+ if(proxy&&!require('node:net').isIP(proxy))throw Error('YC_TRUSTED_PROXY 必须为代理服务器 IP')
+ return {proxy,production,webPort,apiHost,apiPort,origins,hosts,root,uploads,db,embedded,
   initialPassword:production?env.YC_INITIAL_ADMIN_PASSWORD:undefined}
 }
 module.exports={loadConfig}

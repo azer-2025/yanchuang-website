@@ -1,7 +1,8 @@
+import {Security} from './Security'
 import {Backups} from './Backups'
 import {Select} from './Select'
 import {useEffect,useState} from 'react'
-import {LayoutDashboard,Layers3,FolderTree,Images,SlidersHorizontal,KeyRound,LogOut,
+import {LayoutDashboard,Layers3,FolderTree,Images,SlidersHorizontal,KeyRound,ShieldCheck,LogOut,
  ArrowUpRight,Plus,Search,Star,ChevronLeft,ChevronRight,Trash2,ArrowRight,LockKeyhole,Eye,EyeOff,FolderOpen,Check} from 'lucide-react'
 import type {Case,Database} from '../prototype/model'
 import {businessZones} from '../prototype/business'
@@ -15,7 +16,7 @@ import './studio.css'
 
 const pages=[
  ['overview','工作台',LayoutDashboard],['cases','项目管理',Layers3],['zones','方向与分类',FolderTree],
- ['media','素材库',Images],['settings','官网设置',SlidersHorizontal],['account','账号与数据',KeyRound]
+ ['media','素材库',Images],['settings','官网设置',SlidersHorizontal],['account','账号与数据',KeyRound],['security','安全与日志',ShieldCheck]
 ] as const
 const route=()=>location.pathname.split('/')[2]||'overview'
 function Brand(){return <div className="yc-brand"><svg viewBox="0 0 34 34" fill="none"><rect width="34" height="34" rx="10" fill="var(--accent)"/><path d="M5 18C16 5 16 25 29 13M5 22C16 9 16 29 29 17" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>研创亦行</div>}
@@ -137,7 +138,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
       return <button key={z.id} data-zone={z.id} onClick={()=>{open('cases','已发布',z.id)}}><span>{z.name.replace('方向','')}<b>{n}</b></span><i><em style={{width:n*100/(published.length||1)+'%'}}/></i></button>
      })}</section></div>
     </>:tab==='cases'?list:tab==='media'?<section><Picker library onChange={()=>{count(n=>n+1);tell('素材已上传')}}/><p>图片支持 JPEG、PNG、WebP，最大 12 MB。视频支持 MP4、WebM，最大 200 MB。</p><MediaGrid key={uploads}/></section>:
-    tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{refresh(next);notify()}}/></div><Account db={db} save={save}/></>:<Configuration key={snap.revision} tab={tab} db={db} save={save}/>}
+    tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{refresh(next);notify()}}/></div><Account db={db} save={save}/></>:<Configuration key={snap.revision} tab={tab} db={db} save={save}/>}
    </fieldset></div>
   </main>
   {modal}
@@ -150,7 +151,20 @@ export default function Studio(){
   try{set(await api<Snapshot>('admin/content'))}
   catch(e){if(e instanceof ApiError&&e.status===401)set(null);else report(readable(e))}
  }
- useEffect(()=>{document.title='研创亦行 · 管理中心';load()},[])
+ useEffect(()=>{
+  document.title='研创亦行 · 管理中心'
+  const expired=()=>set(null)
+  window.addEventListener('yc-expired',expired)
+  load()
+  return ()=>window.removeEventListener('yc-expired',expired)
+ },[])
+ useEffect(()=>{
+  if(!snap)return
+  const check=()=>{if(!document.hidden)void api('admin/session').catch(()=>{})}
+  const timer=setInterval(check,60000)
+  window.addEventListener('focus',check)
+  return ()=>{clearInterval(timer);window.removeEventListener('focus',check)}
+ },[snap])
  return <div className="yc">{problem?<div className="yc-empty">{problem}<button onClick={()=>location.reload()}>重试</button></div>:snap===undefined?null:
   snap?<Workspace snap={snap} refresh={set} logout={async()=>{try{await api('logout',{});set(null)}catch(e){report(readable(e))}}}/>:<Login done={load}/>}</div>
 }
