@@ -10,7 +10,7 @@ export async function api<T>(path:string,body?:unknown,method=body?'POST':'GET')
   cache:'no-store',body:file?body:body?JSON.stringify(body):undefined
  })
  const result=await response.json().catch(()=>null)
- if(!response.ok||!result)throw new ApiError(result?.message||'本地服务未连接，请运行启动预览。',response.status)
+ if(!response.ok||!result)throw new ApiError(result?.message||'服务暂时不可用，请稍后重试。',response.status)
  return result
 }
 export const readable=(error:unknown)=>error instanceof Error?error.message:'请求失败，请重试'

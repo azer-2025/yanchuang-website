@@ -2,14 +2,15 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const assert=require('node:assert/strict')
-const root=path.join(process.env.LOCALAPPDATA,'YanchuangStudio')
+const {root,origins,embedded}=require('./config.cjs').loadConfig()
+if(!embedded)throw Error('仅允许在开发环境的内置数据库运行此脚本')
 const pass=fs.readFileSync(path.join(root,'初始登录.txt'),'utf8').split('\n')[1].trim()
-const base='http://127.0.0.1:5173/api/'
+const base=origins[0]+'/api/'
 let cookie=''
 async function call(endpoint,body,expected=200,useLogin=true){
  const form=body instanceof FormData
  const r=await fetch(base+endpoint,{method:!body?'GET':endpoint==='admin/content'?'PUT':'POST',
- headers:{origin:'http://127.0.0.1:5173','x-yc-client':'studio',...(form?{}:{'content-type':'application/json'}),...(useLogin&&cookie?{cookie}:{})},
+ headers:{origin:origins[0],'x-yc-client':'studio',...(form?{}:{'content-type':'application/json'}),...(useLogin&&cookie?{cookie}:{})},
  body:form?body:JSON.stringify(body)})
  if(r.status!==expected)throw Error(endpoint+' expected '+expected+' got '+r.status+' '+(await r.text()).slice(0,160))
  if(endpoint==='login'&&r.ok)cookie=r.headers.get('set-cookie').split(';')[0]

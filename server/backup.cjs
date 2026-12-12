@@ -1,7 +1,7 @@
 // Exports business content and media. Intentionally excludes credentials and sessions.
-const {pool,files,root}=require('./dist/server/store')
+const {pool,storage,root}=require('./dist/server/store')
 const {join}=require('node:path')
-const {mkdir,copyFile,writeFile,stat}=require('node:fs/promises')
+const {mkdir,writeFile,stat}=require('node:fs/promises')
 async function backup(){
  const client=await pool.connect()
  const date=new Date().toISOString().replace(/[:.]/g,'-')
@@ -15,7 +15,7 @@ async function backup(){
   await mkdir(join(folder,'uploads'),{recursive:true})
   for(const item of media){
    const path=join(folder,'uploads',item.id)
-   await copyFile(join(files,item.id),path)
+   await storage.exportTo(item.id,path)
    if((await stat(path)).size!==item.bytes)throw Error('Incomplete media copy')
   }
   await writeFile(join(folder,'content.json'),JSON.stringify({revision,data:{...settings,cases},media},null,2))

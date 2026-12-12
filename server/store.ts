@@ -1,16 +1,20 @@
 import {Pool,PoolClient} from 'pg'
 import {join} from 'node:path'
-import {existsSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs'
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import {randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {BadRequestException,ConflictException} from '@nestjs/common'
 import {initial,check,referenced,Snapshot} from './content'
 
-export const root=join(process.env.LOCALAPPDATA!,'YanchuangStudio')
-export const files=join(root,'uploads')
-mkdirSync(files,{recursive:true})
-export const pool=new Pool({host:'127.0.0.1',port:55439,database:'yanchuang',user:'yc_app',
- password:readFileSync(join(root,'app.key'),'utf8').trim(),connectionTimeoutMillis:5000})
+import {localStorage} from './storage'
+import {loadConfig} from './config.cjs'
+
+export const config=loadConfig()
+export const {root,uploads:files}=config
+mkdirSync(files,{recursive:true,mode:0o700})
+export const storage=localStorage(files)
+export const pool=new Pool({...config.db,
+ password:config.db.password??readFileSync(join(root,'app.key'),'utf8').trim(),connectionTimeoutMillis:5000})
 const derive=promisify(scrypt)
 export async function hash(password:string,salt=randomBytes(16).toString('hex')){
  const bytes=await derive(password,salt,64) as Buffer
@@ -40,12 +44,14 @@ export async function init(){
    CREATE TABLE IF NOT EXISTS history (revision int PRIMARY KEY,content jsonb NOT NULL,saved timestamptz DEFAULT now());
   `)
   if(!(await db.query('SELECT 1 FROM admins')).rowCount){
-   const pass=randomBytes(18).toString('base64url')
-   writeFileSync(join(root,'初始登录.txt'),'admin\n'+pass+'\n',{flag:'w'})
+   const pass=config.production?config.initialPassword:randomBytes(18).toString('base64url')
+   if(!pass||pass.trim().length<12||pass.length>128)throw Error('首次初始化生产库需要 YC_INITIAL_ADMIN_PASSWORD（12–128 位）')
+   if(!config.production)writeFileSync(join(root,'初始登录.txt'),'admin\n'+pass+'\n',{flag:'w'})
    await db.query('INSERT INTO admins VALUES ($1,$2)',['admin',await hash(pass)])
   }
   if(!(await db.query('SELECT 1 FROM site')).rowCount){
    const data=initial()
+   if(config.production){data.cases=[];data.contact={wechat:'',note:''}}
    check(data)
    const {cases,...settings}=data
    await db.query('INSERT INTO site VALUES (1,1,$1)',[settings])
@@ -77,7 +83,7 @@ export async function save(data:Snapshot,version:number){
   const refs=referenced(data)
   const records=(await db.query('SELECT id,mime FROM media WHERE id::text=ANY($1::text[])',[refs.map(m=>m.id)])).rows
   for(const m of refs){
-   if(m.src!=='/api/files/'+m.id||!records.some(f=>f.id===m.id&&f.mime.startsWith(m.kind+'/'))||!existsSync(join(files,m.id)))
+   if(m.src!=='/api/files/'+m.id||!records.some(f=>f.id===m.id&&f.mime.startsWith(m.kind+'/'))||!await storage.exists(m.id))
     throw new BadRequestException('素材不存在，请重新上传')
   }
   const {cases,...settings}=data

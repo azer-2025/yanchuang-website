@@ -87,7 +87,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
    const next=await api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT')
    refresh(next);notify()
    if(editing)await move('cases',-1,()=>edit(undefined))
-   tell('已保存到本地数据库')
+   tell('已保存到数据库')
   }catch(e){error(readable(e))}finally{busy(false)}
  }
  function start(item:Case|'new'){
@@ -121,7 +121,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
    <nav ref={nav}>{pages.map(([key,name,Icon])=><button key={key} data-tab={key} aria-current={target===key?'page':undefined} onClick={()=>open(key)}><i><Icon/></i>{name}</button>)}</nav>
    <div className="yc-user"><i>A</i><div>管理员<small>admin</small></div><button aria-label="退出登录" onClick={logout}><LogOut/></button></div>
   </aside>
-  <main><header><span><i/>本地工作区</span><a href="/" target="_blank" rel="noreferrer">查看官网<ArrowUpRight/></a><button aria-label="退出登录" onClick={logout}><LogOut/></button></header>
+  <main><header><span><i/>管理工作区</span><a href="/" target="_blank" rel="noreferrer">查看官网<ArrowUpRight/></a><button aria-label="退出登录" onClick={logout}><LogOut/></button></header>
    <div ref={view} className="yc-view">
    <div className="yc-head"><h1>{editing?(editing==='new'?'新建项目':'编辑项目'):current[1]}</h1>
     {!editing&&(overview||tab==='cases')&&<button className="blue" onClick={()=>start('new')}><Plus/>新建项目</button>}

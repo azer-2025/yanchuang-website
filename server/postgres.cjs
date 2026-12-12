@@ -4,10 +4,11 @@ const {existsSync,mkdirSync,writeFileSync,readFileSync}=require('node:fs')
 const {spawnSync}=require('node:child_process')
 const {randomBytes}=require('node:crypto')
 const {Client}=require('pg')
-const root=join(process.env.LOCALAPPDATA,'YanchuangStudio')
+const {embedded,root,db:{port}}=require('./config.cjs').loadConfig()
+if(!embedded)throw Error('外部数据库不由本地脚本启停')
 const data=join(root,'postgres17')
 const bin=join(__dirname,'node_modules/@embedded-postgres/windows-x64/native/bin')
-const port=55439
+
 function run(name,args,optional=false){
  const result=spawnSync(join(bin,name+'.exe'),args,{windowsHide:true,stdio:'inherit'})
  if(result.error)throw result.error

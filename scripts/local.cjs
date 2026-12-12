@@ -2,6 +2,11 @@ const {spawn,spawnSync}=require('node:child_process')
 const {existsSync}=require('node:fs')
 const {join}=require('node:path')
 process.chdir(join(__dirname,'..'))
+if(process.env.YC_ENV==='production'||process.env.NODE_ENV==='production')
+ throw Error('生产环境请使用 pnpm start:prod')
+process.env.YC_ENV='development'
+process.env.NODE_ENV='development'
+const {apiPort,webPort,embedded}=require('../server/config.cjs').loadConfig()
 function run(...args){
  const result=spawnSync(process.execPath,args,{stdio:'inherit',windowsHide:true})
  if(result.status!==0)throw result.error||new Error(args[0]+' 启动失败')
@@ -19,18 +24,18 @@ function stop(){
  if(api&&!api.killed)api.kill()
 }
 async function main(){
- const service='http://127.0.0.1:3519/api/content'
+ const service='http://127.0.0.1:'+apiPort+'/api/content'
  if(!await probe(service)){
   if(!existsSync('server/node_modules/typescript/bin/tsc'))throw Error('请运行 npm.cmd ci --prefix server')
-  run('server/postgres.cjs')
+  if(embedded)run('server/postgres.cjs')
   run('server/node_modules/typescript/bin/tsc','-p','server')
   api=spawn(process.execPath,['server/dist/server/main.js'],{stdio:'inherit',windowsHide:true})
   api.once('exit',()=>{if(web)web.kill()})
   for(let i=0;i<40&&api.exitCode===null&&!await probe(service);i++)await wait(250)
   if(!await probe(service))throw Error('本地后端没有就绪，请检查上面的错误信息')
  }
- console.log('官网 http://localhost:5173/    管理中心 http://localhost:5173/admin')
- if(await probe('http://127.0.0.1:5173/api/content'))return
+ console.log('官网 http://localhost:'+webPort+'/    管理中心 http://localhost:'+webPort+'/admin')
+ if(await probe('http://127.0.0.1:'+webPort+'/api/content'))return
  web=spawn(process.execPath,['node_modules/vite/bin/vite.js'],{stdio:'inherit',windowsHide:true})
  web.once('exit',code=>{process.exitCode=code||0;stop()})
 }

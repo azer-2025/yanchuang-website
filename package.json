@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "build:server": "node server/node_modules/typescript/bin/tsc -p server",
+    "start:prod": "node server/production.cjs",
+    "test:config": "node --test server/config.test.cjs",
     "db:stop": "node server/postgres.cjs stop"
   },
   "dependencies": {

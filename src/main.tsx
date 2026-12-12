@@ -22,7 +22,7 @@ function PublicSite(){
   refresh()
   return ()=>{alive=false;channel.close();window.removeEventListener('focus',refresh)}
  },[])
- if(!content)return offline?<main style={{padding:'12vh 10vw'}}><h2>暂时无法连接本地服务</h2><p>请运行项目中的「启动预览.cmd」后重试。</p><button onClick={()=>location.reload()}>重新连接</button></main>:null
+ if(!content)return offline?<main style={{padding:'12vh 10vw'}}><h2>服务暂时不可用</h2><p>请稍后重试。</p><button onClick={()=>location.reload()}>重新连接</button></main>:null
  return <Website db={content.data}/>
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><Suspense fallback={null}>
