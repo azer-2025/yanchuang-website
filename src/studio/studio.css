@@ -280,3 +280,14 @@ body:has(.yc){margin:0;background:#fff}
 .yc-confirm button:last-child{background:#d73732;color:white}
 @keyframes yc-confirm-in{from{opacity:0;transform:translateY(10px) scale(.96)}}
 @media(prefers-reduced-motion:reduce){.yc *,.yc *::before,.yc *::after{transition:none!important;animation:none!important}}
+
+.yc-backups>.yc-inline:first-child,.yc-backup-list>.yc-inline{justify-content:space-between}
+.yc-backups [aria-pressed=true]{color:var(--accent);background:var(--tint);font-weight:600}
+.yc-backups [aria-pressed=false]{background:var(--paper);color:var(--quiet)}
+.yc-backups [role=status]{color:var(--accent);overflow-wrap:anywhere}
+.yc-backups .yc-backup-warning{color:#af4209}
+.yc-backup-list{max-height:23em;overflow:auto;overscroll-behavior:contain}
+.yc-backup-list>.yc-inline{border-top:1px solid var(--line);padding:.9em 0}
+.yc-backup-list small{display:block;margin-top:.2em;font-size:.88em}
+.yc-backup-list strong{font-weight:550}
+@media(max-width:600px){.yc-backup-list strong{font-size:13px}.yc-backups button{padding:8px 11px}}

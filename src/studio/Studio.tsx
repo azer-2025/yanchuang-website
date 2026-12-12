@@ -1,3 +1,4 @@
+import {Backups} from './Backups'
 import {Select} from './Select'
 import {useEffect,useState} from 'react'
 import {LayoutDashboard,Layers3,FolderTree,Images,SlidersHorizontal,KeyRound,LogOut,
@@ -136,7 +137,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
       return <button key={z.id} data-zone={z.id} onClick={()=>{open('cases','已发布',z.id)}}><span>{z.name.replace('方向','')}<b>{n}</b></span><i><em style={{width:n*100/(published.length||1)+'%'}}/></i></button>
      })}</section></div>
     </>:tab==='cases'?list:tab==='media'?<section><Picker library onChange={()=>{count(n=>n+1);tell('素材已上传')}}/><p>图片支持 JPEG、PNG、WebP，最大 12 MB。视频支持 MP4、WebM，最大 200 MB。</p><MediaGrid key={uploads}/></section>:
-    tab==='account'?<Account db={db} save={save}/>:<Configuration key={snap.revision} tab={tab} db={db} save={save}/>}
+    tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{refresh(next);notify()}}/></div><Account db={db} save={save}/></>:<Configuration key={snap.revision} tab={tab} db={db} save={save}/>}
    </fieldset></div>
   </main>
   {modal}

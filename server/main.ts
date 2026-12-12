@@ -1,11 +1,13 @@
 import 'reflect-metadata'
+import {detect} from './detect'
+import {listBackups,createBackup,restore,startBackups} from './backups'
 import {NestFactory} from '@nestjs/core'
 import {Module,Controller,Get,Post,Put,Body,Req,Res,Param,UseGuards,UseInterceptors,
  UploadedFile,ExecutionContext,UnauthorizedException,ForbiddenException,BadRequestException,NotFoundException,HttpException} from '@nestjs/common'
 import {FileInterceptor,NestExpressApplication} from '@nestjs/platform-express'
 import type {Request,Response,NextFunction} from 'express'
 import {randomBytes,createHash,randomUUID} from 'node:crypto'
-import {open,rm} from 'node:fs/promises'
+import {rm} from 'node:fs/promises'
 import {join} from 'node:path'
 import {z} from 'zod'
 import {init,pool,read,save,verify,hash,files,root,config,storage} from './store'
@@ -58,20 +60,15 @@ class PublicApi{
   storage.send(id,res)
  }
 }
-async function detect(path:string){
- const fh=await open(path,'r')
- const b=Buffer.alloc(32)
- try{await fh.read(b)}finally{await fh.close()}
- if(b.subarray(0,8).toString('hex')==='89504e470d0a1a0a')return 'image/png'
- if(b.subarray(0,3).toString('hex')==='ffd8ff')return 'image/jpeg'
- if(b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP')return 'image/webp'
- if(b.toString('ascii',4,8)==='ftyp'&&/^(mp4|iso|avc|M4V)/.test(b.toString('ascii',8,12)))return 'video/mp4'
- if(b.subarray(0,4).toString('hex')==='1a45dfa3')return 'video/webm'
- throw new BadRequestException('请选择 PNG、JPEG、WebP、MP4 或 WebM 文件')
-}
 @Controller('api/admin')
 @UseGuards(AdminOnly)
 class AdminApi{
+ @Get('backups') backups(){return listBackups()}
+ @Post('backups') backup(){return createBackup('manual')}
+ @Post('restore') restoreContent(@Body() body:unknown){
+  const input=parse(z.object({id:z.string().max(64),revision:z.number().int().positive()}),body)
+  return restore(input.id,input.revision)
+ }
  @Get('content') content(){return read(true)}
  @Put('content') async update(@Body() body:unknown){
   const input=parse(z.object({revision:z.number().int().positive(),data:snapshot}),body)
@@ -125,5 +122,6 @@ async function main(){
   next()
  })
  await app.listen(config.apiPort,config.apiHost)
+ startBackups()
 }
 main().catch(e=>{console.error(e);process.exit(1)})

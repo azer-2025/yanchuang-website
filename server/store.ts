@@ -23,7 +23,7 @@ export async function hash(password:string,salt=randomBytes(16).toString('hex'))
 export async function verify(password:string,digest:string){
  return timingSafeEqual(Buffer.from(await hash(password,digest.split(':')[0])),Buffer.from(digest))
 }
-async function transaction<T>(work:(db:PoolClient)=>Promise<T>){
+export async function transaction<T>(work:(db:PoolClient)=>Promise<T>){
  const db=await pool.connect()
  try{
   await db.query('BEGIN')
@@ -75,8 +75,10 @@ export async function read(admin=false,db:PoolClient|Pool=pool){
  return {revision:revision as number,data:{...settings,cases} as Snapshot}
 }
 export async function save(data:Snapshot,version:number){
- check(data)
- return transaction(async db=>{
+ return transaction(db=>saveWithin(db,data,version))
+}
+export async function saveWithin(db:PoolClient,data:Snapshot,version:number){
+  check(data)
   await db.query('SELECT id FROM site WHERE id=1 FOR UPDATE')
   const before=await read(true,db)
   if(before.revision!==version)throw new ConflictException('数据已在另一个窗口更新，请先刷新。')
@@ -92,5 +94,4 @@ export async function save(data:Snapshot,version:number){
   await writeProjects(db,cases)
   await db.query('UPDATE site SET settings=$1,revision=revision+1 WHERE id=1',[settings])
   return read(true,db)
- })
 }
