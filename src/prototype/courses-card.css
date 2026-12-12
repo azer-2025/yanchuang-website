@@ -1,0 +1,290 @@
+.df-courses {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  background:
+    radial-gradient(ellipse at 100% 0%, #ffe8bc 0%, transparent 47%),
+    radial-gradient(ellipse at 0% 93%, #f3eaff 0%, transparent 49%),
+    #f8f7f4;
+  color: #111;
+  font-family: var(--site-font-body);
+}
+
+.df-courses-screen {
+  --u: min(calc(100cqi / 390), 1.4px);
+  --line: rgb(0 0 0 / 10%);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: calc(22 * var(--u)) 6.15%;
+}
+
+.df-courses-actions,
+.df-courses-filters,
+.df-courses-dock {
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+}
+
+.df-courses-actions {
+  justify-content: end;
+}
+
+.df-courses-round {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(48 * var(--u));
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  box-sizing: border-box;
+}
+
+.df-courses-round svg {
+  width: 46%;
+  height: 46%;
+  stroke-width: 1.7;
+}
+
+.df-courses .df-courses-mark,
+.df-courses .df-course-next {
+  color: #fff;
+  background: #111;
+  border-color: #111;
+}
+
+.df-courses-header h3 {
+  margin-top: calc(3 * var(--u));
+  color: inherit;
+  font-size: max(18px, calc(27 * var(--u)));
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+
+.df-courses-filters {
+  margin: calc(17 * var(--u)) 0 calc(20 * var(--u));
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.df-courses-filters li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(5 * var(--u));
+  padding-inline: calc(12 * var(--u));
+  height: calc(40 * var(--u));
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  font-size: max(10px, calc(13 * var(--u)));
+  line-height: 1;
+}
+
+.df-courses-filters li[data-current="true"] {
+  border-color: #bdcae8;
+  background: #e4ebfb;
+  color: #243764;
+}
+
+.df-courses-deck {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  margin-bottom: calc(55 * var(--u));
+}
+
+.df-course-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: calc(38 * var(--u));
+  background: #fff;
+  user-select: none;
+  transition: transform 430ms cubic-bezier(.22,.78,.2,1), opacity 260ms ease;
+}
+
+.df-course-slide::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: var(--tint, transparent);
+  opacity: var(--tint-opacity, 1);
+  pointer-events: none;
+  transition: opacity 360ms ease, background-color 430ms ease;
+}
+
+.df-course-slide[data-position="0"] {
+  z-index: 4;
+  touch-action: pan-y;
+  cursor: grab;
+  box-shadow: 0 16px 34px -23px rgb(31 24 52 / 34%);
+}
+
+.df-course-slide[data-position="0"]::after { opacity: 0; }
+
+.df-course-slide[data-position="1"] {
+  z-index: 3;
+  --tint: #d6eaff;
+  --offset: var(--stack-offset, 1);
+  transform:
+    translate(calc(-2.8% * var(--offset)), calc(7% * var(--offset)))
+    rotate(calc(1.15deg * var(--offset)))
+    scale(calc(1 - .06 * var(--offset)));
+}
+
+.df-course-slide[data-position="2"] {
+  z-index: 2;
+  --tint: #c5d9fe;
+  transform: translate(-2.4%, 11%) rotate(-5.15deg) scale(.88);
+}
+
+.df-course-slide[data-position="3"] {
+  z-index: 1;
+  --tint: #aec9f8;
+  transform: translate(-3.7%, 16%) rotate(8.6deg) scale(.82);
+}
+
+.df-course-slide[data-position="3"]::after {
+  transition: none;
+}
+
+.df-course-slide[data-position]:not([data-position="0"]) {
+  pointer-events: none;
+}
+
+.df-course-slide[data-dragging] {
+  cursor: grabbing;
+  transition: none;
+}
+
+.df-course-slide[data-previewing],
+.df-course-slide[data-previewing]::after {
+  transition: none;
+}
+
+.df-course-slide[data-leaving] {
+  z-index: 5;
+  transition: none;
+}
+
+.df-course-slide[data-leaving]::after {
+  opacity: 0;
+}
+
+.df-course-slide:focus-visible,
+.df-course-next:focus-visible,
+.df-courses-motion:focus-visible {
+  outline: 2px solid #5d52d7;
+  outline-offset: 3px;
+}
+
+.df-course-artwork {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #152b40;
+}
+
+.df-course-artwork img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  animation: df-hardware-drift 6s ease-in-out infinite paused;
+}
+
+.df-courses[data-playing="true"] .df-course-slide[data-position="0"] .df-course-artwork img {
+  animation-play-state: running;
+}
+
+.df-course-firmware .df-course-artwork {
+  background: radial-gradient(ellipse at 48% 42%, #637f9d, #1f3349 67%, #17263a);
+}
+
+.df-course-firmware .df-course-artwork img {
+  box-sizing: border-box;
+  padding: 4%;
+  object-fit: contain;
+}
+
+@keyframes df-hardware-drift {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.075); }
+}
+
+.df-course-artwork span {
+  position: absolute;
+  top: calc(16 * var(--u));
+  right: calc(19 * var(--u));
+  border-radius: 999px;
+  padding: calc(5 * var(--u)) calc(10 * var(--u));
+  background: rgb(255 255 255 / 96%);
+  font-size: max(9px, calc(14 * var(--u)));
+  line-height: 1.3;
+}
+
+.df-course-copy {
+  position: relative;
+  padding: calc(26 * var(--u)) calc(30 * var(--u)) calc(24 * var(--u));
+}
+
+.df-course-copy h4 {
+  margin: 0 0 calc(5 * var(--u));
+  color: inherit;
+  font-size: max(16px, calc(24 * var(--u)));
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+}
+
+.df-course-copy p {
+  font-size: max(10px, calc(14 * var(--u)));
+  line-height: 1.3;
+}
+
+.df-course-next {
+  position: absolute;
+  right: calc(29 * var(--u));
+  top: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.df-course-next svg { width: 41%; height: 41%; }
+
+.df-courses-dock .df-courses-round { width: calc(59 * var(--u)); }
+.df-courses-dock .df-courses-round:last-child { margin-left: auto; }
+.df-courses-motion:not(:disabled) { cursor: pointer; }
+
+.df-courses-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-course-slide,
+  .df-course-slide::after {
+    transition-duration: 1ms;
+  }
+  .df-course-artwork img { animation: none; }
+}

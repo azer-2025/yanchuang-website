@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研创亦行 · 咨询与联系</title>
+<link rel="stylesheet" href="./fonts/site-typography.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d0d;color:#fff;font:400 15px/1.5 var(--site-font-body)}
+.ship{position:relative;overflow:hidden;isolation:isolate;container-type:inline-size}
+.cta{min-height:490px;display:grid;grid-template-columns:.96fr 1.04fr;align-items:center;padding-block:76px;position:relative}
+.copy{position:relative;z-index:1}
+.pill{display:inline-flex;gap:8px;align-items:center;background:#1d1510;border:1px solid #624023;border-radius:100px;padding:6px 12px;color:#f0a24c;font-size:12px}
+.copy h1{margin:0}
+h1 span{display:block}
+.copy-text{display:grid;gap:.75em;padding-right:4%;margin:clamp(16px,2vw,28px) 0 24px}
+.copy-text p{margin:0}
+.glass,.send{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;border:1px solid #ad835b;border-top-color:#e5c0a0;border-radius:100px;padding:0 18px;color:white;text-decoration:none;background:linear-gradient(160deg,#7a5832,#2c241d 76%);box-shadow:inset 0 1px 2px #ffe1bd65,0 4px 28px #df913d35;cursor:pointer}
+.glass:active,.send:active{transform:scale(.97)}
+.editor{position:relative;width:110%;max-width:850px;display:block;margin:-9% 0 -12% -5%;height:auto;filter:drop-shadow(0 -12px 48px #c4742929)}
+.footer-grid{display:grid;grid-template-columns:1.45fr repeat(3,1fr) minmax(160px, .8fr);gap:26px;position:relative;z-index:2;padding:30px 0 24px}
+.brand{display:flex;align-items:center;gap:8px;color:white;font-size:23px;font-weight:680;letter-spacing:-.06em}
+.brand svg{width:23px;color:#f0a24c}
+.brand-copy,.footer-grid small{color:#adadad}
+.footer-grid h2{font-size:14px;margin:4px 0 14px}
+.footer-grid nav{display:grid;gap:8px;align-content:start}
+.footer-grid a{color:#adadad;text-decoration:none;font-size:14px}
+.footer-grid a:hover{color:#f0a24c}
+.socials{display:flex;gap:13px}
+.socials svg{width:19px;height:19px;fill:none;stroke:#e0a165;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.newsletter form{display:flex;align-items:center;background:#181512;border:1px solid #483522;padding:4px;border-radius:14px;margin-bottom:7px}
+.newsletter input{min-width:0;width:100%;padding:9px;border:0;background:transparent;color:white;font:inherit;font-size:13px}
+.send{min-height:36px;min-width:40px;padding:0;border-radius:10px;background:linear-gradient(160deg,#a87743,#413022)}
+.status{color:#e0a165;margin:6px 0;font-size:12px}
+:focus-visible{outline:2px solid #f0a24c;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+ .ship.play .enter{animation:enter .65s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--delay,0s)}
+ .ship.play .editor{animation:editor .9s cubic-bezier(.2,.8,.2,1) .28s both}
+ @keyframes enter{from{opacity:0;transform:translateY(12px)}}
+ @keyframes editor{from{opacity:0;transform:perspective(700px) rotateY(-8deg) scale(.94) translateY(14px)}}
+}
+@media(max-width:899px){.copy-text{padding-right:0}.cta{grid-template-columns:1fr;padding-block:54px 6px}.editor{width:min(120%,720px);margin:-6% auto -7% -8%}.footer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.brand-group,.newsletter{grid-column:1/-1}.newsletter{max-width:340px}}
+@media(max-width:480px){.footer-grid{gap:22px 10px}.footer-grid a{font-size:12px}.footer-grid h2{font-size:13px}}
+body{background:transparent;color:#191a21}
+html{background:transparent}
+.pill{background:#fff5e6;border-color:#e9cda9;color:#874819}
+.copy p,.brand-copy,.footer-grid small,.footer-grid a{color:#485267}
+.brand{color:#191a21}
+.brand svg{color:#9a551f}
+.socials svg{stroke:#955524}
+.footer-grid a:hover,.status{color:#874819}
+.newsletter form{background:#fff;border-color:#dbc9b6}
+.newsletter input{color:#191a21}
+.editor{filter:drop-shadow(0 12px 30px #a3653033)}
+.footer-prep ul{display:grid;gap:8px;padding:0;margin:0;list-style:none;color:#485267;font-size:14px}
+.footer-qr{display:block;background:white;object-fit:contain;border:1px solid #e9dccd;border-radius:14px;padding:8px;max-width:100%}
+.footer-qr[hidden]{display:none}
+.newsletter p{margin:8px 0;color:#485267;font-size:13px;line-height:1.55}
+.contact-cta{display:inline-flex;align-items:center;gap:12px;padding:8px 8px 8px 20px;border-radius:16px;background:rgba(0,132,255,.8);box-shadow:inset 0 4px 4px rgba(255,255,255,.35),0 16px 34px rgba(0,132,255,.2);backdrop-filter:blur(2px);color:white;text-decoration:none}
+.contact-cta span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:white;color:#0084ff;font-size:21px}
+@media(prefers-reduced-motion:no-preference){.contact-cta{transition:scale .3s}.contact-cta:hover{scale:1.02}}
+body.dark,body.dark .brand{color:#f7f8fc}
+body.dark :is(.copy p,.brand-copy,.footer-grid small,.footer-grid a,.footer-prep ul,.newsletter p){color:#bac3d6}
+body.dark .footer-grid a:hover{color:#90b9ff}
+</style>
+</head>
+<body>
+<section class="ship" aria-label="研创亦行咨询与联系">
+  <div class="home-wrap">
+    <div class="cta">
+      <div class="copy">
+        <h1 class="site-section-title enter" style="--delay:.08s">聊聊你的项目。</h1>
+        <div class="copy-text enter" style="--delay:.22s">
+          <p class="site-section-copy">刚拿到任务书，还是已经做出了一版？把题目、学校要求和目前最想解决的问题发给我们。手头有代码、图纸、老师反馈或运行截图，也可以一起发来。</p>
+          <p class="site-section-copy">我们会先和你确认当前进度、需要解决的问题和截止时间，再一起梳理优先要做的事。</p>
+        </div>
+        <a class="contact-cta site-action-label enter" style="--delay:.28s" href="#footer-contact">扫码咨询 <span aria-hidden="true">↗</span></a>
+      </div>
+      <img class="editor" width="912" height="700" alt="带暖色高光的编辑器插画" src="./media/shipcraft/editor.png">
+    </div>
+    <footer class="footer-grid enter" style="--delay:.36s">
+      <div class="brand-group">
+        <div class="brand">研创亦行</div>
+        <p class="brand-copy">毕业设计辅导与技术支持<br>武汉研创亦行科技有限公司</p>
+      </div>
+      <nav aria-label="专业方向"><h2>专业方向</h2>
+        <a target="_top" href="/directions/embedded">嵌入式 / 电子信息</a>
+        <a target="_top" href="/directions/software">软件开发</a>
+        <a target="_top" href="/directions/mechanical">机械机电</a>
+        <a target="_top" href="/directions/management">经管艺术体育</a>
+      </nav>
+      <nav aria-label="网站导航"><h2>快速入口</h2>
+        <a target="_top" href="/cases">项目案例</a>
+        <a target="_top" href="/#service-process">服务与保障</a>
+        <a target="_top" href="/#about">关于我们</a>
+      </nav>
+      <div class="footer-prep"><h2>咨询前可以准备</h2>
+        <ul><li>学校与专业</li><li>题目与任务书</li><li>进度与时间</li></ul>
+      </div>
+      <div class="newsletter" id="footer-contact">
+        <h2 data-qr-title>网页二维码</h2>
+        <img data-contact-qr class="footer-qr" alt="网页二维码" width="144" height="144" hidden>
+        <p data-qr-note>微信二维码待配置。</p>
+        <p data-wechat hidden></p>
+      </div>
+    </footer>
+  </div>
+</section>
+<script>
+const section = document.querySelector('.ship');
+const standalone = window.parent === window;
+if (standalone) section.classList.add('play');
+</script>
+</body>
+</html>

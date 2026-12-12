@@ -1,0 +1,36 @@
+.direction-guide {
+  flex: none;
+  white-space: nowrap;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: .65em 1em;
+  border: 1px solid rgb(0 0 0 / 10%);
+  border-radius: 999px;
+  background: #fff;
+  color: #252943;
+  font-size: clamp(12px, 1.1vw, 19.6px);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.direction-guide:hover { background: #e4ebfb; }
+
+.direction-guide:focus-visible { outline: 3px solid #3278ee; outline-offset: 2px; }
+
+.mechanical-tear-card > .direction-guide,
+.df-folder-card > .direction-guide {
+  position: absolute;
+  z-index: 2;
+  right: clamp(12px, 2cqi, 24px);
+}
+
+.mechanical-tear-card > .direction-guide { top: clamp(10px, 1.5cqi, 20px); }
+.df-folder-card > .direction-guide { bottom: clamp(10px, 1.5cqi, 20px); }
+
+@media (768px <= width < 920px) {
+  .mechanical-tear-card > .direction-guide {
+    inset: 44px auto auto clamp(16px, 2.4cqi, 30px);
+  }
+}

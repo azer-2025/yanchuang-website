@@ -1,0 +1,59 @@
+// Run after first start, before changing the generated password. Restores the original content.
+const fs=require('node:fs')
+const path=require('node:path')
+const assert=require('node:assert/strict')
+const root=path.join(process.env.LOCALAPPDATA,'YanchuangStudio')
+const pass=fs.readFileSync(path.join(root,'初始登录.txt'),'utf8').split('\n')[1].trim()
+const base='http://127.0.0.1:5173/api/'
+let cookie=''
+async function call(endpoint,body,expected=200,useLogin=true){
+ const form=body instanceof FormData
+ const r=await fetch(base+endpoint,{method:!body?'GET':endpoint==='admin/content'?'PUT':'POST',
+ headers:{origin:'http://127.0.0.1:5173','x-yc-client':'studio',...(form?{}:{'content-type':'application/json'}),...(useLogin&&cookie?{cookie}:{})},
+ body:form?body:JSON.stringify(body)})
+ if(r.status!==expected)throw Error(endpoint+' expected '+expected+' got '+r.status+' '+(await r.text()).slice(0,160))
+ if(endpoint==='login'&&r.ok)cookie=r.headers.get('set-cookie').split(';')[0]
+ if(endpoint.startsWith('files/'))return Buffer.from(await r.arrayBuffer())
+ return r.json()
+}
+async function test(){
+ await call('admin/content',undefined,401)
+ await call('admin/content',{},401)
+ await call('login',{username:'admin',password:pass},201)
+ let state=await call('admin/content')
+ const original=structuredClone(state.data)
+ const id='verify-'+crypto.randomUUID()
+ const visible=async()=> (await call('content',undefined,200,false)).data.cases.some(c=>c.id===id)
+ console.log('Authenticated. Original projects:',original.cases.length,'categories:',original.categories.length)
+ let saved=false
+ try{
+  const raw=fs.readFileSync(path.join(__dirname,'../public/media/obol/direction-pen.webp'))
+  const fd=new FormData()
+  fd.append('file',new Blob([raw],{type:'image/webp'}),'方向插图.webp')
+  const media=await call('admin/media',fd,201)
+  const file='files/'+media.id
+  assert.deepEqual(await call(file),raw)
+  await call(file,undefined,404,false)
+  console.log('Local file protected and read back byte-for-byte')
+  const item={...original.cases[0],id,title:'临时联调验证',status:'draft',cover:media}
+  const data={...original,cases:[...original.cases,item]}
+  state=await call('admin/content',{revision:state.revision,data});saved=true
+  assert.equal(await visible(),false)
+  await call('admin/content',{revision:state.revision-1,data},409)
+  item.status='published'
+  state=await call('admin/content',{revision:state.revision,data})
+  assert.equal(await visible(),true)
+  assert.deepEqual(await call(file,undefined,200,false),raw)
+  console.log('PASS draft isolation, revision conflict, publishing and public file delivery')
+ }finally{
+  if(saved){
+   state=await call('admin/content',{revision:state.revision,data:original})
+   assert.deepEqual(state.data,original)
+   assert.equal(await visible(),false)
+  }
+  await call('logout',{},201)
+  await call('admin/content',undefined,401)
+  console.log('PASS restore, unpublish, logout')
+ }
+}
+test().catch(error=>{console.error(error.message);process.exitCode=1})

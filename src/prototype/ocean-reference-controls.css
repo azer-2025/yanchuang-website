@@ -1,0 +1,223 @@
+.ocean-reference-ui {
+  --gutter: max(6%, var(--home-gutter));
+  --ink: #08203a;
+  --ocean-ice: #e8f3f5;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  color: var(--ink);
+  font-family: var(--site-font-body);
+}
+
+.ocean-reference-view[data-water=true] .ocean-reference-ui {
+  --ink: var(--ocean-ice);
+}
+
+.ocean-reference-ui a,
+.ocean-reference-ui button {
+  pointer-events: auto;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ocean-reference-ui button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.ocean-reference-ui button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.ocean-reference-ui a:focus-visible,
+.ocean-reference-ui button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.ocean-wave-mark {
+  position: relative;
+  display: inline-block;
+  width: 3.3em;
+  height: 1.15em;
+}
+
+.ocean-wave-mark i {
+  position: absolute;
+  inset: -14% 0 14%;
+  background: currentColor;
+  clip-path: polygon(0 73%, 12% 68%, 24% 50%, 35% 32%, 46% 24%, 56% 30%, 68% 49%, 80% 58%, 90% 58%, 100% 50%, 90% 68%, 80% 69%, 67% 61%, 54% 45%, 46% 40%, 36% 43%, 25% 57%, 13% 73%);
+}
+
+.ocean-wave-mark i:last-child {
+  transform: translateY(34%);
+}
+
+.ocean-reference-hero {
+  position: absolute;
+  inset-inline: var(--gutter);
+  top: clamp(7.5rem, calc(50% - max(28.5dvh, 16vw)), 23%);
+}
+
+.ocean-reference-copy {
+  opacity: var(--ocean-copy-visibility, 1);
+}
+
+.ocean-reference-eyebrow,
+.ocean-reference-description {
+  margin: 0;
+  color: inherit;
+}
+
+.ocean-reference-eyebrow {
+  font-size: clamp(12px, .92vw, 16px);
+  font-weight: 500;
+  letter-spacing: .075em;
+  opacity: .88;
+}
+
+.ocean-reference-hero h1 {
+  margin: .28em 0 .28em;
+  color: inherit;
+  font: 600 clamp(44px, min(5.4vw, 10.5dvh), 96px)/1.18 var(--site-font-heading);
+  letter-spacing: -.035em;
+}
+
+.ocean-reference-description {
+  font-size: clamp(15px, min(1.22vw, 2.4dvh), 22px);
+  line-height: 1.7;
+  letter-spacing: .02em;
+  opacity: .92;
+}
+
+.ocean-reference-ctas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(12px, 1.8vw, 44px);
+  margin-top: clamp(14px, 2.9dvh, 42px);
+  font-size: clamp(13px, min(1.0vw, 2.5dvh), 24px);
+}
+
+.ocean-reference-ui .ocean-reference-primary,
+.ocean-reference-ui .ocean-reference-watch {
+  display: inline-flex;
+  align-items: center;
+  gap: .8em;
+  min-height: 44px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ocean-reference-ui .ocean-reference-watch {
+  padding: 0 16px 0 7px;
+  border-radius: 999px;
+  background: #ffffffbd;
+  color: #101e37;
+  backdrop-filter: blur(14px);
+  font-size: 14px;
+}
+.ocean-reference-watch:hover { background: #fff; }
+
+.ocean-reference-round {
+  position: relative;
+  display: inline-grid;
+  width: 2.7em;
+  height: 2.7em;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.ocean-reference-play-icon::after {
+  content: '';
+  width: .68em;
+  height: .78em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transform: translateX(.1em);
+}
+
+.ocean-reference-pause-icon::after {
+  content: '';
+  width: .54em;
+  height: .72em;
+  border-inline: .14em solid currentColor;
+}
+
+.ocean-reference-dive-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.ocean-reference-bottom {
+  position: absolute;
+  inset-inline: 3.25%;
+  bottom: max(2.8%, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  color: #fff;
+  font-size: clamp(12px, .94vw, 16px);
+  font-weight: 600;
+  text-shadow: 0 1px 6px #061425b8;
+}
+
+.ocean-reference-bottom > :last-child {
+  margin-inline-start: auto;
+}
+
+.ocean-reference-bottom button,
+.ocean-reference-bottom a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: .9em;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.ocean-reference-bottom button:hover,
+.ocean-reference-bottom a:hover {
+  text-decoration: underline;
+  text-underline-offset: .35em;
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .ocean-reference-hero {
+    top: 23%;
+  }
+
+  .ocean-reference-hero h1 {
+    font-size: min(11.6vw, 8.5dvh, 74px);
+  }
+
+  .ocean-reference-ui {
+    background: linear-gradient(90deg, #e3f0f23d, transparent 90%);
+  }
+
+  .ocean-reference-view[data-water=true] .ocean-reference-ui {
+    background: linear-gradient(90deg, #061b36a6, transparent 90%);
+  }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .ocean-reference-hero { top: 28%; }
+  .ocean-reference-hero h1 { font-size: 12dvh; }
+  .ocean-reference-description { line-height: 1.15; }
+  .ocean-reference-ctas { margin-top: 7px; }
+  .ocean-reference-bottom { bottom: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ocean-reference-ui button,
+  .ocean-reference-ui a { transition: none; }
+  .ocean-reference-copy { opacity: 1; }
+}

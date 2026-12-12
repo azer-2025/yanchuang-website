@@ -1,0 +1,20 @@
+.anatomy-section{background:#edf1f0;padding:78px 0 65px}
+.anatomy-section .guide-heading{margin-bottom:28px}
+.anatomy-index{font-size:10px;letter-spacing:1.6px;color:#7e939d;white-space:nowrap;padding-bottom:5px}
+.anatomy-intro{display:grid;grid-template-columns:1fr 1.2fr;gap:50px;align-items:start;margin-bottom:35px;padding-top:26px;border-top:1px solid #cdd8db}
+.anatomy-intro h3{font-size:20px;line-height:1.7;font-weight:500;margin:0;color:#335569}
+.anatomy-intro p{font-size:13px;line-height:2;margin:0;color:#738794;max-width:650px}
+.anatomy-figure{margin:0}
+.anatomy-image-scroll{overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #d0dadd;background:#f8f8f4;scrollbar-color:#b6c7cc #e8eeed;scrollbar-width:thin}
+.anatomy-image-scroll:focus-visible{outline:2px solid #7f9dac;outline-offset:4px}
+.anatomy-image-scroll img{display:block;width:100%;height:auto;max-width:none}
+.anatomy-figure figcaption{display:flex;justify-content:space-between;gap:20px;padding:13px 0 23px;color:#84969e;font-size:10px;line-height:1.8}
+.anatomy-notes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;border-top:1px solid #cdd8db;padding-top:30px}
+.anatomy-notes article{display:flex;gap:13px}
+.anatomy-notes article>span{font-size:10px;color:#8ca0aa;padding-top:4px}
+.anatomy-notes h3{font-size:16px;font-weight:500;color:#34576a;margin:0 0 12px}
+.anatomy-notes p{font-size:12px;line-height:1.95;margin:0;color:#778c98}
+.anatomy-disclaimer{margin:29px 0 0;font-size:10px;color:#93a1a7;line-height:1.8}
+.anatomy-mobile-hint{display:none}
+@media(max-width:950px){.anatomy-intro{gap:30px}.anatomy-notes{grid-template-columns:repeat(2,minmax(0,1fr));gap:25px}.anatomy-image-scroll img{min-width:860px}.anatomy-mobile-hint{display:block;font-size:10px;color:#7c939f;padding:0 0 12px}}
+@media(max-width:760px){.anatomy-section{padding:45px 0}.anatomy-index{display:block;margin-top:18px}.anatomy-intro{grid-template-columns:1fr;gap:12px;margin-bottom:24px;padding-top:20px}.anatomy-intro h3{font-size:18px}.anatomy-intro p{font-size:12px}.anatomy-figure figcaption{display:block;font-size:9px}.anatomy-figure figcaption>span{display:block}.anatomy-notes{grid-template-columns:1fr;gap:20px;padding-top:24px}.anatomy-notes h3{margin-bottom:7px}.anatomy-notes article{gap:16px}.anatomy-disclaimer{font-size:9px}}

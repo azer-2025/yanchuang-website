@@ -1,0 +1,16 @@
+.direction-assembly{display:none}
+@media(min-width:761px){
+ #directions .oc-section-heading{display:block;margin-bottom:36px}#directions .oc-section-heading h2{font-size:clamp(32px,2.8vw,44px)}#directions .oc-section-heading>p{max-width:780px;margin-top:18px;font-size:14px;line-height:2;min-width:0}
+ #directions .oc-direction{isolation:isolate}#directions .oc-direction-top{min-height:104px;margin-bottom:12px;justify-content:flex-start;align-items:flex-start;flex-direction:column;gap:14px;padding-right:230px}#directions .oc-direction-top small{font-size:8px;max-width:220px;line-height:1.8}
+ #directions .oc-keywords{min-height:0;margin-bottom:22px}#directions .oc-direction-intro{margin-bottom:25px}
+ #directions .direction-assembly{display:block;position:absolute;top:0;right:8px;width:270px;height:155px;pointer-events:none;color:#52766e;overflow:hidden;z-index:-1}
+ #directions .zone-software .direction-assembly{color:#4f7282}#directions .zone-mechanical .direction-assembly{color:#786e59}#directions .zone-management .direction-assembly{color:#836963}
+ .direction-assembly svg{display:block;width:100%;height:140px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+ .direction-assembly text{fill:currentColor;stroke:none;font:12px ui-monospace,monospace}.direction-assembly>span{display:block;text-align:center;font-size:9px;letter-spacing:1px;opacity:.85}.assembly-fill{fill:currentColor;fill-opacity:.14}
+ .assembly-piece{transform-box:fill-box;transform-origin:center;transform:translate(var(--piece-x),var(--piece-y)) rotate(var(--piece-r));transition:transform 300ms cubic-bezier(.22,.65,.3,1)}
+ .assembly-connect{opacity:0;transition:opacity 120ms ease-out}
+ #directions .oc-direction:is(:hover,:focus-within) .assembly-piece{transform:translate(0,0) rotate(0deg)}#directions .oc-direction:is(:hover,:focus-within) .assembly-connect{opacity:.9}
+ #directions .oc-direction:is(:hover,:focus-within) .oc-keywords>span{background:#f5f7f2aa;border-color:#8ca6a28c}
+ #directions .oc-direction:is(:hover,:focus-within) .oc-direction-cta{background:#2b5863;border-color:#2b5863}#directions .oc-direction .oc-direction-cta:hover{background:#356471;border-color:#356471}#directions .oc-direction .oc-direction-cta:hover>span{transform:translateX(4px)}
+}
+@media(prefers-reduced-motion:reduce){#directions .assembly-piece{transition:none;transform:none}#directions .assembly-connect{transition:none;opacity:.8}#directions .oc-direction .oc-direction-cta:hover>span{transform:none}}

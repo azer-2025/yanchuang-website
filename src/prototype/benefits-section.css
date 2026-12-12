@@ -1,0 +1,83 @@
+@tailwind utilities;
+
+.liquid-glass-hero {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: min(920px, 100svh);
+  overflow: clip;
+  contain: paint;
+  color: #10131a;
+  font-family: var(--site-font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-margin-top: 24px;
+}
+
+.liquid-glass-hero :where(h2, p) {
+  margin: 0;
+}
+
+.liquid-glass-copy {
+  display: grid;
+  gap: .75em;
+  margin-top: clamp(16px, 2vw, 28px);
+  color: #485267;
+}
+
+.liquid-glass-orb {
+  /* Let the scene show through the center while retaining the moving glass rim. */
+  --orb-transparency: radial-gradient(ellipse closest-side at 50% 50%,
+    rgba(0, 0, 0, .04) 0%,
+    rgba(0, 0, 0, .06) 42%,
+    rgba(0, 0, 0, .16) 60%,
+    rgba(0, 0, 0, .56) 76%,
+    #000 91%);
+  -webkit-mask-image: var(--orb-transparency);
+  mask-image: var(--orb-transparency);
+}
+
+.liquid-cta {
+  background: rgba(0, 132, 255, 0.8);
+  box-shadow:
+    inset 0 4px 4px 0 rgba(255, 255, 255, 0.35),
+    0 16px 34px rgba(0, 132, 255, 0.2);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  text-decoration: none;
+}
+
+@media (max-width: 639px) {
+  .liquid-glass-hero {
+    min-height: auto;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-cta {
+    transition: none;
+  }
+}
+
+/* Tailwind preflight is off for the surrounding application. */
+.liquid-glass-hero *,
+.liquid-glass-hero ::before,
+.liquid-glass-hero ::after {
+  --tw-translate-x: 0;
+  --tw-translate-y: 0;
+  --tw-rotate: 0;
+  --tw-skew-x: 0;
+  --tw-skew-y: 0;
+  --tw-scale-x: 1;
+  --tw-scale-y: 1;
+  --tw-blur: ;
+  --tw-brightness: ;
+  --tw-contrast: ;
+  --tw-grayscale: ;
+  --tw-hue-rotate: ;
+  --tw-invert: ;
+  --tw-saturate: ;
+  --tw-sepia: ;
+  --tw-drop-shadow: ;
+}

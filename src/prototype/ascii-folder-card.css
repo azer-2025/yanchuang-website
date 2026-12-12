@@ -1,0 +1,321 @@
+/* Folder artwork and motion reference: Ascii Studio by Vansh Nagar (MIT). */
+.df-folder-card {
+  position: relative;
+  z-index: 1;
+  border-radius: 1.25rem;
+  background: radial-gradient(115.89% 115.89% at 106.5% -23.2%, #79a4ff 0%, #eaf1ff 100%);
+}
+
+.df-folder-card::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: center / cover no-repeat url('/media/ascii-folder/box.png');
+  opacity: .2;
+  pointer-events: none;
+  content: '';
+}
+
+.df-folder-scene {
+  position: absolute;
+  inset: 13% 0 8%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  pointer-events: none;
+}
+
+.df-folder-details {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity .22s, transform .42s cubic-bezier(.2,.8,.25,1);
+}
+.df-folder-details::before {
+  content: '';
+  position: absolute;
+  inset: 7% 2%;
+  border: 1.5px dashed color-mix(in srgb, var(--home-accent) 26%, transparent);
+  border-radius: 50%;
+  transform: rotate(-19deg);
+}
+.df-folder-details > span {
+  position: absolute;
+  filter: drop-shadow(0 1.6cqi 1.5cqi #14398326);
+}
+.df-folder-bars {
+  left: 2.5%;
+  top: 23%;
+  width: 13%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  padding: 2.3cqi 2cqi;
+  box-sizing: border-box;
+  border-radius: 26%;
+  transform: rotate(-13deg);
+  background: linear-gradient(145deg, white, #e9f4ff);
+  border: 1px solid white;
+}
+.df-folder-bars i {
+  width: 19%;
+  height: 40%;
+  background: linear-gradient(#59caff, #1461f8);
+  border-radius: .7cqi;
+}
+.df-folder-bars i:nth-child(2) { height: 72%; }
+.df-folder-bars i:nth-child(3) { height: 55%; }
+.df-folder-bars i:last-child { height: 100%; }
+.df-folder-fan {
+  right: 13%;
+  top: -3%;
+  width: 6.8%;
+  aspect-ratio: 1 / 2.35;
+  transform: rotate(16deg);
+}
+.df-folder-fan i {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.25cqi;
+  transform-origin: 50% 83%;
+  background: linear-gradient(#ff755e 27%, #ffab75 27% 53%, #ffe29d 53% 78%, white 78%);
+  transform: rotate(34deg);
+  border: .48cqi solid white;
+  box-shadow: 0 1px 5px #20245c26;
+}
+.df-folder-fan i:nth-child(2) {
+  transform: rotate(2deg);
+  background: linear-gradient(#ad52ec 27%, #e683ef 27% 53%, #fec8de 53% 78%, white 78%);
+}
+.df-folder-fan i:last-child {
+  transform: rotate(-30deg);
+  background: linear-gradient(#4d55ee 27%, #8094ff 27% 53%, #a4dcff 53% 78%, white 78%);
+}
+.df-folder-fan::after {
+  content: '';
+  position: absolute;
+  inset: 79% 40% auto;
+  aspect-ratio: 1;
+  background: #9eaec6;
+  border-radius: 50%;
+}
+.df-folder-fitness {
+  right: 2.5%;
+  bottom: 14%;
+  width: 12%;
+  aspect-ratio: 1;
+  border-radius: 28%;
+  transform: rotate(12deg);
+  background: linear-gradient(145deg,#35445a,#0a1123);
+  box-shadow: inset 0 1px 2px #ffffff70;
+}
+.df-folder-fitness i {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: conic-gradient(#ff2353, #ff678f 87%, #62253c 87%);
+  mask: radial-gradient(closest-side, transparent 73%, black 76%);
+}
+.df-folder-fitness i:nth-child(2) {
+  inset: 22%;
+  background: conic-gradient(#64d32c, #bcff38 72%, #374c28 72%);
+  mask: radial-gradient(closest-side, transparent 62%, black 66%);
+}
+.df-folder-fitness i:last-child {
+  inset: 34%;
+  background: conic-gradient(#00afea, #3cfbff 62%, #1b435a 62%);
+  mask: radial-gradient(closest-side, transparent 34%, black 40%);
+}
+.df-folder-scene:has([aria-pressed=true]) .df-folder-details {
+  opacity: 0;
+  transform: scale(.8);
+}
+@media (hover: hover) and (pointer: fine) {
+  .df-folder-scene:has(.df-folder-toggle:hover) .df-folder-details {
+    opacity: 0;
+    transform: scale(.8);
+  }
+}
+
+.df-folder-toggle {
+  --u: min(calc(100cqi / 300), calc(100cqb / 204));
+  --open: 0;
+  --fan-spread: 66;
+  --ease-folder: cubic-bezier(.2, .8, .25, 1);
+  position: relative;
+  display: block;
+  width: calc(196 * var(--u));
+  aspect-ratio: 196 / 140;
+  padding: 0;
+  border: 0;
+  border-radius: calc(14 * var(--u));
+  background: transparent;
+  perspective: calc(1000 * var(--u));
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  .df-folder-toggle {
+    /* Sampled from the reference spring (stiffness 400, damping 25). */
+    --ease-folder: linear(0, .083, .27, .488, .69, .852, .967, 1.038, 1.072, 1.081,
+      1.073, 1.058, 1.04, 1.024, 1.011, 1.002, .997, .994, .993, .994, 1);
+  }
+}
+
+.df-folder-toggle:focus-visible {
+  outline: 2px solid #285eae;
+  outline-offset: 7px;
+}
+
+.df-folder-toggle[aria-pressed="true"] { --open: 1; }
+
+@media (hover: hover) and (pointer: fine) {
+  .df-folder-toggle:hover { --open: 1; }
+}
+
+.df-folder-back,
+.df-folder-front {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.df-folder-back {
+  background: #6d94e6;
+  box-shadow: inset 0 0 4px 2px rgb(255 255 255 / 31%);
+}
+
+.df-folder-paper {
+  position: absolute;
+  top: calc(2 * var(--u));
+  left: 50%;
+  z-index: 1;
+  width: calc(112 * var(--u));
+  aspect-ratio: 112 / 150;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: calc(13 * var(--u));
+  background: #fff;
+  box-shadow: 0 0 0 .6px rgb(30 45 78 / 10%), 0 2px 5px rgb(30 45 78 / 6%),
+    0 calc(9 * var(--u)) calc(22 * var(--u)) calc(-8 * var(--u)) rgb(30 45 78 / 22%);
+  color: #1f2328;
+  font-family: var(--site-font-body);
+  text-align: left;
+  line-height: 1.2;
+  transform-origin: bottom center;
+  transform:
+    translate(
+      calc(-50% + var(--open) * var(--paper-angle) * var(--fan-spread) * var(--u)),
+      calc((-20 - var(--open) * var(--paper-lift)) * var(--u))
+    )
+    rotate(calc(var(--paper-angle) * (4deg + var(--open) * 9deg)))
+    scale(calc(.9 + var(--open) * .1));
+  transition: transform 450ms var(--ease-folder) var(--paper-delay);
+  pointer-events: none;
+}
+
+.df-folder-paper-business {
+  --paper-lift: 119;
+  --paper-angle: -1;
+  --paper-delay: 0ms;
+  --paper-accent: #007aff;
+}
+
+.df-folder-paper-arts {
+  --paper-lift: 150;
+  --paper-angle: 0;
+  --paper-delay: 30ms;
+  --paper-accent: #9852d9;
+  z-index: 2;
+}
+
+.df-folder-paper-sports {
+  --paper-lift: 119;
+  --paper-angle: 1;
+  --paper-delay: 60ms;
+  --paper-accent: #24af57;
+}
+
+/* Leave the inside edge of each side card clear where the center card overlaps it. */
+.df-paper-heading {
+  display: flex;
+  gap: 5cqi;
+  align-items: center;
+  margin: 10cqi 0 0 9cqi;
+  font-size: 14cqi;
+  font-weight: 700;
+}
+
+.df-paper-heading svg {
+  box-sizing: border-box;
+  width: 20cqi;
+  height: 20cqi;
+  padding: 3.5cqi;
+  border-radius: 5.5cqi;
+  background: var(--paper-accent);
+  color: #fff;
+  stroke-width: 2.3;
+}
+
+.df-paper-topic {
+  display: block;
+  margin: 6cqi 0 0 10cqi;
+  font-size: 9cqi;
+  font-weight: 500;
+  color: #6e6e73;
+}
+
+.df-paper-gain {
+  display: block;
+  margin: 9cqi 0 0 9cqi;
+  font-size: 16cqi;
+  font-weight: 650;
+  letter-spacing: -.05em;
+}
+
+.df-paper-chart { display: block; margin-top: 3cqi; width: 100%; }
+.df-paper-art { display: block; margin: 7cqi auto 0; width: 82%; border-radius: 7cqi; }
+.df-paper-swatches { display: flex; margin: 6cqi 10cqi 0; justify-content: space-between; }
+.df-paper-swatches i { width: 12cqi; height: 7cqi; border-radius: 4cqi; background: #302573; }
+.df-paper-swatches i:nth-child(2) { background: #5242bc; }
+.df-paper-swatches i:nth-child(3) { background: #a490ed; }
+.df-paper-swatches i:nth-child(4) { background: #ffb6a6; }
+.df-paper-swatches i:nth-child(5) { background: #ffe193; }
+
+.df-folder-paper-sports .df-paper-heading { margin-left: 26cqi; }
+.df-folder-paper-sports .df-paper-topic { margin-left: 32cqi; }
+.df-paper-rings { display: block; width: 62cqi; margin: 10cqi 0 0 32cqi; }
+
+.df-folder-front {
+  top: 15%;
+  z-index: 4;
+  transform: scaleY(calc(1 - var(--open) * .2)) rotateX(calc(-25deg - var(--open) * 20deg));
+  transform-origin: bottom center;
+  background: rgb(255 255 255 / 48%);
+  -webkit-backdrop-filter: blur(12.5px);
+  backdrop-filter: blur(12.5px);
+  box-shadow: 0 46px 18px rgb(0 0 0 / 1%), 0 26px 15px rgb(0 0 0 / 5%),
+    0 11px 11px rgb(0 0 0 / 9%), 0 3px 6px rgb(0 0 0 / 10%);
+  transition: transform 450ms var(--ease-folder);
+}
+
+.df-folder-front::after {
+  position: absolute;
+  inset: calc(4 * var(--u)) 6% auto;
+  height: 1px;
+  background: rgb(242 246 255 / 80%);
+  content: '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-folder-details,
+  .df-folder-paper,
+  .df-folder-front {
+    transition: none;
+  }
+}

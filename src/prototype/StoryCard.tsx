@@ -1,0 +1,4 @@
+import {Case,Database} from './model';
+import {Cover} from './Public';
+import {zoneName} from './business';
+export function StoryCard({c,db}:{c:Case;db:Database}){const s=c.story;return <a className="p-case story-card" href={'/cases/'+c.id}><div className="p-case-cover"><Cover c={c}/><span className="p-demo">{s?.demo?'演示故事 · 非真实经历':'项目资料'}</span></div><div className="p-case-body"><small>{zoneName(c.zone,db.zones)} / {s?.projectType||c.major}</small>{s?.publishedAt&&<time className="story-caption" dateTime={s.publishedAt}>{s.publishedAt}</time>}<h3>{s?.title||c.title}</h3><p className="story-summary">{s?.summary||c.summary}</p>{s?<dl className="story-steps"><div><dt>最初的问题</dt><dd>{s.problem}</dd></div><div><dt>支持与过程</dt><dd>{s.support}</dd></div><div><dt>成果说明</dt><dd>{s.outcome}</dd></div></dl>:<p>案例经历待补充，当前可查看已有项目资料。</p>}<div className="p-case-more">查看案例 <span>→</span></div></div></a>}

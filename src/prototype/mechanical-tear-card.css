@@ -1,0 +1,73 @@
+.mechanical-tear-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  isolation: isolate;
+  background: #254664 url('/media/mechanical-tear/blueprint.webp') center / cover no-repeat;
+}
+
+.mechanical-tear-card h3 {
+  position: absolute;
+  z-index: 1;
+  inset: clamp(15px, 2.1cqi, 27px) auto auto clamp(16px, 2.4cqi, 30px);
+  color: #f6f9ff;
+  font-size: clamp(17px, 1.95cqi, 25px);
+  font-weight: 650;
+  letter-spacing: -.035em;
+  line-height: 1.15;
+  text-shadow: 0 2px 9px #12273e;
+  pointer-events: none;
+}
+
+.mechanical-tear-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mechanical-tear-surface:enabled { cursor: crosshair; }
+.mechanical-tear-surface:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+
+.mechanical-tear-surface canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.mechanical-tear-surface[data-ready="true"] canvas { opacity: 1; }
+
+.mechanical-tear-hint {
+  position: absolute;
+  inset: auto 0 15px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-align: center;
+  text-shadow: 0 1px 4px #0d304b, 0 0 12px #13293c;
+  opacity: 0;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+}
+
+.mechanical-tear-surface[data-ready="true"]:not([data-interacted]) .mechanical-tear-hint { opacity: 1; }
+.mechanical-tear-hint span + span { display: none; }
+
+@media (hover: none), (pointer: coarse) {
+  .mechanical-tear-hint span:first-child { display: none; }
+  .mechanical-tear-hint span + span { display: inline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mechanical-tear-hint { transition: none; }
+}

@@ -1,0 +1,12 @@
+.home-experience, .yc {
+  --home-blue: #0246e8;
+  --home-ink: #101b34;
+  --home-accent: var(--home-blue);
+  --home-muted: #53627b;
+  --home-page: #fff;
+  --home-card: #fff;
+  --home-wash: #f3f7ff;
+  --home-line: #dfe7f5;
+  --home-radius: clamp(20px, 2vw, 30px);
+  --home-shadow: 0 16px 44px -23px rgb(28 66 132 / 22%);
+}

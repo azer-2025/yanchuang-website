@@ -1,0 +1,60 @@
+.direction-features {
+  width: 100%;
+  scroll-margin-top: 82px;
+  background: transparent;
+  color: #1d1d1f;
+  font-family: var(--site-font-body);
+}
+
+.df-grid-frame {
+  container-type: inline-size;
+}
+
+.df-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+@media (width < 768px) {
+  .df-grid > article {
+    min-height: min-content;
+    aspect-ratio: 237 / 206;
+  }
+
+  .df-grid > :first-child {
+    aspect-ratio: 237 / 427;
+  }
+}
+
+@media (width >= 768px) {
+  .df-grid {
+    /* Match the reference grid: about 742 units across, with 206-unit rows and 15-unit gaps. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(calc(100cqi * 206 / 742), 1fr);
+    gap: calc(100cqi * 15 / 742);
+  }
+
+  .df-grid > .software-scan {
+    grid-column: span 2;
+  }
+}
+
+@media (width >= 1200px) {
+  .df-grid > .software-scan {
+    min-height: 0;
+  }
+}
+
+.direction-features :is(h2, h3, p) {
+  margin: 0;
+}
+
+.direction-features .feature-card,
+.direction-features .feature-card-dark {
+  background: #252B4C;
+  border-radius: 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+

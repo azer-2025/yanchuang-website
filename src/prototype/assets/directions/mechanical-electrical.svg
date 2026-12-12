@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" fill="none" role="img" aria-labelledby="title desc">
+ <title id="title">电气控制系统结构</title><desc id="desc">输入信号经过控制单元，再由驱动与保护环节接通或调节负载；状态反馈回到控制端。本图为组成示意，不是接线施工图。</desc>
+ <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="m1 1 7 4-7 4" stroke="#6c8798" stroke-width="1.5"/></marker></defs>
+ <rect width="600" height="380" fill="#f8f8f4"/>
+ <g font-family="Microsoft YaHei,PingFang SC,Arial,sans-serif"><text x="27" y="31" font-size="11" letter-spacing="2" fill="#81939c">ELECTRICAL / CONTROL CIRCUIT</text><path d="M27 46H573" stroke="#d9e1e2"/>
+ <path d="M43 98h514" stroke="#9cafba" stroke-width="2"/><text x="43" y="83" font-size="13" fill="#8b9ca4">信号与控制链路</text>
+ <g stroke="#6c8798" stroke-width="1.6" marker-end="url(#a)"><path d="M122 188h61"/><path d="M273 188h52"/><path d="M427 188h52"/></g>
+ <path d="M82 98v36m0 104v28" stroke="#a3b7c2"/><rect x="42" y="134" width="80" height="104" rx="3" fill="#fff" stroke="#b3c5cf"/><circle cx="82" cy="166" r="14" fill="#d8e4e5" stroke="#859fab"/><circle cx="82" cy="207" r="14" fill="#e6e1d5" stroke="#a99d88"/><text x="82" y="292" text-anchor="middle" font-size="18" fill="#3b5d72">输入信号</text>
+ <rect x="183" y="134" width="90" height="104" rx="3" fill="#2d5269"/><path d="M200 151h56v69h-56z" stroke="#88a6b8"/><path d="M206 165h44m-44 14h29m-29 14h44m-44 14h20" stroke="#b5ccd8"/><text x="228" y="292" text-anchor="middle" font-size="18" fill="#3b5d72">控制单元</text>
+ <rect x="325" y="134" width="102" height="104" rx="3" fill="#e2eaed" stroke="#99b0bd"/><g stroke="#7d99a9" stroke-width="1.5"><rect x="338" y="150" width="26" height="52"/><rect x="379" y="150" width="34" height="70"/><path d="M345 161h12m-12 12h12m-12 12h12M386 159h20m-20 13h20m-20 13h20m-20 13h20M345 207v12m11-12v12"/></g><text x="376" y="292" text-anchor="middle" font-size="18" fill="#3b5d72">驱动与保护</text>
+ <circle cx="519" cy="184" r="39" fill="#f0f4f4" stroke="#8ca6b5" stroke-width="1.6"/><text x="519" y="193" text-anchor="middle" font-size="26" fill="#567b90">M</text><path d="M511 144v-12m16 12v-12m-16 91v16m16-16v16" stroke="#8ca6b5"/><text x="519" y="292" text-anchor="middle" font-size="18" fill="#3b5d72">负载执行</text>
+ <path d="M519 239v83H228v-83" stroke="#8ca4b1" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><rect x="315" y="310" width="106" height="25" fill="#f8f8f4"/><text x="368" y="328" text-anchor="middle" font-size="16" fill="#7b929f">状态反馈</text><text x="27" y="359" font-size="12" fill="#8a9ca5">输入与控制明确，负载驱动和保护方式相互对应。</text></g>
+</svg>

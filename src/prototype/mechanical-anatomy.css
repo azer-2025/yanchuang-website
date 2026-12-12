@@ -1,0 +1,14 @@
+.mechanical-anatomy .mechanical-anatomy-intro{max-width:900px;margin:0 0 35px;padding-top:24px;border-top:1px solid #cdd8db;font-size:14px;line-height:2;color:#728792}
+.mechanical-anatomy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:38px 30px}
+.mechanical-anatomy-grid figure{margin:0;min-width:0}
+.mechanical-anatomy-image{border:1px solid #d0dadd;background:#f8f8f4}
+.mechanical-anatomy-image img{display:block;width:100%;height:auto}
+.mechanical-anatomy-grid figcaption{display:flex;gap:18px;padding:23px 0 0}
+.mechanical-anatomy-grid figcaption>span{font-size:11px;color:#8ca0aa;padding-top:5px}
+.mechanical-anatomy-grid h3{font-size:22px;line-height:1.5;font-weight:500;color:#34576a;margin:0 0 12px}
+.mechanical-anatomy-grid figcaption p{font-size:13px;line-height:1.95;margin:0;color:#778c98;max-width:470px}
+.mechanical-anatomy-summary{border-top:1px solid #cdd8db;margin-top:42px;padding-top:28px;display:grid;grid-template-columns:240px 1fr;gap:18px 30px}
+.mechanical-anatomy-summary small{font-size:10px;letter-spacing:1.3px;color:#6f8997;line-height:2}
+.mechanical-anatomy-summary p{font-size:14px;line-height:2;margin:0;color:#526f7f}
+.mechanical-anatomy-summary>span{grid-column:2;font-size:10px;line-height:1.8;color:#93a1a7}
+@media(max-width:760px){.mechanical-anatomy-grid{grid-template-columns:1fr;gap:30px}.mechanical-anatomy .mechanical-anatomy-intro{font-size:12px;margin-bottom:25px}.mechanical-anatomy-grid figcaption{padding-top:18px;gap:14px}.mechanical-anatomy-grid h3{font-size:20px;margin-bottom:8px}.mechanical-anatomy-grid figcaption p{font-size:12px}.mechanical-anatomy-summary{grid-template-columns:1fr;gap:12px;margin-top:30px;padding-top:24px}.mechanical-anatomy-summary>span{grid-column:1}.mechanical-anatomy-summary p{font-size:12px}}

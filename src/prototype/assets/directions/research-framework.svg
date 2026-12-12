@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" fill="none" role="img" aria-labelledby="title desc">
+ <title id="title">研究与设计：从问题出发，通过资料与方法形成成果</title><desc id="desc">上方研究对象和设计需求确定问题，报表文献、用户调研、观察记录提供资料。中心选择方法后，分别进入经管分析、艺术创作、体育实践，最终形成论文图表、作品或方案；成果检查反向验证研究问题。</desc>
+ <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="m1 1 7 4-7 4" stroke="#6d8292" stroke-width="1.4"/></marker></defs>
+ <rect width="1120" height="680" fill="#f8f8f4"/>
+ <g font-family="Microsoft YaHei,PingFang SC,Arial,sans-serif"><text x="38" y="38" font-size="12" letter-spacing="2" fill="#6e8594">04 / RESEARCH &amp; DESIGN FRAMEWORK</text><text x="1082" y="38" text-anchor="end" font-size="12" fill="#85969c">问题 · 依据 · 表达</text><path d="M38 58H1082" stroke="#d2dcde"/>
+ <text x="55" y="94" font-size="11" letter-spacing="2" fill="#8698a0">DEFINE / 定义</text><path d="M330 74h510l-18 98H312Z" fill="#e2e8e9"/><text x="575" y="112" text-anchor="middle" font-size="22" fill="#34566a">研究对象 / 设计需求</text><text x="575" y="143" text-anchor="middle" font-size="14" fill="#758b97">研究谁？解决什么问题？适用于什么场景？</text>
+ <path d="M575 172v26M215 198h720m-720 0v24m360-24v24m360-24v24" stroke="#859ba7" stroke-width="1.5" marker-end="url(#arrow)"/>
+ <text x="55" y="211" font-size="11" letter-spacing="2" fill="#8698a0">COLLECT / 收集</text>
+ <g fill="#fff" stroke="#c1cfd6"><rect x="100" y="227" width="230" height="87" rx="2"/><rect x="460" y="227" width="230" height="87" rx="2"/><rect x="820" y="227" width="230" height="87" rx="2"/></g>
+ <g stroke="#8da2ae" stroke-width="1.5"><path d="M122 244h29v47h-29zm5-5h29v47m-28-30h18m-18 8h18m-18 8h14"/><circle cx="485" cy="252" r="7"/><path d="M474 281v-6q11-21 22 0v6m12-35h16m-16 10h16m-16 10h10"/><path d="M844 248h30v39h-30zm5 9h5m5 0h10m-20 10h5m5 0h10m-20 10h5m5 0h10"/></g>
+ <g font-size="17" fill="#3b5c6e"><text x="170" y="262">文献与报表</text><text x="535" y="262">用户调研</text><text x="890" y="262">观察与记录</text></g><g font-size="12" fill="#8599a3"><text x="170" y="287">理论 / 数据来源</text><text x="535" y="287">访谈 / 问卷 / 需求</text><text x="890" y="287">场景 / 样本 / 实践</text></g>
+ <path d="M215 314v22h306l14 7M935 314v22H629l-14 7M575 314v13" stroke="#859ba7" stroke-width="1.5" marker-end="url(#arrow)"/>
+ <path d="m575 327 154 62-154 62-154-62Z" fill="#2d4e63"/><text x="575" y="383" text-anchor="middle" font-size="21" fill="#fff">研究 / 设计方法</text><text x="575" y="412" text-anchor="middle" font-size="12" fill="#c0d1da">用什么方式回答问题？</text>
+ <text x="55" y="391" font-size="11" letter-spacing="2" fill="#8698a0">DEVELOP / 展开</text>
+ <path d="M421 389H215v70m360-8v8m154-70h206v70" stroke="#859ba7" stroke-width="1.6" marker-end="url(#arrow)"/>
+ <g fill="#f1f3ef" stroke="#bacbd0"><path d="M100 459h230v83H100z"/><path d="M460 459h230v83H460z"/><path d="M820 459h230v83H820z"/></g>
+ <g font-size="18" fill="#3b5c6e"><text x="120" y="491">经管：分析与解释</text><text x="480" y="491">艺术：推导与创作</text><text x="840" y="491">体育：方案与实践</text></g><g font-size="12" fill="#8094a0"><text x="120" y="521">指标 / 比较 / 结论</text><text x="480" y="521">主题 / 草图 / 作品</text><text x="840" y="521">教学 / 训练 / 评价</text></g>
+ <path d="M215 542v27h720v-27m-360 27v23" stroke="#859ba7" stroke-width="1.5" marker-end="url(#arrow)"/>
+ <text x="55" y="595" font-size="11" letter-spacing="2" fill="#8698a0">EXPRESS / 表达</text><path d="M330 596h490m-478 8h466m-454 8h442" stroke="#c2cfd4" stroke-width="4"/><text x="575" y="594" text-anchor="middle" font-size="19" fill="#34566a">论文 · 图表 · 设计作品 · 实践方案</text>
+ <path d="M1058 502h24V123H840" stroke="#a3afb2" stroke-width="1.3" stroke-dasharray="5 5" marker-end="url(#arrow)"/><text x="1074" y="337" text-anchor="middle" font-size="11" fill="#8c9ba0" transform="rotate(-90 1074 337)">检查成果是否回应最初问题</text>
+ <path d="M38 631H1082" stroke="#d2dcde"/><text x="38" y="659" font-size="13" fill="#536f7f">读图重点：专业路径可以不同，但每一步都需要有依据，并最终回应研究或设计问题。</text></g>
+</svg>

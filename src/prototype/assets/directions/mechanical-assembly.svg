@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" fill="none" role="img" aria-labelledby="title desc">
+ <title id="title">机械结构设计组成</title><desc id="desc">装置主体框架承载传动机构与工作机构，导向等辅助机构协助运动，螺栓和连接件完成固定。引线标注各部分的配合关系。</desc>
+ <rect width="600" height="380" fill="#f8f8f4"/>
+ <g font-family="Microsoft YaHei,PingFang SC,Arial,sans-serif"><text x="27" y="31" font-size="11" letter-spacing="2" fill="#81939c">MECHANICAL / ASSEMBLY</text><path d="M27 46H573" stroke="#d9e1e2"/>
+ <g stroke="#7895a6" stroke-width="1.5" stroke-linejoin="round"><path d="m122 268 245 50 124-57-244-50Z" fill="#e3ebee"/><path d="M122 268v15l245 51 124-58v-15m-124 57v16" fill="#d1dfe5"/>
+ <path d="M174 247V146l21-10v115m-21-105 179 35 20-11v113m-20-102v110M195 136l178 34" fill="#dbe5e9"/><path d="m190 173 167 33m-167-12 167 33"/>
+ <path d="M230 226v-55l28-12 31 7v58l-28 15Z" fill="#ebf0f1"/><path d="m230 171 31 7 28-12m-28 12v61"/><circle cx="260" cy="201" r="15" fill="#aebfca"/><circle cx="260" cy="201" r="7" fill="#edf2f3"/>
+ <path d="M273 201h108l17 12H289Z" fill="#b9ccd7"/><path d="M289 213h109v12H289Z" fill="#d1dfe6"/>
+ <path d="m381 194 31 6 17-8v49l-18 8-30-7Z" fill="#dce6ea"/><path d="m381 194 19-9 29 7m-18 8v49"/>
+ <path d="m303 263 54 11 63-29-54-10Z" fill="#a9bfcc"/><path d="M303 263v9l54 11 63-29v-9m-63 29v9"/><path d="m315 250 45 9 45-20" stroke="#f8f8f4" stroke-width="3"/>
+ <g fill="#f8f8f4"><ellipse cx="148" cy="269" rx="5" ry="3"/><ellipse cx="366" cy="316" rx="5" ry="3"/><ellipse cx="468" cy="262" rx="5" ry="3"/></g></g>
+ <g stroke="#93aab7" stroke-width="1.2"><path d="M184 149 138 110H61"/><path d="M259 200 264 99h69"/><path d="M411 219 472 170h71"/><path d="M357 266 425 310h118"/><path d="M148 270 97 314H44"/></g>
+ <g fill="#3b5d72" font-size="18"><text x="45" y="100">主体结构</text><text x="275" y="88">传动机构</text><text x="453" y="159">工作机构</text><text x="431" y="335">辅助机构</text><text x="39" y="341">连接与固定</text></g><g fill="#8a9ca5" font-size="12"><text x="45" y="127">框架 / 支撑</text><text x="431" y="354">导向 / 定位</text></g><text x="275" y="371" font-size="11" fill="#8a9ca5">组成示意 · 不对应具体尺寸与加工要求</text></g>
+</svg>

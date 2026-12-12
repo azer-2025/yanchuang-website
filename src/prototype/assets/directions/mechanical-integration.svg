@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" fill="none" role="img" aria-labelledby="title desc">
+ <title id="title">机电一体化设计结构</title><desc id="desc">机械本体承载运动与作业；检测向控制部分提供状态，控制通过驱动带动执行机构作用于本体。反馈信息返回控制端，形成闭环。</desc>
+ <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="m1 1 7 4-7 4" stroke="#6c8798" stroke-width="1.5"/></marker></defs>
+ <rect width="600" height="380" fill="#f8f8f4"/>
+ <g font-family="Microsoft YaHei,PingFang SC,Arial,sans-serif"><text x="27" y="31" font-size="11" letter-spacing="2" fill="#81939c">MECHATRONICS / CLOSED LOOP</text><path d="M27 46H573" stroke="#d9e1e2"/>
+ <g stroke="#6c8798" stroke-width="1.6" marker-end="url(#a)"><path d="M133 173h70v-48h37"/><path d="M365 124h70"/><path d="M495 167v58"/></g>
+ <rect x="240" y="82" width="125" height="84" rx="3" fill="#2f536a"/><path d="M254 96h97v23h-97m0 10h60m-60 10h80m-80 10h43" stroke="#8eacbd"/><text x="302" y="65" font-size="18" text-anchor="middle" fill="#3b5d72">控制部分</text>
+ <rect x="435" y="82" width="120" height="84" rx="3" fill="#e2eaed" stroke="#99b0bd"/><rect x="447" y="95" width="43" height="25" rx="2" fill="#5b7c8e"/><path d="M501 96v55m10-55v55m10-55v55m10-55v55m10-55v55" stroke="#9eb4c0"/><text x="495" y="65" font-size="18" text-anchor="middle" fill="#3b5d72">驱动部分</text>
+ <rect x="53" y="147" width="80" height="52" rx="2" fill="#eef2f2" stroke="#9ab1bd"/><circle cx="77" cy="172" r="12" stroke="#6e8fa1"/><path d="M101 157v31m-7-24h15m-15 13h15" stroke="#6e8fa1"/><text x="47" y="132" font-size="18" fill="#3b5d72">检测部分</text>
+ <g stroke="#7c99aa" stroke-width="1.5" stroke-linejoin="round"><path d="m153 245 260 18 37-23-259-18Z" fill="#e2eaed"/><path d="M153 245v37l260 19v-38m0 38 37-23v-38" fill="#d2e0e7"/><path d="M170 251h223v33H170Z"/><circle cx="183" cy="267" r="10"/><circle cx="381" cy="267" r="10"/><path d="M165 283v31m238-14v23M449 263h23"/>
+ <rect x="472" y="229" width="61" height="55" rx="5" fill="#cbdce4"/><ellipse cx="533" cy="256" rx="12" ry="27" fill="#e4ecef"/><path d="M480 238h42m-42 9h42m-42 9h42m-42 9h42m-42 9h42"/>
+ <path d="m273 239 39 3 15-10-39-3Z" fill="#f8f8f4"/><path d="M273 239v-26l39 3v26m0-26 15-10v26m-54-19 15-10 39 3"/>
+ <path d="M93 199v41h61" stroke-dasharray="4 4"/></g>
+ <text x="262" y="345" text-anchor="middle" font-size="18" fill="#3b5d72">机械本体</text><text x="501" y="312" text-anchor="middle" font-size="18" fill="#3b5d72">执行机构</text>
+ <path d="M533 285v55h-113V193H302v-27" stroke="#8da5b1" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/><rect x="241" y="182" width="80" height="23" fill="#f8f8f4"/><text x="241" y="198" font-size="14" fill="#7e95a2">反馈信息</text><text x="27" y="368" font-size="11" fill="#8a9ca5">本体承载动作，检测与反馈让控制逻辑形成闭环。</text></g>
+</svg>

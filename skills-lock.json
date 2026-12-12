@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "apple-design": {
+      "commit": "b3711d34cc79ef974126e78e19ee4b9a524cad2c",
+      "computedHash": "c2ae7efb9b6c36f9faea0648eee39035841b9b8b9299dea6b74692263b6d1879",
+      "skillPath": "SKILL.md",
+      "source": "dickwu/apple-design-skill",
+      "sourceType": "github"
+    },
+    "glisse": {
+      "commit": "91ea5e93786588b57c952ba28add1a4192caecc0",
+      "computedHash": "c30280b2c95e27226eaefa9409ec0ff44071758e5307cdaf1a3712bd8f68755f",
+      "skillPath": "skills/glisse/SKILL.md",
+      "source": "0kzh/glisse",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

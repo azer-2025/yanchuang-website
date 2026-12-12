@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import ts from 'typescript';
+import {pathToFileURL} from 'node:url';
+import path from 'node:path';
+import os from 'node:os';
+const dir=await fs.mkdtemp(path.join(os.tmpdir(),'yc-v21-'));
+for(const name of ['business','model','caseStories','homeV2Content']){const src=(await fs.readFile('src/prototype/'+name+'.ts','utf8')).replace(/from '(\.\/[^']+)'/g,"from '$1.mjs'");await fs.writeFile(path.join(dir,name+'.mjs'),ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);}
+const {seed}=await import(pathToFileURL(path.join(dir,'model.mjs')));
+const {selectedStories}=await import(pathToFileURL(path.join(dir,'caseStories.mjs')));
+const {homeZones,services,process,letterLead}=await import(pathToFileURL(path.join(dir,'homeV2Content.mjs')));
+const db=seed(),before=JSON.stringify(db);
+const stories=selectedStories(db.cases);
+assert.equal(JSON.stringify(db),before,'Story presentation must not mutate saved cases or blocks');
+assert.equal(stories.find(c=>c.id==='campus').story.demo,true);
+const source=stories.find(c=>c.id==='campus');
+const hidden={...source,id:'hidden',story:{...source.story,visible:false}};
+const custom={...source,id:'custom',story:{...source.story,title:'自定义案例',order:-1,demo:false}};
+const result=selectedStories([hidden,source,custom]);
+assert.equal(result[0].story.title,'自定义案例');assert.ok(!result.some(c=>c.id==='hidden'));
+assert.deepEqual(result[0].blocks,source.blocks,'Existing ordered multimedia blocks preserved');
+assert.equal(services.length,4);assert.equal(process.length,5);
+assert.deepEqual(services.map(s=>s[0]),['功能整理','阶段规划','设计与写作辅导','汇报指导']);
+const zones=homeZones();assert.equal(zones.length,4);assert.ok(!zones[0].keywords.includes('ESP32'));assert.ok(!zones[1].keywords.includes('Vue'));assert.ok(zones[1].keywords.includes('算法'));
+assert.ok(letterLead.startsWith('选择一项服务之前'));
+console.log('PASS: non-mutating story adapter, visibility/order/custom content, existing multimedia blocks, four services/five steps, official keywords.');

@@ -1,0 +1,31 @@
+{
+  "name": "yanchuang-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/local.cjs",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "build:server": "node server/node_modules/typescript/bin/tsc -p server",
+    "db:stop": "node server/postgres.cjs stop"
+  },
+  "dependencies": {
+    "glisse": "^1.0.2",
+    "lucide-react": "^1.88.0",
+    "qrcode-generator": "1.4.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "0.165.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "0.165.0",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.7.0",
+    "vite": "^6.1.0"
+  }
+}

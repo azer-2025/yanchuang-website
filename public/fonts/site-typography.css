@@ -1,0 +1,55 @@
+@font-face {
+  font-family: "Inter";
+  src: url("./Inter-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("./Nunito-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+:root {
+  /* Shared by the home sections and the contact iframe. */
+  --home-gutter: max(16px, 3%, (100% - 1920px) / 2);
+  --home-width: calc(100% - 2 * var(--home-gutter));
+  --site-font-body: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --site-font-heading: "Nunito", var(--site-font-body);
+  font-family: var(--site-font-body);
+}
+
+:where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--site-font-heading);
+}
+
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+.home-wrap {
+  width: var(--home-width);
+  margin-inline: auto;
+}
+
+.site-section-title {
+  font-size: clamp(2rem, 4vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -.035em;
+}
+
+.site-section-copy {
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+  line-height: 1.8;
+}
+
+.site-action-label {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}

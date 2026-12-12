@@ -1,0 +1,93 @@
+.ocean-reference {
+  height: 215svh;
+  background: #082338;
+}
+
+.ocean-reference-view {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: clip;
+  background: #082338;
+}
+
+.ocean-reference-frame {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.ocean-reference-media > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.ocean-reference-media > :is(img, video) {
+  object-fit: cover;
+  object-position: center;
+}
+
+.ocean-reference-underwater,
+.ocean-reference-media > video {
+  visibility: hidden;
+}
+
+.ocean-reference-view[data-phase=underwater] .ocean-reference-underwater,
+.ocean-reference-media > video[data-ocean-layer=current] {
+  visibility: visible;
+}
+
+.ocean-reference-media > video[data-ocean-layer=current] {
+  z-index: 1;
+}
+
+.ocean-reference-dialog {
+  width: min(94vw, 1440px, calc((100svh - 88px) * 16 / 9));
+  max-width: none;
+  margin: auto;
+  padding: 12px;
+  border: 1px solid #9cbdcf65;
+  background: #082338;
+  color: #f2f8fa;
+}
+
+.ocean-reference-dialog::backdrop {
+  background: #031321e8;
+}
+
+.ocean-reference-dialog > button {
+  display: block;
+  padding: 8px 14px;
+  margin: 0 0 8px auto;
+  border: 1px solid #adc8d68c;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.ocean-reference-dialog > video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #031321;
+}
+
+body:has(.ocean-reference-dialog[open]) {
+  overflow: hidden;
+}
+
+@media (max-width: 760px) {
+  .ocean-reference { height: 190svh; }
+}
+
+@media (orientation: portrait) {
+  .ocean-reference-media > :is(img, video) { object-position: 72% center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ocean-reference { height: 180svh; }
+}

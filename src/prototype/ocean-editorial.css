@@ -1,0 +1,1232 @@
+/* ==========================================================================
+   Pure Apple Design System + Iridescent Apple-Intelligence Tray & ASCII Art
+   ========================================================================== */
+
+html:has(.ocean-site),
+body:has(.ocean-site),
+.prototype-app.ocean-site,
+.prototype-app.home-v05.ocean-site,
+.ocean-site {
+  --ap-white: #ffffff;
+  --ap-stone: #f5f5f7;
+  --ap-ink: #1d1d1f;
+  --ap-body: #424245;
+  --ap-muted: #86868b;
+  --ap-link: #0066cc;
+  --ap-periwinkle: #739fff;
+  --cd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --cd-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ap-mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+  background: #ffffff !important;
+  background-image: none !important;
+  color: var(--ap-ink);
+  font-family: var(--site-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.prototype-app.ocean-site main {
+  background: transparent !important;
+}
+
+/* Silky dissolve from untouched Ocean Hero into pure Apple #ffffff */
+.ocean-reference {
+  position: relative;
+}
+
+.ocean-mist-transition {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(140px, 24vh, 260px);
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(7, 24, 41, 0) 0%,
+    rgba(235, 242, 250, 0.45) 48%,
+    rgba(255, 255, 255, 0.94) 82%,
+    #ffffff 100%
+  );
+}
+
+/* Smooth Apple Scroll Reveal */
+.ocean-site [data-cd-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  will-change: opacity, transform;
+  transition:
+    opacity 0.72s var(--cd-ease) var(--cd-delay, 0ms),
+    transform 0.82s var(--cd-expo) var(--cd-delay, 0ms);
+}
+
+.ocean-site [data-cd-reveal][data-cd-visible="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ocean-site [data-cd-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Apple Generous Section Rhythm & Centered Display Typography
+   ========================================================================== */
+
+.ocean-site .ap-section {
+  padding: var(--home-space) 0;
+}
+
+.ocean-site .ap-section-alt {
+  background: var(--ap-stone) !important;
+}
+
+.ocean-site .ap-container {
+  width: var(--home-width);
+  margin: 0 auto;
+}
+
+.ocean-site .ap-chevron-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ap-link);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ocean-site .ap-chevron-link:hover {
+  text-decoration: underline;
+}
+
+/* Apple iOS/macOS Native Segmented Pill Switcher */
+.ocean-site .ap-segmented {
+  margin-top: 28px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #f2f2f7;
+}
+
+.ocean-site .ap-seg-btn {
+  padding: 9px 18px;
+  border: 0;
+  outline: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #6e6e73;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.ocean-site .ap-seg-btn:hover {
+  color: var(--ap-ink);
+}
+
+.ocean-site .ap-seg-btn.is-active {
+  background: #ffffff;
+  color: var(--ap-ink);
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+/* ==========================================================================
+   1:1 SCREENSHOT ARCHITECTURE: Iridescent Pastel Tray + Dual Crisp White Cards
+   ========================================================================== */
+
+/* 1:1 asciistudio.space Recessed #F3F3F3 Well -> 300ms Hover Liquid Colorful Wave! */
+.ocean-site .ap-service-tray {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(12px, 1.4vw, 24px);
+  scroll-margin-top: 100px;
+}
+
+/* Service guide — the four panels share one grid cell to keep the tray stable. */
+.ocean-site .ap-tray-main {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+  padding: clamp(24px, 2.6vw, 46px);
+  border-radius: 16px;
+  background: #fff;
+  color: #1d1d1f;
+  box-shadow: 0 1px 2px #0002, 0 5px 10px -6px #0003;
+}
+
+.stage-tabs {
+  --inset: 4px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--stage-count), minmax(0, 1fr));
+  padding: var(--inset);
+  background: #f0f1f5;
+  border-radius: 16px;
+}
+
+.stage-tabs::before {
+  content: "";
+  position: absolute;
+  inset: var(--inset) auto var(--inset) var(--inset);
+  width: calc((100% - 2 * var(--inset)) / var(--stage-count));
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 1px 4px #23345220, 0 0 0 .5px #23345209;
+  transform: translateX(calc(var(--stage-index) * 100%));
+  transition: transform .42s cubic-bezier(.2,.86,.22,1);
+}
+
+.stage-tabs button {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  min-height: 42px;
+  font: 550 clamp(13px, 2.2cqi, 16px)/1.2 var(--site-font-body);
+  color: #60636d;
+  cursor: pointer;
+  transition: color .2s;
+}
+
+.stage-tabs button:is([aria-selected="true"], :hover) { color: #1260d4; }
+.stage-tabs button[aria-selected="true"] { font-weight: 650; }
+.stage-tabs button:focus-visible, .stage-page:focus-visible { outline: 2px solid #287ae8; outline-offset: 2px; }
+
+.stage-pages { display: grid; flex: 1; }
+.stage-page {
+  --ink: #1466ed;
+  --glow: #9bdfff;
+  grid-area: 1 / 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  transition: opacity .28s ease .09s, transform .4s var(--cd-expo) .08s, visibility 0s .09s;
+}
+.stage-page[data-stage="gyro"] { --ink: #6850db; --glow: #d6b6ff; }
+.stage-page[data-stage="cube"] { --ink: #008773; --glow: #8af3de; }
+.stage-page[data-stage="crystal"] { --ink: #cb4665; --glow: #ffc2a3; }
+
+.stage-page[aria-hidden="true"] {
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity .1s, visibility 0s .1s, transform 0s .1s;
+}
+
+.stage-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28%;
+  align-items: center;
+  gap: 4%;
+  padding-block: clamp(24px, 4cqi, 42px);
+}
+
+.stage-intro h3 {
+  margin: 0;
+  font-size: clamp(25px, 5.5cqi, 52px);
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.25;
+}
+.stage-intro h3 span { color: var(--ink); white-space: nowrap; }
+.stage-intro p {
+  text-wrap: balance;
+  margin: 14px 0 0;
+  color: #656873;
+  font-size: clamp(15px, 2.4cqi, 18px);
+  line-height: 1.7;
+}
+
+/* Layered stationery with a different enamel emblem for each phase. */
+.stage-art {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 215px);
+  aspect-ratio: 1.18;
+  isolation: isolate;
+}
+.stage-art::before {
+  content: "";
+  position: absolute;
+  inset: 0 4%;
+  border-radius: 50%;
+  background: var(--glow);
+  opacity: .35;
+  filter: blur(24px);
+}
+.stage-art::after, .stage-sheet {
+  position: absolute;
+  content: "";
+  border-radius: 14%;
+  inset: 7% 23% 7% 19%;
+  background: linear-gradient(145deg, var(--glow), var(--ink) 85%);
+  transform: rotate(-16deg);
+  box-shadow: inset 0 2px 1px #ffffff75, 0 8px 20px #1e476523;
+}
+.stage-sheet {
+  z-index: 1;
+  inset: 9% 22% 5% 20%;
+  display: flex;
+  flex-direction: column;
+  gap: 9%;
+  padding: 12% 9%;
+  transform: rotate(8deg);
+  background: linear-gradient(138deg, #fff 26%, #ffffffce 93%);
+  border: 1px solid #fff;
+  box-shadow: inset 0 -2px 4px #90a6c32b, 0 3px 4px #41599016, 0 12px 24px #26438020;
+}
+.stage-sheet i { height: 7%; border-radius: 20px; background: #d2dce9; }
+.stage-sheet i:first-child { background: var(--ink); width: 48%; margin-bottom: 10%; height: 11%; }
+.stage-sheet i:last-child { width: 59%; }
+.stage-medallion {
+  position: absolute;
+  z-index: 2;
+  width: 43%;
+  aspect-ratio: 1;
+  right: 4%;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: linear-gradient(155deg, var(--glow), var(--ink) 70%);
+  box-shadow: 0 6px 12px #122f682b, inset 0 2px 2px #ffffffbd, inset 0 -2px 3px #18398242;
+}
+.stage-medallion svg { width: 56%; height: 56%; stroke-width: 2.3; }
+.stage-needle {
+  width: 87%;
+  height: 87%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#fffd 0deg 2deg, transparent 2deg 12deg);
+  mask: radial-gradient(transparent 59%, #000 60%);
+}
+.stage-medallion:has(.stage-needle)::after {
+  content: "";
+  position: absolute;
+  inset: 8% 36%;
+  transform: rotate(40deg);
+  background: conic-gradient(#ff5c49 25%, #d8eeff 25% 50%, white 50% 75%, #e43128 75%);
+  clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%);
+}
+
+.stage-list { list-style: none; padding: 0; margin: 0; }
+.stage-list li {
+  display: flex;
+  gap: clamp(14px, 2.5cqi, 24px);
+  align-items: center;
+  padding-block: clamp(15px, 2.4cqi, 22px);
+  border-top: 1px solid #e9eaf0;
+}
+.stage-symbol {
+  flex: none;
+  width: clamp(42px, 7.6cqi, 60px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 27%;
+  background: #eaf3ff;
+  color: #146eeb;
+}
+.stage-list li:nth-child(2) .stage-symbol { color: #7950d9; background: #f2edff; }
+.stage-list li:nth-child(3) .stage-symbol { color: #008769; background: #e3f8f1; }
+.stage-symbol svg { width: 52%; height: 52%; stroke-width: 1.9; }
+.stage-list strong { font-size: clamp(16px, 2.55cqi, 20px); font-weight: 650; line-height: 1.35; }
+.stage-list p { text-wrap: pretty; margin: 4px 0 0; font-size: clamp(14px, 2.15cqi, 16px); line-height: 1.55; color: #656873; }
+.stage-handoff {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #e9eaf0;
+  padding-top: 20px;
+  font-size: clamp(13px, 2cqi, 15px);
+  color: #565c6a;
+}
+.stage-handoff svg { color: #286ce3; flex: none; }
+
+@container (width < 430px) {
+  .stage-tabs { --inset: 3px; }
+  .stage-tabs button { font-size: clamp(11px, 4cqi, 14px); }
+  .stage-intro { grid-template-columns: minmax(0, 1fr) 26%; gap: 12px 2%; }
+  .stage-intro > div:first-child { display: contents; }
+  .stage-intro h3 { font-size: 7.5cqi; }
+  .stage-intro p { grid-area: 2 / 1 / 3 / -1; margin: 0; font-size: 14px; }
+  .stage-list li { align-items: flex-start; gap: 12px; }
+  .stage-symbol { width: 35px; }
+  .stage-list p { font-size: 13px; }
+  .stage-handoff { font-size: 12px; }
+}
+
+@media (max-width: 540px) {
+  .ocean-site .ap-tray-main { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-page, .stage-page[aria-hidden="true"], .stage-tabs::before, .stage-tabs button { transition: none; }
+}
+
+/* Right Pure White Companion Card (1:1 asciistudio.space --shadow-card + #F5F5F5 --shadow-well + #79A4FF button) */
+.ocean-site .ap-tray-side {
+  position: relative;
+  z-index: 3;
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 12px;
+  box-shadow:
+    0px 15px 6px rgba(0, 0, 0, 0.012),
+    0px 4px 4px rgba(0, 0, 0, 0.09),
+    0px 1px 2px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stage-showcase {
+  --tint: #bedaff;
+  --accent: #215ce8;
+  --edge: #e1dbff;
+  position: relative;
+  flex: 1;
+  isolation: isolate;
+  container-type: inline-size;
+  min-height: 310px;
+  border-radius: 13px;
+  background: #f6f9ff;
+  overflow: hidden;
+}
+.stage-showcase[data-stage="gyro"] { --tint: #d5c4ff; --accent: #733fe2; --edge: #ffe2f5; }
+.stage-showcase[data-stage="cube"] { --tint: #bcf5e4; --accent: #077b70; --edge: #c4e9ff; }
+.stage-showcase[data-stage="crystal"] { --tint: #ffd0d9; --accent: #cd3656; --edge: #ffebce; }
+.stage-showcase::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 84%, #fff 4%, transparent 56%),
+    radial-gradient(ellipse at 16% 10%, white 0%, transparent 60%),
+    linear-gradient(130deg, var(--edge), var(--tint) 70%, white);
+  opacity: .82;
+}
+.stage-cycle, .stage-play {
+  position: absolute;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: #182238;
+  -webkit-tap-highlight-color: transparent;
+}
+.stage-cycle { inset: 0; background: transparent; border-radius: inherit; }
+.stage-cycle:focus-visible, .stage-play:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.stage-studio {
+  position: absolute;
+  inset: 0 0 clamp(52px, 10cqi, 68px);
+  container-type: size;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.stage-studio::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + min(43cqi, 43cqb));
+  width: min(54cqi, 56cqb);
+  height: 8%;
+  background: radial-gradient(ellipse, var(--accent), transparent 69%);
+  filter: blur(7px);
+  opacity: .31;
+}
+.stage-object {
+  display: block;
+  position: relative;
+  width: min(100cqi, 100cqb);
+  aspect-ratio: 1;
+}
+.stage-object img, .stage-object canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage-caption {
+  position: absolute;
+  inset: auto 5% clamp(16px, 4cqi, 28px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+.stage-caption strong { display: block; font-size: clamp(17px, 4cqi, 24px); line-height: 1.25; }
+.stage-dots { display: flex; gap: 5px; margin-top: 9px; }
+.stage-dots i { width: 6px; height: 6px; background: #16264430; border-radius: 8px; }
+.stage-dots i[data-active="true"] { width: 22px; background: var(--accent); }
+.stage-play, .stage-forward {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffffa6;
+  box-shadow: inset 0 1px 1px #fff, 0 3px 9px #38559112;
+  backdrop-filter: blur(12px);
+}
+.stage-play { top: 14px; right: 14px; }
+.stage-play svg { width: 16px; height: 16px; fill: currentColor; }
+.stage-forward svg { width: 21px; }
+.stage-play:hover, .stage-cycle:hover .stage-forward { background: white; color: var(--accent); }
+@media (max-width: 960px) {
+  .stage-showcase { min-height: clamp(312px, 88vw, 530px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage-caption strong { animation: stage-arrive .38s var(--cd-expo); }
+  .stage-forward, .stage-dots i { transition: transform .28s, width .3s, background-color .3s; }
+  .stage-cycle:hover .stage-forward { transform: translateX(3px); }
+}
+@keyframes stage-arrive { from { opacity: .1; transform: scale(.88) translateY(10px); } }
+
+.ocean-site .ap-more-row {
+  margin-top: 26px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  color: var(--ap-muted);
+}
+
+/* ==========================================================================
+   SECTION 2: Pure Apple Product Bento Grid (on #f5f5f7 band)
+   ========================================================================== */
+
+.ocean-site .ap-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.ocean-site .ap-bento-card {
+  border-radius: 28px;
+  background: #ffffff;
+  padding: 36px 38px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  transition: transform 0.35s var(--cd-expo), box-shadow 0.35s ease;
+}
+
+.ocean-site .ap-bento-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.06);
+}
+
+.ocean-site .ap-bento-num {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ap-muted);
+  margin-bottom: 8px;
+}
+
+.ocean-site .ap-bento-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ocean-site .ap-bento-copy h3 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ap-ink);
+}
+
+.ocean-site .ap-bento-copy p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: #6e6e73;
+}
+
+/* Serene Minimalist Apple Visual Artifacts inside Bento Cards */
+.ocean-site .ap-bento-visual {
+  height: 158px;
+  border-radius: 20px;
+  background: #f5f5f7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 1. Apple Silicon M-Series Style Die */
+.ocean-site .ap-chip-stage,
+.ocean-site .ap-rotor-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.ocean-site .ap-orbit {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(115, 159, 255, 0.25);
+}
+
+.ocean-site .ap-orbit.r1 { width: 126px; height: 126px; }
+.ocean-site .ap-orbit.r2 { width: 176px; height: 176px; border-style: dashed; }
+
+.ocean-site .ap-silicon-die {
+  position: relative;
+  z-index: 1;
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #2b2d33 0%, #16171a 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.25),
+    0 12px 26px rgba(0, 0, 0, 0.16);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ocean-site .ap-die-wave {
+  font-size: 13px;
+  color: #83adff;
+  line-height: 1;
+}
+
+.ocean-site .ap-silicon-die strong {
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+
+.ocean-site .ap-silicon-die small {
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.ocean-site .ap-float-pill {
+  position: absolute;
+  z-index: 2;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ap-ink);
+}
+
+.ocean-site .ap-float-pill.p-left { left: 8px; bottom: 8px; }
+.ocean-site .ap-float-pill.p-right { right: 8px; top: 8px; color: #4a78e8; }
+
+/* 2. macOS Minimal Window */
+.ocean-site .ap-macos-card {
+  width: min(100%, 340px);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.ocean-site .ap-macos-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-bottom: 1px solid #f2f2f7;
+  font-size: 11.5px;
+}
+
+.ocean-site .ap-macos-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.ocean-site .ap-macos-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e5e5ea;
+}
+
+.ocean-site .ap-macos-dots i:first-child { background: #ff5f57; }
+.ocean-site .ap-macos-dots i:nth-child(2) { background: #febc2e; }
+.ocean-site .ap-macos-dots i:last-child { background: #28c840; }
+
+.ocean-site .ap-macos-bar span {
+  font-weight: 600;
+  color: var(--ap-ink);
+}
+
+.ocean-site .ap-macos-bar em {
+  margin-left: auto;
+  font-style: normal;
+  color: #34c759;
+  font-weight: 600;
+}
+
+.ocean-site .ap-macos-body {
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.ocean-site .ap-macos-side {
+  display: grid;
+  gap: 6px;
+}
+
+.ocean-site .ap-macos-side i {
+  height: 8px;
+  border-radius: 4px;
+  background: #f2f2f7;
+}
+
+.ocean-site .ap-macos-side i.is-on {
+  background: #78a3ff;
+}
+
+.ocean-site .ap-macos-stat small {
+  display: block;
+  font-size: 11px;
+  color: var(--ap-muted);
+}
+
+.ocean-site .ap-macos-stat strong {
+  font-size: 20px;
+  color: var(--ap-ink);
+}
+
+.ocean-site .ap-macos-bars {
+  margin-top: 8px;
+  display: grid;
+  gap: 5px;
+}
+
+.ocean-site .ap-macos-bars span {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #6c96ff, #a6bfff);
+}
+
+/* 3. Rotor Dial & 4. Apple Silky Curve */
+.ocean-site .ap-rotor-svg {
+  width: 220px;
+  height: 122px;
+}
+
+.ocean-site .ap-curve-card {
+  width: min(100%, 340px);
+  padding: 12px 16px 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.05);
+}
+
+.ocean-site .ap-curve-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.ocean-site .ap-curve-top small {
+  display: block;
+  font-size: 11px;
+  color: var(--ap-muted);
+}
+
+.ocean-site .ap-curve-top strong {
+  font-size: 17px;
+  color: var(--ap-ink);
+}
+
+.ocean-site .ap-curve-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #4a78e8;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ocean-site .ap-curve-svg {
+  width: 100%;
+  height: 64px;
+  display: block;
+}
+
+.ocean-site .ap-bento-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ocean-site .ap-bento-pills span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #515154;
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   SECTION 3: Airy Apple 4-Step Cards + Iridescent Service Tray + Apple FAQ
+   ========================================================================== */
+
+.ocean-site .ap-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 32px;
+}
+
+.ocean-site .ap-service-tray {
+  margin-bottom: 52px;
+}
+
+@media (min-width: 961px) {
+  .ocean-site .ap-service-tray {
+    min-height: 640px;
+  }
+}
+
+/* Apple Minimal Hairline Accordion FAQ */
+.ocean-site .ap-faq-list {
+  border-top: 1px solid #e5e5ea;
+}
+
+.ocean-site .ap-faq-row {
+  border-bottom: 1px solid #e5e5ea;
+}
+
+.ocean-site .ap-faq-row summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ap-ink);
+  cursor: pointer;
+}
+
+.ocean-site .ap-faq-row summary::-webkit-details-marker {
+  display: none;
+}
+
+.ocean-site .ap-faq-row summary i {
+  font-style: normal;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--ap-muted);
+  transition: transform 0.22s var(--cd-expo);
+}
+
+.ocean-site .ap-faq-row[open] summary i {
+  transform: rotate(45deg);
+}
+
+.ocean-site .ap-faq-row p {
+  margin: 0;
+  padding: 0 36px 20px 4px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #6e6e73;
+}
+
+/* ==========================================================================
+   SECTION 4: Closing Contact CTA (Crisp Pure White Theme)
+   ========================================================================== */
+
+.ocean-site .cd-contact-section {
+  display: grid;
+  place-items: center;
+  padding: 56px 24px 96px;
+  background: #ffffff;
+  color: #14151c;
+  scroll-margin-top: 80px;
+}
+
+.ocean-site .cd-closing-card {
+  max-width: 640px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.ocean-site .cd-brand-appicon {
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #25304a 0%, #141926 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.24),
+    0 16px 36px -10px rgba(20, 25, 38, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: grid;
+  place-items: center;
+}
+.ocean-site .cd-brand-appicon span { font-family: var(--site-font-heading); font-size: 33px; font-weight: 700; color: #ffffff; }
+.ocean-site .cd-closing-card h2 { margin: 0; font-size: clamp(32px, 4vw, 46px); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; color: #14151c; }
+.ocean-site .cd-closing-card p { margin: 0; font-size: 15.5px; line-height: 1.65; color: #6b707c; }
+
+.ocean-site .cd-action-dock {
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: 20px;
+  background: #f4f6fb;
+  backdrop-filter: blur(18px);
+  border: 1px solid #e4e9f2;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 18px 42px -16px rgba(15, 23, 42, 0.1);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ocean-site .cd-dock-btn {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgba(203, 213, 225, 0.55);
+  border-radius: 13px;
+  background: #ffffff;
+  color: #1c202c;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--cd-expo);
+}
+.ocean-site .cd-dock-btn:hover { background: #f8faff; border-color: #c2cde0; transform: translateY(-1px); }
+.ocean-site .cd-dock-btn.is-primary {
+  border-color: transparent;
+  background: #5b87ef;
+  color: #ffffff;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 8px 20px -6px rgba(91, 135, 239, 0.45);
+}
+.ocean-site .cd-dock-btn.is-primary:hover { background: #4876e6; }
+.ocean-site .cd-closing-note { font-size: 12px; color: #8c92a0; }
+
+.ocean-site .cd-qr-popover {
+  margin-top: 6px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #e3e8f2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  box-shadow: 0 22px 50px -14px rgba(15, 23, 42, 0.14);
+}
+.ocean-site .cd-qr-svg,
+.ocean-site .cd-qr-img { width: 104px; height: 104px; border-radius: 10px; flex: none; display: block; object-fit: cover; border: 1px solid #eef1f6; }
+.ocean-site .cd-qr-caption { display: flex; flex-direction: column; gap: 4px; }
+.ocean-site .cd-qr-caption strong { font-size: 14px; color: #14151c; }
+.ocean-site .cd-qr-caption span { font-size: 12px; color: #6b707c; max-width: 18em; }
+
+/* Page Transition Curtain */
+.sea-page-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(120% 90% at 50% 45%, rgba(255, 255, 255, 0.96), rgba(29, 29, 31, 0.88));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: opacity 0.28s var(--cd-expo);
+}
+.sea-page-curtain[data-active="true"] { opacity: 1; }
+
+@keyframes seaPageEnter {
+  from { opacity: 0.01; }
+  to { opacity: 1; }
+}
+.sea-route-stage { animation: seaPageEnter 0.34s var(--cd-expo); }
+
+/* Responsive Breakpoints */
+@media (max-width: 960px) {
+  .ocean-site .ap-service-tray,
+  .ocean-site .ap-bento-grid {
+    grid-template-columns: 1fr;
+  }
+  .ocean-site .ap-steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .ocean-site .ap-steps-grid { grid-template-columns: 1fr; }
+  .ocean-site .cd-qr-popover { flex-direction: column; text-align: center; }
+}
+
+
+/* ==========================================================================
+   Featured project carousel
+   ========================================================================== */
+
+.ocean-site .blc-section {
+  position: relative;
+  padding: var(--home-space) 0;
+  overflow-x: clip;
+}
+
+.ocean-site .blc-top-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Carousel track and edge masks */
+.ocean-site .mf-track-viewport {
+  position: relative;
+  width: 100%;
+  /* Match the 94% home column and its desktop cap. */
+  --slide-height: max(492px, min(94vw, 1920px) / 2.2);
+  height: calc(var(--slide-height) + 64px);
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.ocean-site .mf-side-mask {
+  position: absolute;
+  top: -48px;
+  bottom: -116px;
+  width: var(--home-gutter);
+  z-index: 6;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+.ocean-site .mf-mask-left {
+  left: 0;
+  background: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #ffffff 18%,
+    rgba(255, 255, 255, 0.92) 38%,
+    rgba(255, 255, 255, 0.6) 60%,
+    rgba(255, 255, 255, 0.22) 80%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0.28) 82%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0.28) 82%, transparent 100%);
+}
+
+.ocean-site .mf-mask-right {
+  right: 0;
+  background: linear-gradient(
+    270deg,
+    #ffffff 0%,
+    #ffffff 18%,
+    rgba(255, 255, 255, 0.92) 38%,
+    rgba(255, 255, 255, 0.6) 60%,
+    rgba(255, 255, 255, 0.22) 80%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0.28) 82%, transparent 100%);
+  mask-image: linear-gradient(270deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0.28) 82%, transparent 100%);
+}
+
+/* Pause internal keyframe animations on tilted off-center peek cards (Bailian 1:1) */
+.ocean-site .mf-item:not([data-pose="center"]) *,
+.ocean-site .mf-item:not([data-pose="center"]) *::before,
+.ocean-site .mf-item:not([data-pose="center"]) *::after {
+  animation-play-state: paused !important;
+}
+
+.ocean-site .mf-track {
+  position: absolute;
+  inset: 0;
+  perspective: 1800px;
+}
+
+/* Position adjacent slides relative to the shared content width. */
+.ocean-site .mf-item {
+  --item-w: var(--home-width);
+  --slide-offset: calc(var(--slide-height) * .053 + 8px);
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  width: var(--item-w);
+  height: var(--slide-height);
+  margin-left: calc(var(--item-w) / -2);
+  will-change: transform, opacity;
+  transition:
+    transform .66s cubic-bezier(.25,.78,.2,1),
+    opacity .42s ease;
+}
+
+.ocean-site .mf-item[data-pose="center"] {
+  z-index: 4;
+  opacity: 1;
+  transform-origin: 50% 0;
+  transform: translate3d(0, 0, 0) rotateZ(0deg);
+}
+
+.ocean-site .mf-item[data-pose="left"] {
+  z-index: 2;
+  opacity: 0.92;
+  transform-origin: 100% 0;
+  transform: translate3d(calc(-100% - var(--slide-offset)), 14px, 0) rotateZ(-3deg);
+}
+
+.ocean-site .mf-item[data-pose="right"] {
+  z-index: 2;
+  opacity: 0.92;
+  transform-origin: 0% 0;
+  transform: translate3d(calc(100% + var(--slide-offset)), 14px, 0) rotateZ(3deg);
+}
+
+.ocean-site .mf-item[data-pose="far-left"] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 100% 0;
+  transform: translate3d(-160%, 24px, 0) rotateZ(-6deg);
+}
+
+.ocean-site .mf-item[data-pose="far-right"] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0% 0;
+  transform: translate3d(160%, 24px, 0) rotateZ(6deg);
+}
+
+.ocean-site .mf-peek-trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ocean-site .mf-item:is([data-pose="left"], [data-pose="right"]):hover .mf-deployment-shell {
+  transform: scale(1.015);
+  filter: brightness(1.03) saturate(1.04);
+}
+
+/* ==========================================================================
+   Featured project window
+   ========================================================================== */
+.ocean-site .mf-deployment-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 7px;
+  border-radius: var(--home-radius);
+  border: 1px solid var(--home-line);
+  background: var(--home-wash);
+  box-shadow: var(--home-shadow);
+  transition: transform .35s var(--cd-expo);
+}
+
+/* Concentric 18px Inner Frosted Window (26px outer - 8px rim = 18px inner!) */
+.ocean-site .mf-deployment-window {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(76px) saturate(1.35);
+  backdrop-filter: blur(76px) saturate(1.35);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+/* Bottom Centered Compact 4-Pill Switcher Dock */
+.ocean-site .blc-bottom-dock {
+  position: relative;
+  z-index: 10;
+  margin: 18px auto 0;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(242, 243, 246, 0.92);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.ocean-site .blc-dock-pill {
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5c606b;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.ocean-site .blc-dock-pill:hover { color: #14151c; }
+.ocean-site .blc-dock-pill.is-active {
+  background: #ffffff;
+  color: #14151c;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 1180px) {
+  .ocean-site .mf-side-mask { display: none; }
+  .ocean-site .mf-item:not([data-pose="center"]) { opacity: 0; pointer-events: none; }
+}
+
+@media (max-width: 780px) {
+  .ocean-site .mf-track-viewport { --slide-height: clamp(692px, 102vw, 790px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocean-site .mf-item, .ocean-site .mf-deployment-shell { transition: none; }
+}
+
+
+.ocean-site .mf-deployment-shell>.kr-art {width:100%;height:100%;border-radius:calc(var(--home-radius) - 7px)}

@@ -1,0 +1,45 @@
+html:has(.obol-site) { scroll-behavior: auto; }
+
+.prototype-app.obol-site {
+  --obol-bg: #000;
+  --obol-paper: #f2ebde;
+  --obol-muted: #bdb09d;
+  --obol-rule: #ffffff29;
+  background: var(--obol-bg);
+  color: var(--obol-paper);
+}
+.obol-site :is(a, button):focus-visible { outline: 2px solid #e1c398; outline-offset: 5px; }
+.obol-site :is(#directions, #service-process, #service-assurance, #contact) { scroll-margin-top: 0; }
+.obol-site .obol-link {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  width: fit-content;
+  min-height: 42px;
+  border-bottom: 1px solid var(--obol-rule);
+  color: var(--obol-paper);
+  font-size: 14px;
+  text-decoration: none;
+}
+.obol-site .obol-link:hover { border-color: currentColor; }
+.obol-site :is(.h3-service, .h3-heartfelt, .v2-about, .p-contact) {
+  background: transparent;
+  color: var(--obol-paper);
+  border-top: 1px solid var(--obol-rule);
+}
+.obol-site :is(.h3-service, .h3-heartfelt, .v2-about, .p-contact) :is(h2, h3, h4, b, strong, a) { color: var(--obol-paper); }
+.obol-site :is(.h3-service, .h3-heartfelt, .v2-about, .p-contact) :is(p, small) { color: var(--obol-muted); }
+.obol-site :is(.h3-service, .h3-heartfelt, .v2-about, .p-contact) h2 { font: 400 clamp(36px, 6vw, 86px)/1.15 var(--site-font-heading); }
+.obol-site :is(.service-cooperation-group, .v2-about-columns li, .words-read) { border-color: var(--obol-rule); }
+.obol-site :is(.service-part-heading h3 > span, .p-contact-tags) { color: var(--obol-muted); }
+.obol-site .service-flow-node { background: transparent; color: var(--obol-paper); border-color: var(--obol-rule); }
+.obol-site .service-flow > li::after { background: var(--obol-rule); }
+.obol-site .service-flow > li::before { border-color: var(--obol-rule); }
+.obol-site .p-contact { margin-top: 48px; }
+.obol-site .p-contact h2 { text-wrap: balance; }
+.obol-site .p-qr { background: #141410; color: var(--obol-paper); border: 1px solid var(--obol-rule); border-radius: 0; }
+.obol-site .p-qr-empty { background: transparent; color: var(--obol-muted); }
+
+@media (max-width: 640px) {
+  .obol-site .h3-heartfelt { gap: 24px; }
+}

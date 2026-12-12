@@ -1,0 +1,155 @@
+import {Select} from './Select'
+import {useEffect,useState} from 'react'
+import {LayoutDashboard,Layers3,FolderTree,Images,SlidersHorizontal,KeyRound,LogOut,
+ ArrowUpRight,Plus,Search,Star,ChevronLeft,ChevronRight,Trash2,ArrowRight,LockKeyhole,Eye,EyeOff,FolderOpen,Check} from 'lucide-react'
+import type {Case,Database} from '../prototype/model'
+import {businessZones} from '../prototype/business'
+import {api,ApiError,notify,readable,type Snapshot} from './api'
+import {Account,Configuration} from './Forms'
+import {Picker,MediaGrid} from './Media'
+import {Editor} from './Editor'
+import {useIndicator,usePageMotion} from './motion'
+import {useConfirmation} from './Confirm'
+import './studio.css'
+
+const pages=[
+ ['overview','工作台',LayoutDashboard],['cases','项目管理',Layers3],['zones','方向与分类',FolderTree],
+ ['media','素材库',Images],['settings','官网设置',SlidersHorizontal],['account','账号与数据',KeyRound]
+] as const
+const route=()=>location.pathname.split('/')[2]||'overview'
+function Brand(){return <div className="yc-brand"><svg viewBox="0 0 34 34" fill="none"><rect width="34" height="34" rx="10" fill="var(--accent)"/><path d="M5 18C16 5 16 25 29 13M5 22C16 9 16 29 29 17" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>研创亦行</div>}
+function Login({done}:{done:()=>Promise<void>}){
+ const [msg,tell]=useState(''),[busy,wait]=useState(false),[show,reveal]=useState(false)
+ return <div className="yc-auth"><form onSubmit={async e=>{
+  e.preventDefault();wait(true)
+  try{await api('login',Object.fromEntries(new FormData(e.currentTarget)));await done()}
+  catch(err){tell(readable(err))}finally{wait(false)}
+ }}>
+  <Brand/><h1>登录管理中心</h1><p>管理项目案例、素材和官网内容。</p>
+  <label>管理员账号<input name="username" required autoComplete="username" defaultValue="admin"/></label>
+  <label>密码<div className="yc-password"><input type={show?'text':'password'} name="password" required autoComplete="current-password" placeholder="输入登录密码"/>
+  <button type="button" aria-label={show?'隐藏密码':'显示密码'} onClick={()=>reveal(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></label>
+  {msg&&<p role="alert">{msg}</p>}
+  <button disabled={busy} className="blue">{busy?'正在验证…':'登录'}<ArrowRight/></button>
+  <small><LockKeyhole/>仅本机访问</small>
+ </form></div>
+}
+function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>void;logout:()=>void}){
+ const db=snap.data, zones=db.zones||businessZones
+ const [tab,tabTo]=useState(route),[editing,edit]=useState<Case|'new'>()
+ const [q,search]=useState(''),[mode,filter]=useState('全部'),[zone,select]=useState('')
+ const [page,go]=useState(1),[notice,tell]=useState(''),[err,error]=useState(''),[saving,busy]=useState(false),[uploads,count]=useState(0)
+ const cases=db.cases
+ const published=cases.filter(c=>c.status==='published')
+ const featured=published.filter(c=>c.featured)
+ const draft=cases.length-published.length
+ const counts=[['全部',cases.length],['已发布',published.length],['草稿',draft],['推荐',featured.length]] as const
+ const current=pages.find(([key])=>key===tab)||pages[0]
+ const {ask,modal}=useConfirmation()
+ const discard=()=>ask('退出编辑？','尚未保存的内容将会丢失。','放弃编辑')
+ const {target,view,move}=usePageMotion(tab,pages.map(p=>p[0]))
+ const nav=useIndicator(target)
+ const segments=useIndicator<HTMLDivElement>(tab+'-'+mode+'-'+!!editing)
+ const overview=current[0]==='overview'
+ const sorted=[...cases].sort((a,b)=>b.updated.localeCompare(a.updated))
+ const results=sorted.filter(c=>(!zone||zone===c.zone)&&
+  [c.title,c.major,c.stack,c.tags].join(' ').toLowerCase().includes(q.trim().toLowerCase())&&
+  (mode==='全部'||(mode==='推荐'?c.featured&&c.status==='published':mode==='草稿'?c.status==='draft':c.status==='published')))
+ const limit=8,last=Math.max(1,Math.ceil(results.length/limit)),at=Math.min(last,page)
+ const rows=overview?sorted.slice(0,5):results.slice((at-1)*limit,at*limit)
+ function reset(){
+  edit(undefined);filter('全部');search('');select('');go(1);error('')
+ }
+ async function open(key:string,selection='全部',direction=''){
+  if(saving||editing&&!await discard())return
+  move(key,editing?-1:0,()=>{
+   reset();filter(selection);select(direction);tabTo(key)
+   if(key!==tab)history.pushState({},'',key==='overview'?'/admin':'/admin/'+key)
+  })
+ }
+ useEffect(()=>{
+  const pop=()=>{
+   const key=route()
+   move(key,editing?-1:0,()=>{reset();tabTo(key)})
+  }
+  window.addEventListener('popstate',pop)
+  return ()=>window.removeEventListener('popstate',pop)
+ },[tab,editing])
+ useEffect(()=>{
+  if(!notice)return
+  const timer=setTimeout(()=>tell(''),2600)
+  return ()=>clearTimeout(timer)
+ },[notice])
+ async function save(data:Database){
+  if(document.querySelector('.yc-picker input:disabled')){error('请等待文件上传完成再保存');return}
+  busy(true);error('')
+  try{
+   const next=await api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT')
+   refresh(next);notify()
+   if(editing)await move('cases',-1,()=>edit(undefined))
+   tell('已保存到本地数据库')
+  }catch(e){error(readable(e))}finally{busy(false)}
+ }
+ function start(item:Case|'new'){
+  move('cases',1,()=>{
+   if(tab!=='cases'){reset();tabTo('cases');history.pushState({},'','/admin/cases')}
+   edit(item)
+  })
+ }
+ const list=<section className="yc-list">
+  {overview?<div className="yc-head"><h2>最近更新</h2><button onClick={()=>open('cases')}>全部项目<ChevronRight/></button></div>:
+  <>
+   <div className="yc-inline yc-filters"><div className="yc-search"><Search/><input placeholder="搜索项目、专业或技术" value={q} onChange={e=>{search(e.target.value);go(1)}}/></div>
+   <Select label="筛选专业方向" value={zone} options={[{id:'',name:'全部方向'},...zones]} onChange={id=>{select(id);go(1)}}/></div>
+   <div ref={segments} className="yc-segments">{counts.map(([key,total])=><button aria-pressed={mode===key} key={key} onClick={()=>{filter(key);go(1)}}>{key} {total}</button>)}</div>
+  </>}
+  {rows.map(c=><div className="yc-row" key={c.id}>
+   <button className="yc-item" onClick={()=>start(c)}>
+    {c.cover?.src?<img alt="" src={c.cover.src}/>:<i data-zone={c.zone}><FolderOpen/></i>}
+    <span><b>{c.title}{c.featured&&<Star/>}</b><small>{c.major} · {db.categories.find(k=>k.id===c.category)?.name||'未分类'}</small></span>
+   </button>
+   <small className="yc-date">{c.updated.slice(0,10)}</small>
+   <small className={'yc-status '+c.status}>{c.status==='published'?'已发布':'草稿'}</small>
+   {c.status==='published'&&<a className="yc-link" target="_blank" rel="noreferrer" href={'/cases/'+encodeURIComponent(c.id)} aria-label={'预览'+c.title}><ArrowUpRight/></a>}
+   {!overview&&<button aria-label={'删除'+c.title} onClick={async()=>{if(await ask('删除项目？','「'+c.title+'」将从官网和项目库移除，已上传的素材会保留。','删除项目'))save({...db,cases:cases.filter(x=>x.id!==c.id)})}}><Trash2/></button>}
+  </div>)}
+  {!rows.length&&<p className="yc-empty">没有匹配的项目</p>}
+  {!overview&&<footer><small>共 {results.length} 个项目</small><button aria-label="上一页" disabled={at<=1} onClick={()=>go(at-1)}><ChevronLeft/></button>{at} / {last}<button aria-label="下一页" disabled={at>=last} onClick={()=>go(at+1)}><ChevronRight/></button></footer>}
+ </section>
+ return <div className="yc-shell">
+  <aside className="yc-side"><Brand/><small>内容管理</small>
+   <nav ref={nav}>{pages.map(([key,name,Icon])=><button key={key} data-tab={key} aria-current={target===key?'page':undefined} onClick={()=>open(key)}><i><Icon/></i>{name}</button>)}</nav>
+   <div className="yc-user"><i>A</i><div>管理员<small>admin</small></div><button aria-label="退出登录" onClick={logout}><LogOut/></button></div>
+  </aside>
+  <main><header><span><i/>本地工作区</span><a href="/" target="_blank" rel="noreferrer">查看官网<ArrowUpRight/></a><button aria-label="退出登录" onClick={logout}><LogOut/></button></header>
+   <div ref={view} className="yc-view">
+   <div className="yc-head"><h1>{editing?(editing==='new'?'新建项目':'编辑项目'):current[1]}</h1>
+    {!editing&&(overview||tab==='cases')&&<button className="blue" onClick={()=>start('new')}><Plus/>新建项目</button>}
+   </div>
+   {err&&<p role="alert">{err}</p>}
+   <fieldset key={tab} disabled={saving}>
+   {editing?<Editor item={editing==='new'?undefined:editing} db={db} close={async()=>{if(await discard())move('cases',-1,()=>edit(undefined))}} submit={c=>save({...db,cases:editing==='new'?[c,...cases]:cases.map(x=>x.id===c.id?c:x)})}/>:
+    overview?<>
+     <section className="yc-stats">{counts.map(([label,n])=><button key={label} onClick={()=>open('cases',label)}><span>{label==='全部'?'全部项目':label==='推荐'?'首页推荐':label}<ChevronRight/></span><strong>{n}</strong></button>)}</section>
+     <div className="yc-board">{list}<section className="yc-dist"><h2>专业分布</h2><p>按已发布项目统计</p>{zones.map(z=>{
+      const n=published.filter(c=>c.zone===z.id).length
+      return <button key={z.id} data-zone={z.id} onClick={()=>{open('cases','已发布',z.id)}}><span>{z.name.replace('方向','')}<b>{n}</b></span><i><em style={{width:n*100/(published.length||1)+'%'}}/></i></button>
+     })}</section></div>
+    </>:tab==='cases'?list:tab==='media'?<section><Picker library onChange={()=>{count(n=>n+1);tell('素材已上传')}}/><p>图片支持 JPEG、PNG、WebP，最大 12 MB。视频支持 MP4、WebM，最大 200 MB。</p><MediaGrid key={uploads}/></section>:
+    tab==='account'?<Account db={db} save={save}/>:<Configuration key={snap.revision} tab={tab} db={db} save={save}/>}
+   </fieldset></div>
+  </main>
+  {modal}
+  {notice&&<div role="status" className="yc-toast"><Check/>{notice}</div>}
+ </div>
+}
+export default function Studio(){
+ const [snap,set]=useState<Snapshot|null>(),[problem,report]=useState('')
+ async function load(){
+  try{set(await api<Snapshot>('admin/content'))}
+  catch(e){if(e instanceof ApiError&&e.status===401)set(null);else report(readable(e))}
+ }
+ useEffect(()=>{document.title='研创亦行 · 管理中心';load()},[])
+ return <div className="yc">{problem?<div className="yc-empty">{problem}<button onClick={()=>location.reload()}>重试</button></div>:snap===undefined?null:
+  snap?<Workspace snap={snap} refresh={set} logout={async()=>{try{await api('logout',{});set(null)}catch(e){report(readable(e))}}}/>:<Login done={load}/>}</div>
+}
