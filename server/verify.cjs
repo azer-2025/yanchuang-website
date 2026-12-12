@@ -7,9 +7,9 @@ if(!embedded)throw Error('仅允许在开发环境的内置数据库运行此脚
 const pass=fs.readFileSync(path.join(root,'初始登录.txt'),'utf8').split('\n')[1].trim()
 const base=origins[0]+'/api/'
 let cookie=''
-async function call(endpoint,body,expected=200,useLogin=true){
+async function call(endpoint,body,expected=200,useLogin=true,method){
  const form=body instanceof FormData
- const r=await fetch(base+endpoint,{method:!body?'GET':endpoint==='admin/content'?'PUT':'POST',
+ const r=await fetch(base+endpoint,{method:method||(!body?'GET':endpoint==='admin/content'?'PUT':'POST'),
  headers:{origin:origins[0],'x-yc-client':'studio',...(form?{}:{'content-type':'application/json'}),...(useLogin&&cookie?{cookie}:{})},
  body:form?body:JSON.stringify(body)})
  if(r.status!==expected)throw Error(endpoint+' expected '+expected+' got '+r.status+' '+(await r.text()).slice(0,160))
@@ -57,6 +57,22 @@ async function test(){
   const log=await call('admin/events?filter=content')
   assert.ok(log.rows.some(e=>e.action==='发布项目'&&e.ok))
   assert.ok((await call('admin/events?filter=media')).rows.some(e=>e.action==='上传素材'))
+  const single='admin/projects/'+id
+  const detail=await call(single)
+  assert.deepEqual(detail.project,item)
+  const {version}=await call(single+'/status',{version:detail.version,status:'draft'},200,true,'PATCH')
+  await call('projects/'+id,undefined,404,false)
+  await call(file,undefined,404,false)
+  await call(single,{version:detail.version,project:item},409,true,'PUT')
+  const updated=await call(single,{project:item,version},200,true,'PUT')
+  assert.equal((await call('projects/'+id)).project.id,id)
+  await call(single,{version:updated.version},200,true,'DELETE')
+  await call(single,undefined,404)
+  const added=await call('admin/projects',{project:item},201)
+  await call('admin/projects',{project:item},409)
+  assert.equal(added.project.id,id)
+  state=await call('admin/content')
+  console.log('PASS project CRUD, status, conflicts and draft media')
   console.log('PASS draft isolation, revision conflict, publishing and public file delivery')
  }finally{
   if(saved){

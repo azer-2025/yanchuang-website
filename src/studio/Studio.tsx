@@ -36,6 +36,20 @@ function Login({done}:{done:()=>Promise<void>}){
   <small><LockKeyhole/>仅本机访问</small>
  </form></div>
 }
+function FullAccount({revision,save}:{revision:number;save:(d:Database)=>void}){
+ const [all,set]=useState<Snapshot>()
+ const [err,error]=useState('')
+ useEffect(()=>{
+  let active=true
+  api<Snapshot>('admin/content').then(result=>{
+   if(active)set(result)
+  }).catch(e=>{if(active)error(readable(e))})
+  return ()=>{active=false}
+ },[revision])
+ if(!all)return <p>{err||'正在读取导出数据…'}</p>
+ if(all.revision!==revision)return <p>数据已更新，请刷新后再导出或合并。</p>
+ return <Account db={all.data} save={save}/>
+}
 function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>void;logout:()=>void}){
  const db=snap.data, zones=db.zones||businessZones
  const [tab,tabTo]=useState(route),[editing,edit]=useState<Case|'new'>()
@@ -82,21 +96,53 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
   const timer=setTimeout(()=>tell(''),2600)
   return ()=>clearTimeout(timer)
  },[notice])
- async function save(data:Database){
+ async function commit(write:()=>Promise<Snapshot>){
   if(document.querySelector('.yc-picker input:disabled')){error('请等待文件上传完成再保存');return}
   busy(true);error('')
   try{
-   const next=await api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT')
+   const next=await write()
    refresh(next);notify()
    if(editing)await move('cases',-1,()=>edit(undefined))
    tell('已保存到数据库')
   }catch(e){error(readable(e))}finally{busy(false)}
  }
- function start(item:Case|'new'){
-  move('cases',1,()=>{
-   if(tab!=='cases'){reset();tabTo('cases');history.pushState({},'','/admin/cases')}
-   edit(item)
+ function saveSettings({cases:_,...settings}:Database){
+  return commit(async()=>{
+   const result=await api<{revision:number,settings:typeof settings}>('admin/settings',{revision:snap.revision,settings},'PUT')
+   return {...snap,revision:result.revision,data:{...result.settings,cases}}
   })
+ }
+ function saveProject(item:Case,remove=false){
+  return commit(async()=>{
+   const create=editing==='new'
+   const path='admin/projects'+(create?'':'/'+encodeURIComponent(item.id))
+   const version=snap.versions?.[item.id]
+   const body=remove?{version}:create?{project:item}:{version,project:item}
+   const result=await api<{revision:number,project:Case|null,version:number}>(path,body,remove?'DELETE':create?'POST':'PUT')
+   if(result.revision!==snap.revision+1)return api<Snapshot>('admin/projects')
+   const versions={...snap.versions}
+   if(remove)delete versions[item.id]
+   else versions[item.id]=result.version
+   const updated=remove?cases.filter(c=>c.id!==item.id):create?[result.project!,...cases]:
+    cases.map(c=>c.id===item.id?result.project!:c)
+   return {revision:result.revision,versions,data:{...db,cases:updated}}
+  })
+ }
+ async function start(item:Case|'new'){
+  if(saving)return
+  busy(true);error('')
+  try{
+   if(item!=='new'){
+    const id=item.id
+    const result=await api<{project:Case,version:number}>('admin/projects/'+encodeURIComponent(id))
+    if(result.version!==snap.versions?.[id]){error('这个项目已更新，请刷新后编辑。');return}
+    item=result.project
+   }
+   await move('cases',1,()=>{
+    if(tab!=='cases'){reset();tabTo('cases');history.pushState({},'','/admin/cases')}
+    edit(item)
+   })
+  }catch(e){error(readable(e))}finally{busy(false)}
  }
  const list=<section className="yc-list">
   {overview?<div className="yc-head"><h2>最近更新</h2><button onClick={()=>open('cases')}>全部项目<ChevronRight/></button></div>:
@@ -113,7 +159,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
    <small className="yc-date">{c.updated.slice(0,10)}</small>
    <small className={'yc-status '+c.status}>{c.status==='published'?'已发布':'草稿'}</small>
    {c.status==='published'&&<a className="yc-link" target="_blank" rel="noreferrer" href={'/cases/'+encodeURIComponent(c.id)} aria-label={'预览'+c.title}><ArrowUpRight/></a>}
-   {!overview&&<button aria-label={'删除'+c.title} onClick={async()=>{if(await ask('删除项目？','「'+c.title+'」将从官网和项目库移除，已上传的素材会保留。','删除项目'))save({...db,cases:cases.filter(x=>x.id!==c.id)})}}><Trash2/></button>}
+   {!overview&&<button aria-label={'删除'+c.title} onClick={async()=>{if(await ask('删除项目？','「'+c.title+'」将从官网和项目库移除，已上传的素材会保留。','删除项目'))saveProject(c,true)}}><Trash2/></button>}
   </div>)}
   {!rows.length&&<p className="yc-empty">没有匹配的项目</p>}
   {!overview&&<footer><small>共 {results.length} 个项目</small><button aria-label="上一页" disabled={at<=1} onClick={()=>go(at-1)}><ChevronLeft/></button>{at} / {last}<button aria-label="下一页" disabled={at>=last} onClick={()=>go(at+1)}><ChevronRight/></button></footer>}
@@ -130,7 +176,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
    </div>
    {err&&<p role="alert">{err}</p>}
    <fieldset key={tab} disabled={saving}>
-   {editing?<Editor item={editing==='new'?undefined:editing} db={db} close={async()=>{if(await discard())move('cases',-1,()=>edit(undefined))}} submit={c=>save({...db,cases:editing==='new'?[c,...cases]:cases.map(x=>x.id===c.id?c:x)})}/>:
+   {editing?<Editor item={editing==='new'?undefined:editing} db={db} close={async()=>{if(await discard())move('cases',-1,()=>edit(undefined))}} submit={c=>saveProject(c)}/>:
     overview?<>
      <section className="yc-stats">{counts.map(([label,n])=><button key={label} onClick={()=>open('cases',label)}><span>{label==='全部'?'全部项目':label==='推荐'?'首页推荐':label}<ChevronRight/></span><strong>{n}</strong></button>)}</section>
      <div className="yc-board">{list}<section className="yc-dist"><h2>专业分布</h2><p>按已发布项目统计</p>{zones.map(z=>{
@@ -138,7 +184,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
       return <button key={z.id} data-zone={z.id} onClick={()=>{open('cases','已发布',z.id)}}><span>{z.name.replace('方向','')}<b>{n}</b></span><i><em style={{width:n*100/(published.length||1)+'%'}}/></i></button>
      })}</section></div>
     </>:tab==='cases'?list:tab==='media'?<section><Picker library onChange={()=>{count(n=>n+1);tell('素材已上传')}}/><p>图片支持 JPEG、PNG、WebP，最大 12 MB。视频支持 MP4、WebM，最大 200 MB。</p><MediaGrid key={uploads}/></section>:
-    tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{refresh(next);notify()}}/></div><Account db={db} save={save}/></>:<Configuration key={snap.revision} tab={tab} db={db} save={save}/>}
+    tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{refresh(next);notify()}}/></div><FullAccount key={snap.revision} revision={snap.revision} save={data=>commit(()=>api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT'))}/></>:<Configuration key={snap.revision} tab={tab} db={db} save={saveSettings}/>}
    </fieldset></div>
   </main>
   {modal}
@@ -148,7 +194,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
 export default function Studio(){
  const [snap,set]=useState<Snapshot|null>(),[problem,report]=useState('')
  async function load(){
-  try{set(await api<Snapshot>('admin/content'))}
+  try{set(await api<Snapshot>('admin/projects'))}
   catch(e){if(e instanceof ApiError&&e.status===401)set(null);else report(readable(e))}
  }
  useEffect(()=>{

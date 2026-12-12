@@ -10,7 +10,7 @@ function PublicSite(){
   let alive=true
   async function refresh(){
    try{
-    const result=await api<Snapshot>('content')
+    const result=await api<Snapshot>('projects')
     if(!alive)return
     setContent(last=>last?.revision===result.revision?last:result)
     setOffline(false)

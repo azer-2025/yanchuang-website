@@ -1,3 +1,4 @@
+import {migrateCatalog,replaceCatalog} from './catalog'
 import {changes,installAudit,system,type Actor} from './audit'
 import {Pool,PoolClient} from 'pg'
 import {join} from 'node:path'
@@ -36,6 +37,7 @@ export async function transaction<T>(work:(db:PoolClient)=>Promise<T>){
 }
 export async function init(){
  await transaction(async db=>{
+  await db.query("SELECT pg_advisory_xact_lock(763211,2)")
   await db.query(`
    CREATE TABLE IF NOT EXISTS admins (name text PRIMARY KEY, digest text NOT NULL);
    CREATE TABLE IF NOT EXISTS sessions (token text PRIMARY KEY,account text REFERENCES admins(name),expires timestamptz NOT NULL);
@@ -57,24 +59,23 @@ export async function init(){
    check(data)
    const {cases,...settings}=data
    await db.query('INSERT INTO site VALUES (1,1,$1)',[settings])
-   await writeProjects(db,cases)
+   await db.query(`INSERT INTO projects(id,position,content)
+    SELECT item->>'id',pos,item FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS t(item,pos)`,[JSON.stringify(cases)])
   }
+  await migrateCatalog(db)
   await db.query('DELETE FROM sessions WHERE expires<=now()')
  })
 }
-async function writeProjects(db:PoolClient,cases:Snapshot['cases']){
- await db.query(`INSERT INTO projects(id,position,content)
-  SELECT item->>'id',pos,item FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS t(item,pos)
-  ON CONFLICT(id) DO UPDATE SET position=excluded.position,content=excluded.content
-  WHERE (projects.content,projects.position) IS DISTINCT FROM (excluded.content,excluded.position)`,[JSON.stringify(cases)])
- await db.query('DELETE FROM projects WHERE NOT(id=ANY($1::text[]))',[cases.map(c=>c.id)])
-}
-export async function read(admin=false,db:PoolClient|Pool=pool){
+export async function read(admin=false,db:PoolClient|Pool=pool,summary=false){
+ const source=summary?`(SELECT p.id,p.status,p.position,p.content || jsonb_build_object('blocks',coalesce(
+   (SELECT jsonb_agg(b.content ORDER BY b.position) FROM project_blocks b
+    WHERE b.project_id=p.id AND b.content->>'type' IN ('image','video')),'[]')) AS content FROM projects p) summaries`:'project_documents'
  const {rows}=await db.query(`SELECT revision,settings,
-  COALESCE((SELECT jsonb_agg(content ORDER BY position) FROM projects
-   WHERE $1 OR content->>'status'='published'),'[]') AS cases FROM site WHERE id=1`,[admin])
- const {settings,cases,revision}=rows[0]
- return {revision:revision as number,data:{...settings,cases} as Snapshot}
+  CASE WHEN $1 THEN (SELECT jsonb_object_agg(id,version) FROM projects) END AS versions,
+  COALESCE((SELECT jsonb_agg(content ORDER BY position) FROM ${source}
+   WHERE $1 OR status='published'),'[]') AS cases FROM site_settings`,[admin])
+ const {settings,cases,revision,versions}=rows[0]
+ return {revision:revision as number,data:{...settings,cases} as Snapshot,...(admin?{versions:versions??{}}:{})}
 }
 export async function save(data:Snapshot,version:number,who:Actor=system){
  return transaction(db=>saveWithin(db,data,version,who))
@@ -84,17 +85,24 @@ export async function saveWithin(db:PoolClient,data:Snapshot,version:number,who?
   await db.query('SELECT id FROM site WHERE id=1 FOR UPDATE')
   const before=await read(true,db)
   if(before.revision!==version)throw new ConflictException('数据已在另一个窗口更新，请先刷新。')
+  await validateFiles(db,data)
+  await remember(db,version,before.data)
+  await replaceCatalog(db,data,version+1)
+  if(who)await changes(db,who,before.data,data,version+1)
+  return read(true,db)
+}
+export async function remember(db:PoolClient,version:number,content:unknown){
+ await db.query('INSERT INTO history(revision,content) VALUES($1,$2)',[version,content])
+ await db.query('DELETE FROM history WHERE revision<=$1',[version-50])
+ await db.query('UPDATE site SET revision=revision+1 WHERE id=1')
+}
+export async function validateFiles(db:PoolClient,data:Snapshot){
   const refs=referenced(data)
-  const records=(await db.query('SELECT id,mime FROM media WHERE id::text=ANY($1::text[])',[refs.map(m=>m.id)])).rows
+  if(!refs.length)return
+  if(refs.some(m=>!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.test(m.id)))throw new BadRequestException('素材编号错误')
+  const records=(await db.query('SELECT id,mime FROM media WHERE id=ANY($1::uuid[])',[refs.map(m=>m.id)])).rows
   for(const m of refs){
    if(m.src!=='/api/files/'+m.id||!records.some(f=>f.id===m.id&&f.mime.startsWith(m.kind+'/'))||!await storage.exists(m.id))
     throw new BadRequestException('素材不存在，请重新上传')
   }
-  const {cases,...settings}=data
-  await db.query('INSERT INTO history(revision,content) VALUES($1,$2)',[version,before.data])
-  await db.query('DELETE FROM history WHERE revision<=$1',[version-50])
-  await writeProjects(db,cases)
-  await db.query('UPDATE site SET settings=$1,revision=revision+1 WHERE id=1',[settings])
-  if(who)await changes(db,who,before.data,data,version+1)
-  return read(true,db)
 }

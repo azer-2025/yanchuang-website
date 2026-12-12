@@ -68,7 +68,7 @@ export async function listBackups(){
    copies.push({...entry,revision:record.revision,projects:record.data.cases.length,files:record.media.length})
   }catch{copies.push({...entry,invalid:true})}
  }
- const history=(await pool.query(`SELECT revision, saved, jsonb_array_length(content->'cases') AS projects
+ const history=(await pool.query(`SELECT revision, saved, coalesce(jsonb_array_length(content->'cases'),(content->>'count')::int) AS projects
   FROM history ORDER BY revision DESC LIMIT 50`)).rows
  return {copies,history,retention,failure}
 }
@@ -151,13 +151,29 @@ async function repair(id:string,items:Entry[]){
   }finally{await rm(temp,{force:true})}
  }
 }
+// New edits store inverse changes; old full snapshots remain valid checkpoints.
+async function historyAt(db:PoolClient,revision:number,current:number){
+ const rows=(await db.query('SELECT revision,content FROM history WHERE revision>=$1 ORDER BY revision DESC',[revision])).rows
+ let data=(await read(true,db)).data
+ for(const row of rows){
+  if(row.revision!==--current)invalid()
+  const entry=row.content
+  if(entry.delta==='project'){
+   data.cases=data.cases.filter(c=>c.id!==entry.id)
+   if(entry.previous)data.cases.splice(entry.index,0,entry.previous)
+  }else if(entry.delta==='settings')data={...entry.previous,cases:data.cases}
+  else data=entry
+  if(row.revision===revision)return snapshot.parse(data)
+ }
+ return invalid()
+}
 export function restore(id:string,revision:number,who:Actor=system){
  return exclusive(async db=>{
   const current=await db.query('SELECT revision FROM site WHERE id=1 FOR UPDATE')
   if(current.rows[0].revision!==revision)throw new ConflictException('内容已更新，请刷新后重新选择恢复点。')
   const version=/^history-([1-9]\d{0,9})$/.exec(id)
   const target=version
-   ? {data:snapshot.parse((await db.query('SELECT content FROM history WHERE revision=$1',[version[1]])).rows[0]?.content),media:[]}
+   ? {data:await historyAt(db,Number(version[1]),revision),media:[]}
    : await load(id)
   check(target.data)
   if(!version)await repair(id,target.media)

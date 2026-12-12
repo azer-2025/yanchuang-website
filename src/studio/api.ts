@@ -1,5 +1,5 @@
 import type {Database} from '../prototype/model'
-export type Snapshot={revision:number;data:Database}
+export type Snapshot={revision:number;data:Database;versions?:Record<string,number>}
 export class ApiError extends Error{
  constructor(message:string,public status:number){super(message)}
 }

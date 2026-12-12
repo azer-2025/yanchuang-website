@@ -21,6 +21,20 @@ async function run(){
  try{
   await init()
   const original=await read(true)
+  const {mutate,updateSettings}=require('./dist/server/projects')
+  const {system}=require('./dist/server/audit')
+  const [first,second]=original.data.cases
+  const updated=await mutate('update',first.id,{project:{...first,title:'A'},version:original.versions[first.id]},system)
+  await assert.rejects(mutate('delete',first.id,{version:original.versions[first.id]},system),{status:409})
+  const removed=await mutate('delete',second.id,{version:original.versions[second.id]},system)
+  const {cases,...settings}=original.data
+  const changed=await updateSettings({revision:removed.revision,settings:{...settings,home:{...settings.home,title:'Test'}}},system)
+  const extra=await mutate('create','',{project:{...first,id:'added'}},system)
+  assert.equal(extra.revision,changed.revision+1)
+  const recovered=await restore('history-'+original.revision,extra.revision)
+  assert.deepEqual(recovered.data,original.data)
+  original.revision=recovered.revision
+  console.log('PASS concurrent projects and mixed revision restore')
   const auto=await createBackup('auto')
   assert.equal(await createBackup('auto'),null)
   const fileId=crypto.randomUUID()
