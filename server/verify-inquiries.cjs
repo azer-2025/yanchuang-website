@@ -20,8 +20,8 @@ async function run(){
   const store=require('./dist/server/store')
   pool=store.pool
   await store.init()
-  const {installInquiries,cleanupInquiries}=require('./dist/server/inquirySchema')
-  await store.transaction(installInquiries)
+  const {cleanupInquiries}=require('./dist/server/inquirySchema')
+  assert.equal((await pool.query("SELECT name FROM schema_migrations WHERE name='007-inquiries'")).rowCount,1)
   const {InquiryPublicApi,InquiryAdminApi}=require('./dist/server/inquiries')
   const {AdminOnly}=require('./dist/server/security')
   assert.ok(Reflect.getMetadata('__guards__',InquiryAdminApi).includes(AdminOnly))
