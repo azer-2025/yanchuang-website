@@ -163,7 +163,7 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
  else if(detail)page=<PublishedDetail key={detail} id={detail} db={db} showNotice={showDetailNotice}/>;
  else page=<SiteStatus kind="not-found" scope="section" title="没有找到这个页面"/>;
  const pageClass=obol?' obol-site':oceanHome?' home-v05 ocean-preview ocean-site':'';
- return <div className={'prototype-app'+pageClass}>{!detail&&!guide&&!library&&!archive&&!oceanHome&&(obol&&ObolNav?<ObolNav/>:<SiteNav path={path} db={db}/>)}<main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage"><SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>
+ return <div className={'prototype-app'+pageClass}>{!detail&&!guide&&!library&&!archive&&!oceanHome&&(obol&&ObolNav?<Suspense fallback={null}><ObolNav/></Suspense>:<SiteNav path={path} db={db}/>)}<main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage"><SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>
   <Suspense fallback={<SiteLoading scope="section"/>}>
    {page}
    <RouteAnchor href={href} oceanHome={oceanHome} handledAnchor={handledAnchor}/>
