@@ -5,7 +5,7 @@ import {createServer} from 'vite'
 
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null,hmr:false},optimizeDeps:{noDiscovery:true}})
 after(()=>server.close())
-const {loadPublicSnapshot,loadPublicProject}=await server.ssrLoadModule('/src/publicApi.ts')
+const {loadPublicSnapshot,loadPublicProject,loadProjectPage,pageQuery}=await server.ssrLoadModule('/src/publicApi.ts')
 const project={id:'A/B?',title:'示例',status:'published',blocks:[]}
 const snapshot={revision:1,data:{home:{},company:{},contact:{},cases:[project],categories:[]}}
 const fail=()=>new Response('private server hint',{status:503})
@@ -66,4 +66,34 @@ test('draft and malformed responses do not poison the tab cache',async t=>{
  globalThis.fetch=()=>Response.json({data:{}})
  await assert.rejects(loadPublicSnapshot(),{status:502})
  assert.equal(cache.size,0)
+})
+
+test('bounded showcase and last page outside it; only matching detail survives a refresh',async t=>{
+ cache.clear()
+ const page={...snapshot,page:2,pages:2,total:7,limit:6,tags:['C++'],categories:['a']}
+ const query=pageQuery({zone:'sw',category:'a',tech:'C++',q:' A&B ',page:99})
+ assert.equal(query,'page=99&limit=6&zone=sw&category=a&tech=C%2B%2B&q=A%26B')
+ const responses=new Map([
+  ['/api/showcase',{revision:1,data:{...snapshot.data,cases:[]}}],
+  ['/api/projects?'+query,page],['/api/projects/A%2FB%3F',{project}]
+ ])
+ t.mock.method(globalThis,'fetch',path=>Response.json(responses.get(path)))
+ assert.deepEqual((await loadPublicSnapshot()).snapshot.data.cases,[])
+ assert.deepEqual(await loadProjectPage(query),page)
+ assert.equal(cache.size,1)
+ await loadPublicProject(project.id)
+ await loadPublicSnapshot()
+ globalThis.fetch=fail
+ assert.equal((await loadPublicProject(project.id)).stale,true)
+ await assert.rejects(loadProjectPage(query),{status:503})
+})
+test('page validation rejects inconsistent totals, draft entries and unpaged responses',async t=>{
+ const query=pageQuery({zone:'',category:'',tech:'',q:'',page:-2})
+ assert.equal(query,'page=1&limit=6')
+ const good={...snapshot,page:1,pages:1,total:1,limit:6,tags:[],categories:[]}
+ let value=good
+ t.mock.method(globalThis,'fetch',()=>Response.json(value))
+ for(value of [snapshot,{...good,total:2},{...good,data:{...snapshot.data,cases:[{...project,status:'draft'}]}}]){
+  await assert.rejects(loadProjectPage(query),{status:502})
+ }
 })

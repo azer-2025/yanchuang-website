@@ -73,7 +73,7 @@ export function ProfessionalGuide({zone,db,zones}:{zone:BusinessZone;db:SiteData
       <h1>{zone.name}</h1>
       <p>{zone.intro}</p>
       <div className="pg-links"><a className="home-action" href="#design-directions">探索选题 <ArrowDown/></a>
-       {projects.length>0&&<a className="home-action home-action-secondary" href="#case-results">相关案例 <span>{projects.length}</span></a>}
+       {projects.length>0&&<a className="home-action home-action-secondary" href="#case-results">相关案例 <span>{db.publishedByZone?.[zone.id]??projects.length}</span></a>}
       </div>
      </div>
      <figure><img src={'/media/guides/'+zone.id+'.jpg'} alt={data.caption}/>

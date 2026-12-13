@@ -4,7 +4,7 @@ export type Block = {presentation?:'caption'|'quote'|'result'|'divider';id:strin
 export type CaseStory = {title:string;projectType:string;problem:string;support:string;outcome:string;summary:string;demo:boolean;visible:boolean;order:number;publishedAt?:string};
 export type Case = {story?:CaseStory;zone?:ZoneId|'pending';showcaseMode?:'video'|'gallery';id:string;title:string;major:string;category:string;summary:string;cover?:Media;stack:string;features:string;tags:string;featured:boolean;status:'draft'|'published';blocks:Block[];updated:string;visual:string};
 export type Category = {id:string;name:string;zone:ZoneId|'pending'|'computer'|'other'};
-export type Database = {zones?:BusinessZone[];partitionsV2?:boolean;version:1;cases:Case[];categories:Category[];home:{heroTitle?:string;heroSubtitle?:string;noteIntro?:string;noteBody?:string;title:string;subtitle:string;advantages:string;services:string};company:{intro:string;timeline:string;process:string;contact:string};contact:{wechat:string;note:string;qr?:Media}};
+export type Database = {publishedByZone?:Record<string,number>;zones?:BusinessZone[];partitionsV2?:boolean;version:1;cases:Case[];categories:Category[];home:{heroTitle?:string;heroSubtitle?:string;noteIntro?:string;noteBody?:string;title:string;subtitle:string;advantages:string;services:string};company:{intro:string;timeline:string;process:string;contact:string};contact:{wechat:string;note:string;qr?:Media}};
 export const uid=()=>crypto.randomUUID();
 export const mediaSource=(m?:Media)=>m?.src;
 export const STORAGE_KEY='yanchuang-prototype-v01';

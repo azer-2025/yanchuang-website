@@ -5,9 +5,9 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def check(browser, origin, snapshot, project):
-    snapshot_api = origin + "/api/projects"
+    snapshot_api = origin + "/api/showcase"
     detail_route = "/cases/" + project["id"]
-    detail_api = snapshot_api + "/" + project["id"]
+    detail_api = origin + "/api/projects" + "/" + project["id"]
 
     page = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
     page.set_default_timeout(12000)
@@ -105,7 +105,7 @@ if __name__ == "__main__":
     url = argv[1].rstrip("/") if len(argv) > 1 else "http://localhost:5173"
     with sync_playwright() as playwright:
         api = playwright.request.new_context()
-        response = api.get(url + "/api/projects")
+        response = api.get(url + "/api/showcase")
         assert response.ok, "local demo API must be running to obtain a public fixture"
         snapshot = response.json()
         project = next(case for case in snapshot["data"]["cases"] if case["status"] == "published")

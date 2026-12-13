@@ -1,8 +1,8 @@
-import {SiteStatus} from '../siteStatus'
-import {useSearchAnalytics} from '../analytics'
+import {SiteLoading,SiteStatus} from '../siteStatus'
+import {useProjectPage} from './useProjectPage'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {Search, Layers, Code2, Compass, ChevronLeft, ChevronRight, ChevronDown, Check, ArrowRight, RotateCcw, ArrowUpRight, Pause, Play} from 'lucide-react'
-import {Case,Database,split} from './model'
+import {Database} from './model'
 import {getZones} from './BusinessZones'
 import {visitPage} from './navigation'
 import './project-library.css'
@@ -72,8 +72,7 @@ function Panorama(){
  </div>
 }
 
-const pageSize=6
-function Pager({page,total,go}:{page:number;total:number;go:(n:number)=>void}){
+export function Pager({page,total,go}:{page:number;total:number;go:(n:number)=>void}){
  const first=Math.max(1,Math.min(page-2,total-4))
  const pages=Array.from({length:Math.min(5,total)},(_,i)=>first+i)
  return <nav className="kr-pages" aria-label="案例分页">
@@ -128,18 +127,10 @@ export function ProjectLibrary({db}:{db:Database}){
  const params=new URLSearchParams(location.search)
  const val=(key:string)=>params.get(key)||''
  const [dark,setDark]=useState(false)
- const zones=getZones(db),all=db.cases.filter(c=>c.status==='published')
+ const zones=getZones(db)
  const zone=val('zone'),category=val('category'),tech=val('tech'),q=val('q')
- const base=all.filter(c=>!zone||c.zone===zone)
- const categories=db.categories.filter(k=>base.some(c=>c.category===k.id))
- const subset=base.filter(c=>!category||c.category===category)
- const tags=[...new Set(subset.flatMap(c=>split(c.stack)))]
- const results=subset.filter(c=>(!tech||split(c.stack).includes(tech))&&
-  [c.title,c.summary,c.stack,c.major,c.tags,categories.find(k=>k.id===c.category)?.name].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
- useSearchAnalytics(q,results.length)
- const total=Math.ceil(results.length/pageSize)
- const page=Math.max(1,Math.min(total,Math.trunc(Number(val('page')))||1))
- const visible=results.slice((page-1)*pageSize,page*pageSize)
+ const {result,categories,tags,failed,onRetry}=useProjectPage(db,{zone,category,tech,q,page:Number(val('page'))})
+ const page=result?.page??1,total=result?.pages??1
  function go(n:number){
   if(n===page)return
   update({page:String(n)})
@@ -169,7 +160,7 @@ export function ProjectLibrary({db}:{db:Database}){
   <div className="kr">
   <div className="kr-hero"><Panorama/>
    <form onSubmit={e=>{e.preventDefault();show()}}>
-    <label><Search size={20} aria-hidden="true"/><input type="search" aria-label="搜索案例" value={q} placeholder="搜索项目、专业或技术" onChange={e=>update({q:e.target.value})}/></label>
+    <label><Search size={20} aria-hidden="true"/><input type="search" maxLength={240} aria-label="搜索案例" value={q} placeholder="搜索项目、专业或技术" onChange={e=>update({q:e.target.value})}/></label>
     {filters.map(f=><FilterMenu key={f.name} filter={f}/>)}
     <button className="kr-submit" aria-label="查看结果"><span>查看结果</span><ArrowRight size={18}/></button>
    </form>
@@ -177,14 +168,14 @@ export function ProjectLibrary({db}:{db:Database}){
   <section id="case-results" tabIndex={-1} aria-labelledby="library-title">
    <div className="kr-row">
     <HomeHeading id="library-title" label="项目案例" title="全部项目案例"/>
-    <div className="kr-actions"><span aria-live="polite">{results.length} 个项目</span>
+    <div className="kr-actions"><span aria-live="polite">{result?result.total+' 个项目':''}</span>
      {(zone||category||tech||q)&&<button onClick={reset}><RotateCcw size={16}/>清空筛选</button>}
      <a href="/cases">精选案例 <ArrowUpRight size={16}/></a>
     </div>
    </div>
-   <div className="kr-grid" key={JSON.stringify([page,zone,category,tech,q])}>{visible.map(c=><ProjectCard key={c.id} db={db} c={c}/>)}</div>
+   <div className="kr-grid" key={JSON.stringify([page,zone,category,tech,q])}>{result?.data.cases.map(c=><ProjectCard key={c.id} db={result.data} c={c}/>)}</div>
    {total>1&&<Pager page={page} total={total} go={go}/>}
-   {!results.length&&<SiteStatus kind="empty" scope="section" title="没有匹配的案例" description="请更换关键词或清空筛选。"/>}
+   {failed?<SiteStatus kind="error" scope="section" onRetry={onRetry}/>:!result?<SiteLoading scope="section"/>:!result.total&&<SiteStatus kind="empty" scope="section" title="没有匹配的案例" description="请更换关键词或清空筛选。"/>}
    <footer>项目示例 · 仅供选题与技术交流参考<a href="/#contact">联系咨询 ↗</a></footer>
   </section>
   </div>

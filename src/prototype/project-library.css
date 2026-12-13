@@ -254,3 +254,8 @@ html::view-transition-new(case-cover){animation:kr-fade-in .12s .78s both}
 .kr-material figcaption{font-size:14px}
 .kr-material ul{padding-left:20px;margin:10px 0 20px;list-style:disc}
 .kr-preview .kr-columns>section{min-width:0}
+
+.kr.p-catalog-pagination{
+ --home-muted:#51637a;--home-line:#dbe4ef;--home-card:white;
+ --home-accent:#195bcb;--home-wash:transparent;--home-ink:inherit
+}
