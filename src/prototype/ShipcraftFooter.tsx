@@ -1,3 +1,4 @@
+import {InquiryForm} from './InquiryForm'
 import {useId, useMemo, useState} from 'react';
 import {ArrowUp} from 'lucide-react';
 import {WechatContact, wechatId} from './WechatContact';
@@ -32,6 +33,7 @@ export function ShipcraftFooter({contact}: {contact: Database['contact']}) {
             {showWechat ? <a className="contact-cta site-action-label" href="#footer-contact">扫码咨询 <span aria-hidden="true">↗</span></a>
               : !wechat && <p role="status">{image ? '微信二维码加载失败，请稍后再试。' : '暂未开通微信咨询。'}</p>}
             {wechat && <WechatContact key={wechat} id={wechat} />}
+  <InquiryForm/>
           </div>
           <svg width="0" height="0" style={{position: 'absolute'}} aria-hidden="true" focusable="false">
             <defs>

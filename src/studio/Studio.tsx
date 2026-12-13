@@ -1,11 +1,12 @@
 import {BulkProjects} from './BulkProjects'
+import {InquiryInbox} from './InquiryInbox'
 import {Analytics} from './Analytics'
 import {Security} from './Security'
 import {Backups} from './Backups'
 import {Select} from './Select'
 import {useEffect,useState} from 'react'
 import {ChartColumn,LayoutDashboard,Layers3,FolderTree,Images,SlidersHorizontal,KeyRound,ShieldCheck,LogOut,
- ArrowUpRight,Plus,Search,Star,ChevronLeft,ChevronRight,Trash2,ArrowRight,LockKeyhole,Eye,EyeOff,FolderOpen,Check} from 'lucide-react'
+ ArrowUpRight,Plus,Search,Star,ChevronLeft,ChevronRight,Trash2,ArrowRight,LockKeyhole,Eye,EyeOff,FolderOpen,Check,Mail} from 'lucide-react'
 import type {Case,Database} from '../prototype/model'
 import {businessZones} from '../prototype/business'
 import {api,ApiError,notify,readable,type Snapshot} from './api'
@@ -19,7 +20,7 @@ import './studio.css'
 
 const pages=[
  ['overview','工作台',LayoutDashboard],['analytics','经营统计',ChartColumn],['cases','项目管理',Layers3],['zones','方向与分类',FolderTree],
- ['media','素材库',Images],['settings','官网设置',SlidersHorizontal],['account','账号与数据',KeyRound],['security','安全与日志',ShieldCheck]
+ ['inquiries','咨询留言',Mail],['media','素材库',Images],['settings','官网设置',SlidersHorizontal],['account','账号与数据',KeyRound],['security','安全与日志',ShieldCheck]
 ] as const
 const route=()=>location.pathname.split('/')[2]||'overview'
 function Brand(){return <div className="yc-brand"><svg viewBox="0 0 34 34" fill="none"><rect width="34" height="34" rx="10" fill="var(--accent)"/><path d="M5 18C16 5 16 25 29 13M5 22C16 9 16 29 29 17" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>研创亦行</div>}
@@ -218,7 +219,7 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
       return <button key={z.id} data-zone={z.id} onClick={()=>{open('cases','已发布',z.id)}}><span>{z.name.replace('方向','')}<b>{pending?'…':n}</b></span><i><em style={{width:n*100/(published||1)+'%'}}/></i></button>
      })}</section></div>
     </>:tab==='cases'?list:tab==='media'?<section><MediaGrid/></section>:
-    tab==='analytics'?<Analytics/>:tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{restored(next);notify()}}/></div><FullAccount key={snap.revision} revision={snap.revision} save={data=>commit(()=>api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT'))}/></>:<Configuration key={snap.revision} tab={tab} db={db} byCategory={snap.byCategory} save={saveSettings}/>}
+    tab==='analytics'?<Analytics/>:tab==='inquiries'?<InquiryInbox/>:tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{restored(next);notify()}}/></div><FullAccount key={snap.revision} revision={snap.revision} save={data=>commit(()=>api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT'))}/></>:<Configuration key={snap.revision} tab={tab} db={db} byCategory={snap.byCategory} save={saveSettings}/>}
    </fieldset></div>
   </main>
   {modal}

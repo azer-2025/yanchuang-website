@@ -1,4 +1,5 @@
 import {CardImage} from './CardImage'
+import {InquiryForm} from './InquiryForm'
 import {WechatContact, wechatId} from './WechatContact';
 import {PrimaryLinks} from './PrimaryLinks';
 import {zoneName} from './business';
@@ -25,6 +26,7 @@ export function Contact({db,gentle=false,title,description}:{db:Database;gentle?
  return <section className="p-contact" id="contact"><div className="p-wrap p-contact-inner"><div><small>从当前问题开始</small><h2>{title??(gentle?'先了解情况，再决定下一步。':'你的项目，现在卡在哪一步？')}</h2>{description?<p>{description}</p>:gentle?<p>把你的题目、已有进度或暂时的顾虑发过来，<br/>先从一次具体的沟通开始。</p>:<p>把题目、技术栈和当前进度发过来，<br/>一起梳理更清晰的下一步。</p>}<div className="p-contact-tags">问题分析 <i>／</i> 阶段梳理 <i>／</i> 下一步建议</div>
   {(wechat || image) && <p className="p-contact-note">{db.contact.note}</p>}
   {wechat && <WechatContact key={wechat} id={wechat}/>}
+  <InquiryForm/>
  </div>
  <div className="p-qr">
   {image ? <><img className="p-media" src={image} alt="微信咨询二维码" onError={()=>setFailed(image)}/><b>微信扫码咨询</b></>

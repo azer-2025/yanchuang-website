@@ -1,0 +1,7 @@
+.yc-inquiry { margin-block: 20px; max-width: 28rem; text-align: left; font-size: 15px; line-height: 1.65; }
+.yc-inquiry summary { cursor: pointer; text-decoration: underline; text-underline-offset: .3em; }
+.yc-inquiry form, .yc-inquiry [role="status"] { display: grid; gap: 14px; background: #fff; color: #20314c; border-radius: 16px; margin-top: 12px; padding: 18px; }
+.yc-inquiry form label { min-width: 0; }
+.yc-inquiry input[name="wechat"], .yc-inquiry select { display: block; margin-top: 4px; width: 100%; min-height: 44px; padding: 8px; border: 1px solid #8494ae; border-radius: 8px; font-size: 16px; background: white; color: inherit; box-sizing: border-box; }
+.yc-inquiry button { background: #174ac3; color: white; border: 0; border-radius: 10px; padding: 12px; cursor:pointer; }
+.yc-inquiry [role="alert"] { color:#a01919; }

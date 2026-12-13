@@ -67,7 +67,7 @@ function loadConfig(mode=process.env.YC_ENV||process.env.NODE_ENV||'development'
  if((env.YC_STORAGE??'local')!=='local')throw Error('当前只支持 YC_STORAGE=local')
  const proxy=production?env.YC_TRUSTED_PROXY:undefined
  if(proxy&&!require('node:net').isIP(proxy))throw Error('YC_TRUSTED_PROXY 必须为代理服务器 IP')
- return {ffmpeg:env.YC_FFMPEG||'ffmpeg',proxy,production,webPort,apiHost,apiPort,origins,hosts,root,uploads,db,embedded,
+ return {inquiries:env.YC_INQUIRIES==='true',ffmpeg:env.YC_FFMPEG||'ffmpeg',proxy,production,webPort,apiHost,apiPort,origins,hosts,root,uploads,db,embedded,
   initialPassword:production?env.YC_INITIAL_ADMIN_PASSWORD:undefined}
 }
 module.exports={loadConfig}

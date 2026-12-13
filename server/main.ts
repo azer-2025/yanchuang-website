@@ -9,6 +9,7 @@ import {Module,Controller,Get,Query,Post,Put,Patch,Delete,Body,Req,Res,Param,Use
  UploadedFile,BadRequestException,NotFoundException} from '@nestjs/common'
 import {FileInterceptor,NestExpressApplication} from '@nestjs/platform-express'
 import type {Request,Response,NextFunction} from 'express'
+import {InquiryPublicApi,InquiryAdminApi} from './inquiries'
 import {AdminOnly,AuthApi,SecurityApi,startCleanup,authorized} from './security'
 import {actor,audit} from './audit'
 import {z} from 'zod'
@@ -91,7 +92,7 @@ class AdminApi{
  @UseInterceptors(FileInterceptor('file',{dest:files,limits:{fileSize:200*1024*1024,files:1,fields:0}}))
  upload(@Req() req:Request,@UploadedFile() file?:Express.Multer.File){return upload(file,actor(req))}
 }
-@Module({controllers:[PublicApi,AdminApi,AuthApi,SecurityApi,HealthController]})
+@Module({controllers:[InquiryPublicApi,InquiryAdminApi,PublicApi,AdminApi,AuthApi,SecurityApi,HealthController]})
 class AppModule{}
 async function main(){
  await init()

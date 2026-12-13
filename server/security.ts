@@ -1,3 +1,4 @@
+import {cleanupInquiries} from './inquirySchema'
 import {Controller,Get,Post,Body,Req,Res,Query,UseGuards,ExecutionContext,UnauthorizedException,ForbiddenException,BadRequestException,HttpException} from '@nestjs/common'
 import type {Request,Response} from 'express'
 import {randomBytes,createHash} from 'node:crypto'
@@ -187,6 +188,7 @@ export class SecurityApi{
 
 export function startCleanup(){
  const run=async()=>{
+  await cleanupInquiries(pool)
   await pool.query(`DELETE FROM sessions WHERE expires<=now();
    DELETE FROM login_limits WHERE until_at<=now();
    DELETE FROM audit_events WHERE created<now()-interval '90 days'`)

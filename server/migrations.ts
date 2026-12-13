@@ -1,6 +1,7 @@
 import type {PoolClient} from 'pg'
 import {installAudit} from './audit'
 import {installSearch,migrateCatalog} from './catalog'
+import {installInquiries} from './inquirySchema'
 import {installRoles} from './roles'
 
 type Step=(db:PoolClient)=>Promise<void>
@@ -49,6 +50,7 @@ export const revisions:readonly Revision[]=[
  {name:'004-media',up:media},
  {name:'005-analytics',up:analytics},
  {name:'006-roles',up:installRoles},
+ {name:'007-inquiries',up:installInquiries},
 ]
 
 export async function migrationStatus(db:PoolClient,plan=revisions){

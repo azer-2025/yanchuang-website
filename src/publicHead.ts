@@ -7,7 +7,7 @@ export function publicRoute(pathname:string,all=false){
  const zone=businessZones.find(z=>path==='/directions/'+z.id||path==='/computer'&&z.id==='software')
  const legacyAbout=path==='/about'||path==='/about/our-words'
  const library=path==='/cases'&&all
- const admin=/^\/admin(?:\/(?:overview|cases|zones|media|settings|account|security|analytics))?$/.test(path)
+ const admin=/^\/admin(?:\/(?:overview|cases|zones|media|settings|account|security|analytics|inquiries))?$/.test(path)
  const canonical=zone?'/directions/'+zone.id:legacyAbout?'/':library?'/cases?view=all':path
  return {path,detail,zone,legacyAbout,library,admin,canonical}
 }
