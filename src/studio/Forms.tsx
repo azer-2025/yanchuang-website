@@ -29,6 +29,8 @@ export function Configuration({db,save,tab,byCategory}:FormProps&{tab:string;byC
   <Field name="主标题（留空使用原文）" rows={2} value={home.heroTitle??'沉下心来，\n把作品做扎实。'} change={heroTitle=>set({...data,home:{...home,heroTitle}})}/>
   <Field name="介绍文案" rows={3} value={home.heroSubtitle??'从题目梳理、核心实现到材料交付，\n让每一份毕业设计都稳稳靠岸。'} change={heroSubtitle=>set({...data,home:{...home,heroSubtitle}})}/>
   <Field name="关于我们（首页展示第一段）" rows={5} value={company.intro} change={intro=>set({...data,company:{...company,intro}})}/>
+  <Field name="公司联系方式（仅填已核实信息）" rows={3} value={company.contact} change={info=>set({...data,company:{...company,contact:info}})}/>
+  <Field name="发展历程（每行年份 | 内容，未核实可留空）" rows={4} value={company.timeline} change={timeline=>set({...data,company:{...company,timeline}})}/>
   <h2>微信咨询</h2>
   <Field name="微信号" value={contact.wechat} change={wechat=>set({...data,contact:{...contact,wechat}})}/>
   {contact.wechat.trim() && !wechatId(contact.wechat) && <p role="alert">此微信号不会在前台展示。请输入 6 至 20 位，以字母开头，仅用字母、数字、下划线或短横线。</p>}
