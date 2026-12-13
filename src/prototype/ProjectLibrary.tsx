@@ -1,3 +1,4 @@
+import {SiteStatus} from '../siteStatus'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {Search, Layers, Code2, Compass, ChevronLeft, ChevronRight, ChevronDown, Check, ArrowRight, RotateCcw, ArrowUpRight, Pause, Play} from 'lucide-react'
 import {Case,Database,split} from './model'
@@ -181,7 +182,7 @@ export function ProjectLibrary({db}:{db:Database}){
    </div>
    <div className="kr-grid" key={JSON.stringify([page,zone,category,tech,q])}>{visible.map(c=><ProjectCard key={c.id} db={db} c={c}/>)}</div>
    {total>1&&<Pager page={page} total={total} go={go}/>}
-   {!results.length&&<p>没有匹配的案例，请更换关键词或清空筛选。</p>}
+   {!results.length&&<SiteStatus kind="empty" scope="section" title="没有匹配的案例" description="请更换关键词或清空筛选。"/>}
    <footer>项目示例 · 仅供选题与技术交流参考<a href="/#contact">联系咨询 ↗</a></footer>
   </section>
   </div>

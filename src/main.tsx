@@ -1,37 +1,84 @@
-import {StrictMode,lazy,Suspense,useEffect,useState} from 'react'
+import {StrictMode,lazy,Suspense,useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {preload} from 'react-dom'
 import {oceanMedia} from './prototype/oceanMedia'
-import {api,type Snapshot} from './studio/api'
+import type {Snapshot} from './studio/api'
+import {loadPublicSnapshot} from './publicApi'
+import {SiteBoundary,SiteFallbackNotice,SiteLoading,SiteStatus} from './siteStatus'
+
 const Studio=lazy(()=>import('./studio/Studio'))
-type PublicContent={snapshot:Snapshot;Website:typeof import('./prototype/App').PrototypeApp}
-function PublicSite(){
- if((location.pathname==='/'||location.pathname==='/ocean-preview')&&!location.hash){
-  preload(oceanMedia.surfacePoster,{as:'image',fetchPriority:'high'})
- }
- const [content,setContent]=useState<PublicContent>()
- const [offline,setOffline]=useState(false)
- useEffect(()=>{
-  const website=import('./prototype/App')
-  let alive=true
-  async function refresh(){
-   try{
-    const [snapshot,{PrototypeApp}]=await Promise.all([api<Snapshot>('projects'),website])
-    if(!alive)return
-    setContent(last=>last?.snapshot.revision===snapshot.revision?last:{snapshot,Website:PrototypeApp})
-    setOffline(false)
-   }catch{if(alive)setOffline(true)}
-  }
-  const channel=new BroadcastChannel('yc-content')
-  channel.onmessage=refresh
-  window.addEventListener('focus',refresh)
-  refresh()
-  return ()=>{alive=false;channel.close();window.removeEventListener('focus',refresh)}
- },[])
- if(!content)return offline?<main style={{padding:'12vh 10vw'}}><h2>服务暂时不可用</h2><p>请稍后重试。</p><button onClick={()=>location.reload()}>重新连接</button></main>:null
- const {Website,snapshot}=content
- return <Website db={snapshot.data}/>
+const isStudio=/^\/admin(?:\/|$)/.test(location.pathname)
+type PublicContent={snapshot:Snapshot;Website:typeof import('./prototype/App').PrototypeApp;stale:boolean}
+const reload=()=>location.reload()
+
+if(!isStudio&&(location.pathname==='/'||location.pathname==='/ocean-preview')&&!location.hash){
+ preload(oceanMedia.surfacePoster,{as:'image',fetchPriority:'high'})
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><Suspense fallback={null}>
- {/^\/admin(?:\/|$)/.test(location.pathname)?<Studio/>:<PublicSite/>}
-</Suspense></StrictMode>)
+
+function PublicSite(){
+ const [content,setContent]=useState<PublicContent>()
+ const [problem,setProblem]=useState<'data'|'application'|null>(null)
+ const [busy,setBusy]=useState(true)
+ const refreshRef=useRef<()=>void>(()=>{})
+ useEffect(()=>{
+  let active:AbortController|undefined
+  const website=import('./prototype/App')
+  async function refresh(){
+   active?.abort()
+   const request=new AbortController()
+   active=request
+   setBusy(true)
+   setProblem(null)
+   try{
+    const [{snapshot,stale},{PrototypeApp}]=await Promise.all([
+     loadPublicSnapshot(request.signal),
+     website.catch(()=>{throw new Error('public-app-load')}),
+    ])
+    if(!request.signal.aborted)setContent(previous=>({snapshot:previous?.snapshot.revision===snapshot.revision?previous.snapshot:snapshot,Website:PrototypeApp,stale}))
+   }catch(error){
+    if(!request.signal.aborted){
+     setProblem(error instanceof Error&&error.message==='public-app-load'?'application':'data')
+    }
+   }finally{
+    if(!request.signal.aborted)setBusy(false)
+   }
+  }
+  let settled:AbortController|undefined
+  const runTracked=()=>{
+   const promise=refresh()
+   const request=active
+   void promise.finally(()=>{if(active===request)settled=request})
+  }
+  const requestOnEvent=()=>{if(active===settled||!active)runTracked()}
+  let channel:BroadcastChannel|undefined
+  try{if(typeof BroadcastChannel!=='undefined')channel=new BroadcastChannel('yc-content')}catch{/* focus and online still refresh */}
+  refreshRef.current=runTracked
+  if(channel)channel.onmessage=runTracked
+  window.addEventListener('focus',requestOnEvent)
+  window.addEventListener('online',requestOnEvent)
+  runTracked()
+  return ()=>{
+   active?.abort()
+   channel?.close()
+   window.removeEventListener('focus',requestOnEvent)
+   window.removeEventListener('online',requestOnEvent)
+  }
+ },[])
+ if(!content){
+  if(!problem)return <SiteLoading />
+  return <SiteStatus kind="error" onRetry={problem==='application'?reload:()=>refreshRef.current()}/>
+ }
+ const {Website,snapshot,stale}=content
+ return <>
+  {(stale||problem)&&<SiteFallbackNotice busy={busy} onRetry={()=>refreshRef.current()} />}
+  <Website db={snapshot.data} showDetailNotice={!stale&&!problem}/>
+ </>
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode>
+ <SiteBoundary fallback={()=><SiteStatus kind="error" onRetry={reload} retryLabel="刷新页面"/>}>
+  <Suspense fallback={<SiteLoading label={isStudio?'正在加载管理中心…':undefined}/>}>
+   {isStudio?<Studio/>:<PublicSite/>}
+  </Suspense>
+ </SiteBoundary>
+</StrictMode>)

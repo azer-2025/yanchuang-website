@@ -7,6 +7,7 @@ import {CoolDockFeaturedProjects, CoolDockServiceProcess} from './CoolDockSectio
 import {DirectionFeatures} from './DirectionFeatures';
 import {ShipcraftFooter} from './ShipcraftFooter';
 import {BenefitsSection} from './BenefitsSection';
+import {SiteBoundary,SiteStatus} from '../siteStatus';
 import './ocean-editorial.css';
 import './home-design.css';
 
@@ -42,11 +43,21 @@ export function OceanHome({db}: {db: Database}) {
 
     <div className="ocean-content-sea">
       <div className="ocean-content-sections">
-        <CoolDockFeaturedProjects cases={cases} db={db} />
-        <DirectionFeatures cases={db.cases} />
-        <CoolDockServiceProcess />
-        <BenefitsSection company={db.company} />
-        <ShipcraftFooter contact={db.contact} />
+        <SiteBoundary fallback={retry=><SiteStatus kind="error" scope="section" title="项目案例暂时无法显示" onRetry={retry}/>}>
+          <CoolDockFeaturedProjects cases={cases} db={db} />
+        </SiteBoundary>
+        <SiteBoundary fallback={retry=><SiteStatus kind="error" scope="section" title="专业方向暂时无法显示" onRetry={retry}/>}>
+          <DirectionFeatures cases={db.cases} />
+        </SiteBoundary>
+        <SiteBoundary fallback={retry=><SiteStatus kind="error" scope="section" title="服务流程暂时无法显示" onRetry={retry}/>}>
+          <CoolDockServiceProcess />
+        </SiteBoundary>
+        <SiteBoundary fallback={retry=><SiteStatus kind="error" scope="section" title="服务介绍暂时无法显示" onRetry={retry}/>}>
+          <BenefitsSection company={db.company} />
+        </SiteBoundary>
+        <SiteBoundary fallback={retry=><SiteStatus kind="error" scope="section" title="联系信息暂时无法显示" onRetry={retry}/>}>
+          <ShipcraftFooter contact={db.contact} />
+        </SiteBoundary>
       </div>
     </div>
   </div>;

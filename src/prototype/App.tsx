@@ -7,36 +7,48 @@ import {ProjectLibrary} from './ProjectLibrary';
 import {isZone} from './business';
 import {useState,useEffect,useRef} from 'react';
 import type {Database,Case} from './model';
-import {api,ApiError} from '../studio/api';
+import {ApiError} from '../studio/api';
+import {loadPublicProject} from '../publicApi';
+import {SiteBoundary,SiteFallbackNotice,SiteLoading,SiteStatus} from '../siteStatus';
 
 import {CaseDetail,caseTransition} from './ProjectDetail';
 import {SiteNav,Contact} from './Public';
 import {fragmentTarget,glideToHomeAnchor} from './home-anchor';
 import './prototype.css';
 
-function PublishedDetail({id,db}:{id:string;db:Database}){
- const [project,set]=useState<Case>()
- const [message,error]=useState('')
+function PublishedDetail({id,db,showNotice}:{id:string;db:Database;showNotice:boolean}){
+ const [result,setResult]=useState<{project:Case;stale:boolean}>()
+ const [failure,setFailure]=useState<'not-found'|'error'>()
  const [attempt,retry]=useState(0)
+ const [busy,setBusy]=useState(true)
  useEffect(()=>{
-  let active=true
-  api<{project:Case}>('projects/'+id).then(result=>{
-   if(active){set(result.project);error('')}
-  }).catch(e=>{
-   if(active){set(undefined);error(e instanceof ApiError&&e.status===404?'项目已下架或不存在':'项目加载失败')}
-  })
-  return ()=>{active=false}
+  const request=new AbortController()
+  setBusy(true)
+  setFailure(undefined)
+  loadPublicProject(id,request.signal).then(data=>{
+   if(!request.signal.aborted)setResult(data)
+  }).catch(error=>{
+   if(!request.signal.aborted){
+    if(error instanceof ApiError&&error.status===404){setResult(undefined);setFailure('not-found')}
+    else setFailure('error')
+   }
+  }).finally(()=>{if(!request.signal.aborted)setBusy(false)})
+  return ()=>request.abort()
  },[id,db,attempt])
- if(project)return <CaseDetail c={project} db={db}/>
- return <section className="p-section p-wrap p-empty" role="status">
-  {message?<><h1>{message}</h1><button className="p-btn" onClick={()=>{error('');retry(n=>n+1)}}>重试</button> <a href="/cases">浏览项目案例</a></>:'正在加载项目…'}
- </section>
+ const again=()=>retry(n=>n+1)
+ if(result)return <>
+  {showNotice&&(result.stale||failure)&&<SiteFallbackNotice busy={busy} onRetry={again}/>}
+  <CaseDetail c={result.project} db={db}/>
+ </>
+ if(failure==='not-found')return <SiteStatus kind="not-found" scope="section" title="没有找到这个项目" description="该案例可能已下架或不存在。" homeHref="/cases"/>
+ if(failure==='error')return <SiteStatus kind="error" scope="section" title="项目暂时无法加载" onRetry={again} homeHref="/cases"/>
+ return <SiteLoading scope="section" label="正在加载项目…"/>
 }
 function scrollToAnchor(hash: string) {
  fragmentTarget(hash)?.scrollIntoView({behavior:'instant'});
 }
 
-export function PrototypeApp({db}:{db:Database}){
+export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailNotice?:boolean}){
  const [href,setHref]=useState(currentLocation),[transitioning,setTransitioning]=useState(false);
  const handledAnchor=useRef<string|null>(null);
  const transitionTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
@@ -106,7 +118,7 @@ export function PrototypeApp({db}:{db:Database}){
   return()=>{clearTimeout(timer);window.removeEventListener('load',locate)};
  },[href,oceanHome]);
  useEffect(()=>{if(legacyAbout)visitPage('/#about',true);},[legacyAbout]);
- const detail=/^\/cases\/[\w-]+$/.test(path)?db.cases.find(c=>'/cases/'+c.id===path&&c.status==='published'):undefined;
+ const detail=/^\/cases\/([\w-]+)$/.exec(path)?.[1];
  const zoneId=path.split('/')[2];let page;
  const guide=path==='/computer'||(path.startsWith('/directions/')&&isZone(zoneId));
  if(oceanHome)page=<OceanHome db={db}/>;
@@ -114,10 +126,10 @@ export function PrototypeApp({db}:{db:Database}){
  else if(library)page=<ProjectLibrary db={db}/>;
  else if(archive)page=<CaseArchive db={db}/>;
  else if(path==='/cases'||path==='/other'||path==='/computer'||path.startsWith('/directions/')&&isZone(zoneId))page=<CasesPage key={guide?"guide":path} db={db} zone={path==='/computer'?'software':path.startsWith('/directions/')&&isZone(zoneId)?zoneId:undefined}/>;
- else if(detail)page=<PublishedDetail key={detail.id} id={detail.id} db={db}/>;
- else page=<section className="p-section p-wrap p-empty"><h1>没有找到这个页面</h1><p>案例可能尚未发布或已被删除。</p><a className="p-btn" href="/cases">浏览项目案例</a></section>;
+ else if(detail)page=<PublishedDetail key={detail} id={detail} db={db} showNotice={showDetailNotice}/>;
+ else page=<SiteStatus kind="not-found" scope="section" title="没有找到这个页面"/>;
  const pageClass=path==='/obol-preview'?' obol-site':oceanHome?' home-v05 ocean-preview ocean-site':'';
- return <div className={'prototype-app'+pageClass}>{!detail&&!guide&&!library&&!archive&&!oceanHome&&(path==='/obol-preview'?<ObolNav/>:<SiteNav path={path} db={db}/>)}<main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage">{page}</main>{!detail&&!guide&&!library&&!archive&&path!=='/obol-preview'&&!oceanHome&&<Contact db={db}/>}<div className="sea-page-curtain" data-active={transitioning} aria-hidden="true"/></div>
+ return <div className={'prototype-app'+pageClass}>{!detail&&!guide&&!library&&!archive&&!oceanHome&&(path==='/obol-preview'?<ObolNav/>:<SiteNav path={path} db={db}/>)}<main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage"><SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>{page}</SiteBoundary></main>{!detail&&!guide&&!library&&!archive&&path!=='/obol-preview'&&!oceanHome&&<Contact db={db}/>}<div className="sea-page-curtain" data-active={transitioning} aria-hidden="true"/></div>
 }
 
 
