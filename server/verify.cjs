@@ -2,10 +2,19 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const assert=require('node:assert/strict')
-const {root,origins,embedded}=require('./config.cjs').loadConfig()
+const {root,origins,embedded,ffmpeg}=require('./config.cjs').loadConfig()
 if(!embedded)throw Error('仅允许在开发环境的内置数据库运行此脚本')
 const pass=fs.readFileSync(path.join(root,'初始登录.txt'),'utf8').split('\n')[1].trim()
 const base=origins[0]+'/api/'
+function canEncodeWebp(){
+ try{
+  const output=require('node:child_process').execFileSync(ffmpeg,['-nostdin','-hide_banner','-encoders'],{windowsHide:true,timeout:10000,encoding:'utf8'})
+  return /^\s*V\S*\s+libwebp\s/m.test(output)
+ }catch(error){
+  if(error.code==='ENOENT')return false
+  throw error
+ }
+}
 let cookie=''
 async function call(endpoint,body,expected=200,useLogin=true,method){
  const form=body instanceof FormData
@@ -44,7 +53,7 @@ async function test(){
   const raw=fs.readFileSync(path.join(__dirname,'../public/media/obol/direction-pen.webp'))
   const fd=new FormData()
   fd.append('file',new Blob([raw],{type:'image/webp'}),'方向插图.webp')
-  const {id:assetId,kind,name,src}=await call('admin/media',fd,201)
+  const {id:assetId,kind,name,src,processingUnavailable}=await call('admin/media',fd,201)
   const media={id:assetId,kind,name,src}
   const repeated=await call('admin/media',fd,201)
   assert.ok(repeated.reused&&repeated.id===assetId)
@@ -53,13 +62,24 @@ async function test(){
   const file='files/'+media.id
   const card=file+'?variant=card'
   const asset=(await call('admin/media')).items.find(x=>x.id===assetId)
-  assert.ok(asset.width>0&&asset.height>0)
   const thumb=await call(card)
-  assert.equal(thumb.toString('ascii',8,12),'WEBP')
-  assert.notDeepEqual(thumb,raw)
-  const invalid=new FormData()
-  invalid.append('file',new Blob([raw.subarray(0,12)],{type:'image/webp'}),'incomplete.webp')
-  await call('admin/media',invalid,400)
+  if(!canEncodeWebp()){
+   assert.equal(processingUnavailable,true)
+   assert.equal(asset.width,null)
+   assert.equal(asset.height,null)
+   assert.deepEqual(thumb,raw)
+   assert.ok(!fs.existsSync(path.join(root,'uploads','previews',assetId+'.webp')))
+   console.log('PASS original-only upload without image processor')
+  }else{
+   assert.equal(processingUnavailable,undefined)
+   assert.ok(asset.width>0&&asset.height>0)
+   assert.equal(thumb.toString('ascii',8,12),'WEBP')
+   assert.notDeepEqual(thumb,raw)
+   const invalid=new FormData()
+   invalid.append('file',new Blob([raw.subarray(0,12)],{type:'image/webp'}),'incomplete.webp')
+   await call('admin/media',invalid,400)
+   console.log('PASS derived card, dimensions and invalid image rejection')
+  }
   assert.deepEqual(await call(file),raw)
   await call(file,undefined,404,false)
   await call(card,undefined,404,false)

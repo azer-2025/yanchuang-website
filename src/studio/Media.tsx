@@ -12,7 +12,8 @@ type Asset={id:string;width?:number|null;height?:number|null;name:string;mime:st
 type Stats={active:number;unused:number;trash:number;total:number;bytes:number;recycled:number;available:number}
 type Page={items:Asset[];stats:Stats;page:number;pages:number}
 type Usage={title:string;status:string}
-type Uploaded=Media&{reused?:boolean;restored?:boolean}
+type Uploaded=Media&{reused?:boolean;restored?:boolean;processingUnavailable?:boolean}
+const originalOnly='原图已上传，图片处理暂不可用，未生成缩略图'
 const formats=[{id:'all',name:'全部类型'},{id:'image',name:'图片'},{id:'video',name:'视频'}]
 const views=[['all','全部'],['used','使用中'],['unused','未使用'],['trash','回收站']]
 function size(value:number){
@@ -91,7 +92,7 @@ export function MediaGrid({pick,kind}:{pick?:(m:Media)=>void;kind?:Media['kind']
      <small>{stats?stats.active+' 个素材 · '+stats.unused+' 个未使用 · 本地可用 '+size(stats.available):'正在读取本地空间…'}</small></div>
     <Picker library onChange={m=>{
      const item=m as Uploaded
-     tell(item.restored?'相同文件已从回收站恢复':item.reused?'已复用相同文件，没有重复占用空间':'素材已上传')
+     tell(item.processingUnavailable?originalOnly:item.restored?'相同文件已从回收站恢复':item.reused?'已复用相同文件，没有重复占用空间':'素材已上传')
      reset();refresh(n=>n+1)
     }}/>
    </div>
@@ -138,7 +139,9 @@ export function MediaGrid({pick,kind}:{pick?:(m:Media)=>void;kind?:Media['kind']
 
 export function Picker({kind,value,onChange,library=false}:{kind?:Media['kind'];value?:Media;onChange:(m?:Media)=>void;library?:boolean}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[show,setShow]=useState(false)
+ const [notice,setNotice]=useState('')
  async function upload(file:File){
+  setNotice('')
   setError('')
   if(kind&&!file.type.startsWith(kind+'/')){setError(kind==='video'?'请选择视频文件':'请选择图片文件');return}
   const max=file.type.startsWith('image')?12:200
@@ -150,6 +153,7 @@ export function Picker({kind,value,onChange,library=false}:{kind?:Media['kind'];
    const media=await api<Uploaded>('admin/media',form)
    if(kind&&kind!==media.kind)throw Error('请选择匹配的素材类型')
    const {id,name,src,kind:mediaKind}=media
+   if(!library&&media.processingUnavailable)setNotice(originalOnly)
    onChange(library?media:{id,name,src,kind:mediaKind});setShow(false)
   }catch(e){setError(readable(e))}finally{setBusy(false)}
  }
@@ -167,6 +171,7 @@ export function Picker({kind,value,onChange,library=false}:{kind?:Media['kind'];
    {!library&&<button type="button" aria-expanded={show} disabled={busy} onClick={()=>setShow(!show)}><ImagePlus/>{show?'收起':'素材库'}</button>}
   </div>
   {error&&<p role="alert">{error}</p>}
+  {notice&&value&&<p role="status">{notice}</p>}
   {show&&<MediaGrid kind={kind} pick={m=>{onChange(m);setShow(false)}}/>}
  </div>
 }

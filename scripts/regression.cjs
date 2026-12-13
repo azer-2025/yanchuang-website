@@ -56,6 +56,7 @@ async function main(){
   for(const key of Object.keys(process.env))if(/^(YC_|PG)/i.test(key))delete process.env[key]
   Object.assign(process.env,{YC_ENV:'development',YC_DATA_DIR:root,YC_UPLOAD_DIR:uploads,
    YC_DB_MODE:'embedded',YC_API_HOST:'127.0.0.1',YC_API_PORT:apiPort,YC_WEB_PORT:webPort,YC_DB_PORT:dbPort})
+  if(process.argv.includes('--without-ffmpeg'))process.env.YC_FFMPEG=join(root,'absent-ffmpeg')
   const cfg=require('../server/config.cjs').loadConfig()
   assert.ok(cfg.embedded&&cfg.root===root&&cfg.uploads===uploads)
   postgres('start')

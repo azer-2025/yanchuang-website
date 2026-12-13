@@ -81,7 +81,7 @@ export async function upload(file:Express.Multer.File|undefined,who:Actor){
    stored=true
    await db.query('INSERT INTO media(id,name,mime,bytes,sha256,width,height) VALUES ($1,$2,$3,$4,$5,$6,$7)',[id,name,mime,file.size,hash,dimensions?.width,dimensions?.height])
    await audit(db,who,'media','上传素材',name)
-   return {id,name,kind,src:'/api/files/'+id}
+   return {id,name,kind,src:'/api/files/'+id,...(kind==='image'&&!prepared?{processingUnavailable:true}:{})}
   })
  }catch(error){
   if(stored)await storage.remove(id)

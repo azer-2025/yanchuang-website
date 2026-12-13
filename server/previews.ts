@@ -51,8 +51,12 @@ export async function prepareImage(id:string,mime:string,input:string){
  try{return await enqueue(()=>generate(id,mime,input),8)}
  catch(error){
   if(error instanceof BadRequestException)throw error
-  const err=error as NodeJS.ErrnoException & {killed?:boolean}
-  if(!err.killed&&typeof err.code==='number'&&!/Unknown encoder|Unrecognized option|No such filter|No space left|Permission denied/i.test(err.message))
+  const err=error as NodeJS.ErrnoException & {killed?:boolean;stderr?:string}
+  // Only a failed executable lookup or an explicit encoder diagnostic can
+  // degrade to original-only. Never confuse a missing input or output with ENOENT on spawn.
+  if(err.code==='ENOENT'&&err.syscall==='spawn '+config.ffmpeg)return undefined
+  if(!err.killed&&typeof err.code==='number'&&/^(?:\[vost#.*?\] )?Unknown encoder ['"]libwebp['"]\s*$/m.test(err.stderr??''))return undefined
+  if(!err.killed&&typeof err.code==='number'&&!/Unknown encoder|Unrecognized option|No such filter|No space left|Permission denied|No such file or directory/i.test(err.message))
    throw new BadRequestException('图片无法解码或超过 2500 万像素')
   throw busy()
  }
