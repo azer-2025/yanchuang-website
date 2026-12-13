@@ -9,6 +9,7 @@ const {randomUUID}=require('node:crypto')
 const {spawnSync}=require('node:child_process')
 const {localStorage}=require('./dist/server/storage')
 const {initial}=require('./dist/server/content')
+const {digest,inspectBackup,loadBackup}=require('./dist/server/backupIntegrity')
 const hour=3600000
 
 async function fixture(t){
@@ -35,12 +36,11 @@ async function fixture(t){
   transaction:fn=>fn(pool),read:async()=>({revision:1,data})}}
  t.after(()=>{delete require.cache[store];delete require.cache[backups]})
  const api=require(backups)
- const {id}=await api.createBackup('auto')
- const recent='auto-'+new Date(Date.now()-hour).toISOString().replace(/[:.]/g,'-')
+ const {id:recent}=await api.createBackup('auto')
+ const at=Date.parse(recent.slice(5).replace(/T(\d\d)-(\d\d)-(\d\d)-/,'T$1:$2:$3.'))
  const dir=join(folder,recent)
- await fs.rename(join(folder,id),dir)
  const last=items.at(-1).id
- return {...api,dir,folder,recent,target:join(dir,'uploads',last),source:join(files,last),last,png,events}
+ return {...api,dir,folder,recent,at,target:join(dir,'uploads',last),source:join(files,last),last,png,events}
 }
 
 test('recent auto checks each original serially, not when listing, and skips only while intact',async t=>{
@@ -138,11 +138,11 @@ test('ordinary daily rotation keeps 14, ignores future timestamps and preserves 
  assert.ok(!entries.includes('auto-2000-01-01T00-00-00-000Z'))
 })
 
-function cli(folder){
+function cli(folder,...args){
  const env=Object.fromEntries(['SystemRoot','PATH','TEMP','TMP'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))
  // Invalid configuration would throw if the CLI ever imported the live store.
  env.YC_ENV='no-database-allowed'
- const run=spawnSync(process.execPath,[require.resolve('./dist/server/backupIntegrity'),folder],
+ const run=spawnSync(process.execPath,[require.resolve('./dist/server/backupIntegrity'),folder,...args],
   {env,encoding:'utf8',windowsHide:true,timeout:10000})
  assert.ifError(run.error)
  return run
@@ -150,7 +150,9 @@ function cli(folder){
 
 test('offline CLI catches same-length corruption, never falls back to an older good snapshot or writes',async t=>{
  const f=await fixture(t)
- await fs.cp(f.dir,join(f.folder,'auto-2000-01-01T00-00-00-000Z'),{recursive:true})
+ const older=snapshotAt(f.at-hour)
+ await fs.cp(f.dir,join(f.folder,older),{recursive:true})
+ await rebind(join(f.folder,older),older)
  await fs.mkdir(join(f.folder,'.pending-staging'))
  await f.createBackup('manual')
  const ok=cli(f.folder)
@@ -175,4 +177,85 @@ test('offline CLI fails closed without creating a missing path or accepting a re
  assert.equal(cli(missing).status,1)
  await assert.rejects(fs.lstat(missing),{code:'ENOENT'})
  assert.equal(cli('backups').status,1)
+})
+
+function snapshotAt(at){
+ return 'auto-'+new Date(at).toISOString().replace(/[:.]/g,'-')
+}
+
+async function rebind(dir,snapshotId){
+ const manifest=join(dir,'content.json')
+ const record=JSON.parse(await fs.readFile(manifest,'utf8'))
+ const json=JSON.stringify({...record,snapshotId})
+ await fs.writeFile(manifest,json)
+ await fs.writeFile(join(dir,'sha256'),digest(json))
+}
+
+test('freshly copied but stale snapshot fails the default 26h gate, not a valid explicit 30h gate',async t=>{
+ const f=await fixture(t)
+ const stale=snapshotAt(Date.now()-27*hour)
+ const dir=join(f.folder,stale)
+ await fs.rename(f.dir,dir)
+ await rebind(dir,stale)
+ await fs.utimes(dir,new Date(),new Date())
+ await f.createBackup('manual')
+ const result=cli(f.folder)
+ assert.equal(result.status,1)
+ assert.equal(result.stdout,'')
+ assert.match(result.stderr,/超过允许时限（26 小时）/)
+ for(const label of [f.folder,f.last,stale,'internal.png','Error:'])assert.ok(!result.stderr.includes(label))
+ assert.equal(cli(f.folder,'--max-age-hours','30').status,0)
+})
+
+test('max age includes the exact boundary, checks again after hashing, and rejects the next millisecond',async t=>{
+ const f=await fixture(t)
+ const limit=f.at+26*hour
+ const clock=t.mock.method(Date,'now',()=>limit)
+ assert.equal((await inspectBackup([f.folder])).ok,true)
+ await assert.rejects(inspectBackup([f.folder,'--max-age-hours','25']),/超过允许时限/)
+ clock.mock.mockImplementation(()=>limit+1)
+ await assert.rejects(inspectBackup([f.folder]),/超过允许时限/)
+ clock.mock.mockImplementationOnce(()=>limit)
+ await assert.rejects(inspectBackup([f.folder]),/超过允许时限/)
+})
+
+test('future or impossible automatic capture dates never fall back to a valid older copy',async t=>{
+ const f=await fixture(t)
+ const future=snapshotAt(Date.now()+hour)
+ const dir=join(f.folder,future)
+ await fs.cp(f.dir,dir,{recursive:true})
+ await rebind(dir,future)
+ const result=cli(f.folder)
+ assert.equal(result.status,1)
+ assert.match(result.stderr,/时间在未来/)
+ await fs.rename(dir,join(f.folder,'auto-2001-02-30T00-00-00-000Z'))
+ await assert.rejects(inspectBackup([f.folder]))
+})
+
+test('renaming a snapshot cannot refresh it; old manifests still load for recovery but cannot certify age',async t=>{
+ const f=await fixture(t)
+ const renamed=snapshotAt(Date.now()-hour)
+ await rebind(f.dir,snapshotAt(Date.now()-72*hour))
+ const dir=join(f.folder,renamed)
+ await fs.rename(f.dir,dir)
+ await assert.rejects(inspectBackup([f.folder]))
+ await rebind(dir,undefined)
+ assert.equal((await loadBackup(f.folder,renamed)).revision,1)
+ assert.equal((await f.listBackups()).copies[0].files,2)
+ const result=cli(f.folder)
+ assert.equal(result.status,1)
+ assert.match(result.stderr,/旧版清单/)
+})
+
+test('operator override rejects invalid, repeated, and unknown options without echoing arguments',async t=>{
+ const f=await fixture(t)
+ const flag='--max-age-hours'
+ for(const args of [[flag],[flag,'24',flag,'30'],['--hours','24'],...['','0','-1','+1','01','1.5','1e2','NaN','Infinity','169',' 48'].map(x=>[flag,x])]){
+  await assert.rejects(inspectBackup([f.folder,...args]),/1 至 168/)
+ }
+ assert.ok((await inspectBackup([f.folder,flag,'168'])).ok)
+ const result=cli(f.folder,flag,'private-argument')
+ assert.equal(result.status,1)
+ assert.equal(result.stdout,'')
+ assert.ok(!result.stderr.includes('private-argument')&&!result.stderr.includes(f.folder))
 })

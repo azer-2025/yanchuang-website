@@ -15,7 +15,7 @@ const media=z.object({
  width:z.number().int().positive().nullish(),height:z.number().int().positive().nullish(),
  trashed_at:z.coerce.date().nullish(),sha256:z.string().regex(/^[a-f0-9]{64}$/).optional()
 })
-const backup=z.object({revision:z.number().int().positive(),data:snapshot,media:z.array(media)})
+const backup=z.object({revision:z.number().int().positive(),data:snapshot,media:z.array(media),snapshotId:z.string().optional()})
 export type Entry=z.infer<typeof media>
 export const digest=(data:Buffer|string)=>createHash('sha256').update(data).digest('hex')
 export function invalid():never{throw new BadRequestException('备份不完整或未通过校验，请检查文件后再试。')}
@@ -30,12 +30,17 @@ export async function verifyFile(path:string,item:Entry){
  if(item.sha256&&item.sha256!==hash)invalid()
  return hash
 }
-export async function findBackups(folder:string){
+export async function findBackups(folder:string,strictAuto=false){
  return (await readdir(folder,{withFileTypes:true})).flatMap(f=>{
   const match=valid.exec(f.name)
-  if(!match||!f.isDirectory())return []
-  const at=Date.parse(match[2].replace(/T(\d\d)-(\d\d)-(\d\d)-/,'T$1:$2:$3.'))
-  return Number.isFinite(at)?[{id:f.name,kind:match[1]||'legacy',at}]:[]
+  const iso=match?.[2].replace(/T(\d\d)-(\d\d)-(\d\d)-/,'T$1:$2:$3.')
+  const at=iso?Date.parse(iso):NaN
+  // Date.parse normalizes some impossible dates, e.g. February 30.
+  if(!match||!f.isDirectory()||!Number.isFinite(at)||new Date(at).toISOString()!==iso){
+   if(strictAuto&&f.name.startsWith('auto-'))invalid()
+   return []
+  }
+  return [{id:f.name,kind:match[1]||'legacy',at}]
  }).sort((a,b)=>b.at-a.at)
 }
 export async function loadBackup(folder:string,id:string){
@@ -51,6 +56,7 @@ export async function loadBackup(folder:string,id:string){
   if(!info.isFile()||info.size!==64||digest(raw)!==await readFile(checksum,'utf8'))invalid()
  }
  const record=backup.parse(JSON.parse(raw.toString()))
+ if(record.snapshotId!==undefined&&record.snapshotId!==id)invalid()
  check(record.data)
  const byId=new Map(record.media.map(m=>[m.id,m]))
  if(byId.size!==record.media.length)invalid()
@@ -61,20 +67,40 @@ export async function loadBackup(folder:string,id:string){
  return record
 }
 
-// Verify exactly the latest completed, non-future auto snapshot. A broken
-// newest snapshot is a failure, not a reason to report an older one as good.
-async function inspect(folder:string){
+// 24 h cadence plus one scheduler interval and one transfer window. This is
+// a default inspection budget, not an assertion about production RPO.
+const defaultMaxAgeHours=26
+class InspectionError extends Error{}
+export async function inspectBackup(args:string[]){
+ const [folder,flag,value]=args
+ let hours=defaultMaxAgeHours
+ if(args.length!==1){
+  if(args.length!==3||flag!=='--max-age-hours'||!/^[1-9]\d{0,2}$/.test(value)||Number(value)>168)
+   throw new InspectionError('请提供备份目录绝对路径，可选参数 --max-age-hours 为 1 至 168 的整数。')
+  hours=Number(value)
+ }
  if(!folder||!isAbsolute(folder)||!(await lstat(folder)).isDirectory())invalid()
- const now=Date.now()
- const recent=(await findBackups(folder)).find(e=>e.kind==='auto'&&e.at<=now)
+ // Never let a good older copy hide a broken or future-dated newest one.
+ const recent=(await findBackups(folder,true)).find(e=>e.kind==='auto')
  if(!recent)invalid()
- const {media,revision}=await loadBackup(folder,recent.id)
+ const checkAge=()=>{
+  const age=Date.now()-recent.at
+  if(age<0)throw new InspectionError('自动快照时间在未来，请核对时钟。')
+  if(age>hours*3600000)throw new InspectionError('自动快照已超过允许时限（'+hours+' 小时）。')
+ }
+ checkAge()
+ const {media,revision,snapshotId}=await loadBackup(folder,recent.id)
+ if(!snapshotId)throw new InspectionError('旧版清单未绑定自动快照时间，请等待新版自动备份。')
  for(const item of media)await verifyFile(join(folder,recent.id,'uploads',item.id),item)
+ checkAge()
  return {ok:true,id:recent.id,revision,files:media.length}
 }
 if(require.main===module){
- void inspect(process.argv.length===3?process.argv[2]:'').then(
+ void inspectBackup(process.argv.slice(2)).then(
   result=>console.log(JSON.stringify(result)),
-  ()=>{console.error('自动备份自检失败：请检查备份目录绝对路径、最新自动快照、清单和素材。');process.exitCode=1}
+  error=>{
+   console.error('自动备份自检失败：'+(error instanceof InspectionError?error.message:'请检查备份目录绝对路径、最新自动快照、清单和素材。'))
+   process.exitCode=1
+  }
  )
 }

@@ -65,7 +65,8 @@ async function capture(db:PoolClient,kind:Kind){
    await storage.exportTo(item.id,path)
    item.sha256=await verifyFile(path,item)
   }
-  const json=JSON.stringify({...current,media:items})
+  // Bind the automatic recovery point to the checksummed manifest, not copy dates.
+  const json=JSON.stringify({...current,media:items,...(kind==='auto'?{snapshotId:id}:{})})
   await writeFile(join(staging,'content.json'),json,{flush:true})
   await writeFile(join(staging,'sha256'),digest(json),{flush:true})
   await rename(staging,join(folder,id))
