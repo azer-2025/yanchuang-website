@@ -1,4 +1,5 @@
 import {SiteStatus} from '../siteStatus'
+import {useSearchAnalytics} from '../analytics'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {Search, Layers, Code2, Compass, ChevronLeft, ChevronRight, ChevronDown, Check, ArrowRight, RotateCcw, ArrowUpRight, Pause, Play} from 'lucide-react'
 import {Case,Database,split} from './model'
@@ -135,6 +136,7 @@ export function ProjectLibrary({db}:{db:Database}){
  const tags=[...new Set(subset.flatMap(c=>split(c.stack)))]
  const results=subset.filter(c=>(!tech||split(c.stack).includes(tech))&&
   [c.title,c.summary,c.stack,c.major,c.tags,categories.find(k=>k.id===c.category)?.name].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ useSearchAnalytics(q,results.length)
  const total=Math.ceil(results.length/pageSize)
  const page=Math.max(1,Math.min(total,Math.trunc(Number(val('page')))||1))
  const visible=results.slice((page-1)*pageSize,page*pageSize)

@@ -4,7 +4,8 @@ import {OceanHome} from './OceanHome';
 import {CasesPage} from './CaseBrowser';
 import {CaseArchive} from './CaseArchive';
 import {ProjectLibrary} from './ProjectLibrary';
-import {isZone} from './business';
+import {pageHead,publicRoute} from '../publicHead';
+import {usePublicAnalytics} from '../analytics';
 import {useState,useEffect,useRef} from 'react';
 import type {Database,Case} from './model';
 import {ApiError} from '../studio/api';
@@ -15,6 +16,14 @@ import {CaseDetail,caseTransition} from './ProjectDetail';
 import {SiteNav,Contact} from './Public';
 import {fragmentTarget,glideToHomeAnchor} from './home-anchor';
 import './prototype.css';
+
+const publicOrigin=document.querySelector<HTMLMetaElement>('meta[name="yc-origin"]')?.content||''
+function updateHead(route:ReturnType<typeof publicRoute>,project?:Case){
+ const tags=document.createElement('template')
+ tags.innerHTML=pageHead(route,publicOrigin,project).html
+ document.head.querySelectorAll('[data-seo]').forEach(node=>node.remove())
+ document.head.append(tags.content)
+}
 
 function PublishedDetail({id,db,showNotice}:{id:string;db:Database;showNotice:boolean}){
  const [result,setResult]=useState<{project:Case;stale:boolean}>()
@@ -35,6 +44,10 @@ function PublishedDetail({id,db,showNotice}:{id:string;db:Database;showNotice:bo
   }).finally(()=>{if(!request.signal.aborted)setBusy(false)})
   return ()=>request.abort()
  },[id,db,attempt])
+ usePublicAnalytics('/detail',false,result?.project.id)
+ useEffect(()=>{
+  if(result||failure)updateHead(publicRoute('/cases/'+id),result?.project)
+ },[id,result,failure])
  const again=()=>retry(n=>n+1)
  if(result)return <>
   {showNotice&&(result.stale||failure)&&<SiteFallbackNotice busy={busy} onRetry={again}/>}
@@ -52,11 +65,15 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
  const [href,setHref]=useState(currentLocation),[transitioning,setTransitioning]=useState(false);
  const handledAnchor=useRef<string|null>(null);
  const transitionTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
- const route=new URL(href,location.origin);
- const path=route.pathname.replace(/\/$/,'')||'/';
- const legacyAbout=path==='/about'||path==='/about/our-words';
- const oceanHome=path==='/'||path==='/ocean-preview'||legacyAbout;
- const library=path==='/cases'&&(route.searchParams.get('view')==='all'||route.hash==='#case-results');
+ const route=new URL(location.origin+href);
+ const {path,legacyAbout,library,detail,zone}=publicRoute(route.pathname,route.searchParams.get('view')==='all'||route.hash==='#case-results');
+ const dev=(import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV;
+ const oceanHome=path==='/'||dev&&path==='/ocean-preview'||legacyAbout;
+ const obol=dev&&path==='/obol-preview';
+ usePublicAnalytics(path,library);
+ useEffect(()=>{
+  if(!detail)updateHead(publicRoute(path,library))
+ },[path,library,detail]);
  const archive=path==='/cases'&&!library;
  useEffect(()=>{
   initializeNavigation();
@@ -77,6 +94,7 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
    const a=e.target instanceof Element?e.target.closest('a'):null;if(!a||a.target||a.hasAttribute('download'))return;
    const url=new URL(a.href);if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol))return;
+   if(/^\/admin(?:\/|$)/.test(url.pathname)||url.pathname.startsWith('//'))return;
    e.preventDefault();if(!window.dispatchEvent(new Event('prototype-navigate',{cancelable:true})))return;
    const next=url.pathname+url.search+url.hash;
    const sameAnchor=next===currentLocation();
@@ -118,18 +136,17 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
   return()=>{clearTimeout(timer);window.removeEventListener('load',locate)};
  },[href,oceanHome]);
  useEffect(()=>{if(legacyAbout)visitPage('/#about',true);},[legacyAbout]);
- const detail=/^\/cases\/([\w-]+)$/.exec(path)?.[1];
- const zoneId=path.split('/')[2];let page;
- const guide=path==='/computer'||(path.startsWith('/directions/')&&isZone(zoneId));
+ let page;
+ const guide=!!zone;
  if(oceanHome)page=<OceanHome db={db}/>;
- else if(path==='/obol-preview')page=<ObolHome db={db}/>;
+ else if(obol)page=<ObolHome db={db}/>;
  else if(library)page=<ProjectLibrary db={db}/>;
  else if(archive)page=<CaseArchive db={db}/>;
- else if(path==='/cases'||path==='/other'||path==='/computer'||path.startsWith('/directions/')&&isZone(zoneId))page=<CasesPage key={guide?"guide":path} db={db} zone={path==='/computer'?'software':path.startsWith('/directions/')&&isZone(zoneId)?zoneId:undefined}/>;
+ else if(path==='/other'||zone)page=<CasesPage key={guide?"guide":path} db={db} zone={zone?.id}/>;
  else if(detail)page=<PublishedDetail key={detail} id={detail} db={db} showNotice={showDetailNotice}/>;
  else page=<SiteStatus kind="not-found" scope="section" title="没有找到这个页面"/>;
- const pageClass=path==='/obol-preview'?' obol-site':oceanHome?' home-v05 ocean-preview ocean-site':'';
- return <div className={'prototype-app'+pageClass}>{!detail&&!guide&&!library&&!archive&&!oceanHome&&(path==='/obol-preview'?<ObolNav/>:<SiteNav path={path} db={db}/>)}<main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage"><SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>{page}</SiteBoundary></main>{!detail&&!guide&&!library&&!archive&&path!=='/obol-preview'&&!oceanHome&&<Contact db={db}/>}<div className="sea-page-curtain" data-active={transitioning} aria-hidden="true"/></div>
+ const pageClass=obol?' obol-site':oceanHome?' home-v05 ocean-preview ocean-site':'';
+ return <div className={'prototype-app'+pageClass}>{!detail&&!guide&&!library&&!archive&&!oceanHome&&(obol?<ObolNav/>:<SiteNav path={path} db={db}/>)}<main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage"><SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>{page}</SiteBoundary></main>{!detail&&!guide&&!library&&!archive&&!obol&&!oceanHome&&<Contact db={db}/>}<div className="sea-page-curtain" data-active={transitioning} aria-hidden="true"/></div>
 }
 
 

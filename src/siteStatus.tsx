@@ -1,11 +1,12 @@
 import {Component, type ReactNode} from 'react'
+import {Button, EmptyState, Skeleton, Toast} from './components/ui/primitives'
 import './site-status.css'
 
 type Scope = 'page' | 'section'
 
 export function SiteLoading({scope = 'page', label = '正在加载…'}: {scope?: Scope; label?: string}) {
   return <div className="site-status" data-scope={scope} role="status">
-    <div className="site-skeleton" aria-hidden="true"><span/><span/><span/></div>
+    <Skeleton/>
     <span>{label}</span>
   </div>
 }
@@ -32,26 +33,22 @@ export function SiteStatus({kind, scope = 'page', title, description, onRetry, r
   const showLink = page || Boolean(homeHref) || kind === 'not-found'
   const Heading = page ? 'h1' : 'h2'
   const retry = onRetry ?? (kind === 'error' ? () => window.location.reload() : undefined)
-  return <section className="site-status" data-scope={scope}>
-    <div role={kind === 'error' ? 'alert' : 'status'}>
-      {code && <strong>{code}</strong>}
-      <Heading>{title ?? (!page && kind === 'error' ? '这部分内容暂时无法显示' : defaultTitle)}</Heading>
-      {(description ?? defaultDescription) && <p>{description ?? defaultDescription}</p>}
-    </div>
+  return <EmptyState className="site-status" data-scope={scope} code={code} error={kind === 'error'} heading={Heading}
+    title={title ?? (!page && kind === 'error' ? '这部分内容暂时无法显示' : defaultTitle)}
+    description={description ?? defaultDescription}>
     {(retry || showLink) && <div className="site-status-actions">
-      {retry && <button type="button" onClick={retry}>{retryLabel}</button>}
+      {retry && <Button onClick={retry}>{retryLabel}</Button>}
       {showLink && <a href={homeHref ?? '/'}>{homeHref === '/cases' ? '浏览项目案例' : '返回首页'}</a>}
     </div>}
-  </section>
+  </EmptyState>
 }
 
 export function SiteFallbackNotice({onRetry, busy = false, message = '正在显示缓存内容，部分信息可能不是最新的。'}: {
   onRetry: () => void; busy?: boolean; message?: string
 }) {
-  return <aside className="site-fallback-notice">
-    <span role="status">{busy ? '正在更新内容…' : message}</span>
-    <button type="button" disabled={busy} onClick={onRetry}>重试</button>
-  </aside>
+  return <Toast className="site-fallback-notice" action={<Button busy={busy} onClick={onRetry}>重试</Button>}>
+    {busy ? '正在更新内容…' : message}
+  </Toast>
 }
 
 type BoundaryProps = {

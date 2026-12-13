@@ -107,6 +107,7 @@ async function run(){
  }finally{
   await pool.end()
   postgres('stop')
+  assert.ok(path.resolve(root)===root&&path.dirname(root)===path.resolve(os.tmpdir())&&/^yc-restore-test-[a-zA-Z0-9]{6}$/.test(path.basename(root)))
   fs.rmSync(root,{recursive:true,force:true})
  }
 }

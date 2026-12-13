@@ -4,10 +4,11 @@ import {preload} from 'react-dom'
 import {oceanMedia} from './prototype/oceanMedia'
 import type {Snapshot} from './studio/api'
 import {loadPublicSnapshot} from './publicApi'
+import {publicRoute} from './publicHead'
 import {SiteBoundary,SiteFallbackNotice,SiteLoading,SiteStatus} from './siteStatus'
 
 const Studio=lazy(()=>import('./studio/Studio'))
-const isStudio=/^\/admin(?:\/|$)/.test(location.pathname)
+const isStudio=publicRoute(location.pathname).admin
 type PublicContent={snapshot:Snapshot;Website:typeof import('./prototype/App').PrototypeApp;stale:boolean}
 const reload=()=>location.reload()
 

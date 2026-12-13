@@ -1,8 +1,9 @@
+import {Analytics} from './Analytics'
 import {Security} from './Security'
 import {Backups} from './Backups'
 import {Select} from './Select'
 import {useEffect,useState} from 'react'
-import {LayoutDashboard,Layers3,FolderTree,Images,SlidersHorizontal,KeyRound,ShieldCheck,LogOut,
+import {ChartColumn,LayoutDashboard,Layers3,FolderTree,Images,SlidersHorizontal,KeyRound,ShieldCheck,LogOut,
  ArrowUpRight,Plus,Search,Star,ChevronLeft,ChevronRight,Trash2,ArrowRight,LockKeyhole,Eye,EyeOff,FolderOpen,Check} from 'lucide-react'
 import type {Case,Database} from '../prototype/model'
 import {businessZones} from '../prototype/business'
@@ -15,7 +16,7 @@ import {useConfirmation} from './Confirm'
 import './studio.css'
 
 const pages=[
- ['overview','工作台',LayoutDashboard],['cases','项目管理',Layers3],['zones','方向与分类',FolderTree],
+ ['overview','工作台',LayoutDashboard],['analytics','经营统计',ChartColumn],['cases','项目管理',Layers3],['zones','方向与分类',FolderTree],
  ['media','素材库',Images],['settings','官网设置',SlidersHorizontal],['account','账号与数据',KeyRound],['security','安全与日志',ShieldCheck]
 ] as const
 const route=()=>location.pathname.split('/')[2]||'overview'
@@ -184,7 +185,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
       return <button key={z.id} data-zone={z.id} onClick={()=>{open('cases','已发布',z.id)}}><span>{z.name.replace('方向','')}<b>{n}</b></span><i><em style={{width:n*100/(published.length||1)+'%'}}/></i></button>
      })}</section></div>
     </>:tab==='cases'?list:tab==='media'?<section><MediaGrid/></section>:
-    tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{refresh(next);notify()}}/></div><FullAccount key={snap.revision} revision={snap.revision} save={data=>commit(()=>api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT'))}/></>:<Configuration key={snap.revision} tab={tab} db={db} save={saveSettings}/>}
+    tab==='analytics'?<Analytics/>:tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{refresh(next);notify()}}/></div><FullAccount key={snap.revision} revision={snap.revision} save={data=>commit(()=>api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT'))}/></>:<Configuration key={snap.revision} tab={tab} db={db} save={saveSettings}/>}
    </fieldset></div>
   </main>
   {modal}

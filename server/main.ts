@@ -14,10 +14,14 @@ import {actor,audit} from './audit'
 import {z} from 'zod'
 import {init,pool,read,save,files,config,storage} from './store'
 import {parse,snapshot} from './content'
+import {initAnalytics,recordAnalytics,analyticsReport} from './analytics'
+import {publicSite} from './publicSite'
+import {HealthController} from './health'
 
 @Controller('api')
 class PublicApi{
  @Get('showcase') overview(){return showcase()}
+ @Post('analytics') track(@Body() body:unknown){return recordAnalytics(body)}
  @Get('projects') projects(@Query() query:unknown){return listProjects(query)}
  @Get('projects/:id') project(@Param('id') id:string){return detail(id)}
  @Get('content') content(){return read()}
@@ -33,6 +37,7 @@ class PublicApi{
 @Controller('api/admin')
 @UseGuards(AdminOnly)
 class AdminApi{
+ @Get('analytics') report(@Query() query:unknown){return analyticsReport(query)}
  @Get('projects') projects(@Query() query:unknown){return listProjects(query,true)}
  @Get('projects/:id') project(@Param('id') id:string){return detail(id,true)}
  @Post('projects') create(@Body() body:unknown,@Req() req:Request){return mutate('create','',body,actor(req))}
@@ -78,24 +83,26 @@ class AdminApi{
  @UseInterceptors(FileInterceptor('file',{dest:files,limits:{fileSize:200*1024*1024,files:1,fields:0}}))
  upload(@Req() req:Request,@UploadedFile() file?:Express.Multer.File){return upload(file,actor(req))}
 }
-@Module({controllers:[PublicApi,AdminApi,AuthApi,SecurityApi]})
+@Module({controllers:[PublicApi,AdminApi,AuthApi,SecurityApi,HealthController]})
 class AppModule{}
 async function main(){
  await init()
+ await initAnalytics()
  const app=await NestFactory.create<NestExpressApplication>(AppModule)
  if(config.proxy)app.set('trust proxy',config.proxy)
  app.useBodyParser('json',{limit:'12mb'})
  app.use((req:Request,res:Response,next:NextFunction)=>{
   res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
   const origin=req.headers.origin
+  const readOnly=req.method==='GET'||req.method==='HEAD'
   if(!config.hosts.includes(req.headers.host?.toLowerCase()||'')||
      (origin&&!config.origins.includes(origin))||
-     (config.production&&req.method!=='GET'&&!origin)||
-     (req.method!=='GET'&&req.headers['x-yc-client']!=='studio')){
+     (config.production&&!readOnly&&!origin)||
+     (!readOnly&&req.headers['x-yc-client']!=='studio')){
    res.status(403).json({message:'请求来源不受信任'});return
   }
   res.once('finish',()=>{
-   if(!res.locals.authenticated||res.statusCode<400||req.method==='GET')return
+   if(!res.locals.authenticated||res.statusCode<400||readOnly)return
    const action=req.path.split('/')[3]
    const category=action==='media'?'media':action==='restore'||action==='backups'?'backup':['projects','settings','content'].includes(action)?'content':'auth'
    if(action==='password'&&[403,429].includes(res.statusCode))return
@@ -105,6 +112,7 @@ async function main(){
   })
   next()
  })
+ if(config.production)app.use(publicSite)
  await app.listen(config.apiPort,config.apiHost)
  void cleanRemoved().catch(()=>console.error('部分素材等待下次启动时清理'))
  startCleanup()

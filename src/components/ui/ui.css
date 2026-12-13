@@ -1,0 +1,68 @@
+/* Low specificity layer: existing public and studio skins take precedence. */
+@layer shared-ui {
+  :where(.ui-button,.ui-input,.ui-checkbox,.ui-upload,.ui-dialog,.ui-pagination,.ui-tabs,.ui-select,.ui-skeleton,.ui-tooltip,.ui-empty,.ui-toast) {
+    --ui-font: var(--site-font-body, system-ui, sans-serif);
+    --ui-heading: var(--site-font-heading, var(--ui-font));
+    --ui-size: 15px;
+    --ui-accent: var(--home-accent, #0246e8);
+    --ui-ink: var(--home-ink, #203c50);
+    --ui-paper: var(--home-card, white);
+    --ui-wash: var(--home-wash, #f3f7ff);
+    --ui-line: var(--home-line, #dfe7f5);
+    --ui-radius: 14px;
+    --ui-shadow: var(--home-shadow, 0 12px 40px #203c5024);
+    --ui-height: 44px;
+    --ui-space: 8px;
+    --ui-ease: var(--ease, cubic-bezier(.2,.7,.2,1));
+    box-sizing: border-box;
+    font: 500 var(--ui-size)/1.5 var(--ui-font);
+    color: var(--ui-ink);
+  }
+  .ui-input,.ui-select button,.ui-button,.ui-upload::file-selector-button {
+    min-height: var(--ui-height);
+    border: 1px solid var(--ui-line);
+    padding: var(--ui-space) calc(2 * var(--ui-space));
+    border-radius: var(--ui-radius);
+    background: var(--ui-paper);
+    transition: background-color .2s var(--ui-ease);
+  }
+  .ui-input,.ui-upload { min-width: 0; max-width: 100% }
+  .ui-button,.ui-upload::file-selector-button,.ui-checkbox,.ui-select button { cursor: pointer }
+  .ui-button:is(:enabled:hover,[aria-selected=true]),.ui-upload::file-selector-button:hover { background: var(--ui-wash); color: var(--ui-accent) }
+  :is(.ui-input,.ui-button,.ui-checkbox,.ui-upload):disabled { opacity: .55; cursor: not-allowed }
+  :is(.ui-input,.ui-button,.ui-checkbox,.ui-upload,.ui-select button,.ui-tooltip):focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 2px }
+  .ui-checkbox { width: 18px; height: 18px; accent-color: var(--ui-accent); vertical-align: middle }
+  .ui-checkbox[role=switch] { appearance: none; width: 42px; height: 24px; border-radius: 20px; padding: 3px; background: #687b91 }
+  .ui-checkbox[role=switch]::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: white }
+  .ui-checkbox[role=switch]:checked { background: var(--ui-accent) }
+  .ui-checkbox[role=switch]:checked::before { transform: translateX(18px) }
+  @media (forced-colors: active) { .ui-checkbox[role=switch] { appearance: auto } .ui-checkbox[role=switch]::before { display: none } }
+  .ui-dialog,.ui-toast,.ui-select [role=listbox] { border: 1px solid var(--ui-line); background: var(--ui-paper); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow) }
+  .ui-dialog { max-width: min(32rem, 92vw); padding: calc(3 * var(--ui-space)) }
+  .ui-dialog::backdrop { background: #10233f66 }
+  .ui-pagination,.ui-tabs,.ui-toast,.ui-select button,.ui-select [role=option] { display: flex; align-items: center; gap: var(--ui-space) }
+  .ui-pagination,.ui-tabs { flex-wrap: wrap }
+  .ui-toast { padding: var(--ui-space) calc(2 * var(--ui-space)); justify-content: space-between }
+  .ui-empty { text-align: center; padding: calc(3 * var(--ui-space)) }
+  .ui-empty :is(h1,h2,h3) { font-family: var(--ui-heading) }
+  .ui-select .yc-select-box,.ui-tooltip { position: relative }
+  .ui-select button { width: 100%; color: inherit; font: inherit }
+  .ui-select svg { width: 1.2em; height: 1.2em }
+  .ui-select button span { flex: 1; text-align: left }
+  .ui-select [role=listbox] { box-sizing: border-box; position: absolute; top: calc(100% + 6px); width: 100%; max-height: min(48svh, var(--room, 300px)); overflow: auto; z-index: 12 }
+  .ui-select [data-up=true] { top: auto; bottom: calc(100% + 6px) }
+  .ui-select [inert] { visibility: hidden }
+  .ui-select [role=option] { justify-content: space-between; padding: var(--ui-space); cursor: pointer }
+  .ui-select [data-active=true] { background: var(--ui-wash) }
+  .ui-select [aria-selected=true] { color: var(--ui-accent) }
+  .ui-tooltip [role=tooltip] { display: none; position: absolute; left: 0; bottom: 100%; width: max-content; max-width: min(18rem, 80vw); padding: var(--ui-space); background: var(--ui-ink); color: var(--ui-paper); border-radius: var(--ui-radius); z-index: 15 }
+  .ui-tooltip:is(:hover,:focus):not([data-dismissed]) [role=tooltip] { display: block }
+}
+.ui-skeleton { display: grid; width: min(65vw, 300px); max-width: 100%; gap: 10px }
+.ui-skeleton span { height: 11px; border-radius: 5px; background: #b9cfd4 }
+.ui-skeleton span:first-child { height: 22px; width: 55%; margin-bottom: 6px }
+.ui-skeleton span:last-child { width: 76% }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-skeleton { animation: ui-pulse 1.1s ease-in-out infinite alternate }
+}
+@keyframes ui-pulse { to { opacity: .42 } }

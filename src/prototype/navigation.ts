@@ -33,11 +33,11 @@ function verified():Trail|undefined{
 export function initializeNavigation(){
  const existing=verified();if(existing){persist(existing);return;}
  const trail:Trail={token:crypto.randomUUID(),entries:[{id:crypto.randomUUID(),url:currentLocation()}],cursor:0};
- persist(trail);history.replaceState(state(trail),'',currentLocation());
+ persist(trail);history.replaceState(state(trail),'',location.href);
 }
 export function syncNavigation(){initializeNavigation();}
 export function visitPage(target:string,replace=false){
- const url=new URL(target,location.href);if(url.origin!==location.origin)return;
+ const url=new URL(target,location.href);if(url.origin!==location.origin||url.pathname.startsWith('//'))return;
  initializeNavigation();const trail=verified()!;
  const next=url.pathname+url.search+url.hash;
  if(replace||url.pathname===location.pathname&&url.search===location.search){
