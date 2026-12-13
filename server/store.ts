@@ -44,8 +44,7 @@ async function seedDatabase(db:PoolClient){
    await db.query('INSERT INTO admins VALUES ($1,$2)',['admin',await hash(pass)])
   }
   if(!(await db.query('SELECT 1 FROM site')).rowCount){
-   const data=initial()
-   if(config.production){data.cases=[];data.contact={wechat:'',note:''}}
+   const data=initial({production:config.production})
    check(data)
    const {cases,...settings}=data
    await db.query('INSERT INTO site VALUES (1,1,$1)',[settings])

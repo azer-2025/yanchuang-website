@@ -34,7 +34,17 @@ export const settings=z.object({
  contact:z.object({wechat:text,note:text,qr:media.optional()})
 })
 export const snapshot=settings.extend({cases:z.array(project)})
-export const initial=()=>snapshot.parse(seed())
+// Called only when the site has no settings row. Keep initial() as the demo
+// reference for development and content checks, never to rewrite a saved site.
+export function initial({production=false}={}){
+ const data=snapshot.parse(seed())
+ if(production){
+  data.cases=[]
+  data.contact={wechat:'',note:''}
+  data.company={...data.company,intro:'',timeline:'',contact:''}
+ }
+ return data
+}
 export type Snapshot=z.infer<typeof snapshot>
 export function parse<T>(schema:z.ZodType<T>,input:unknown){
  const result=schema.safeParse(input)
