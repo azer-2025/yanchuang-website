@@ -1,5 +1,7 @@
 # 研创亦行官网代码盘点
 
+> P2-05（2026-12-13）：以下为 11 月历史快照，旧首页、ComputerZone、ImmersiveHome、RealtimeOcean、StoryCard、OurWords 等未挂载源码已移除，可从 Git 基线 59ddbed 查阅。现行路由见 src/publicHead.ts 与 src/prototype/App.tsx；/computer 对应软件方向，/about/our-words 归一至首页。保留脚本使用的 caseStories、Tailwind 扫描的 SeaFooter 和第三方许可。
+
 盘点日期：2026-11-02。依据当前源码静态分析，不依据历史 README 推定功能。不执行保存、删除、重置、构建或数据迁移。本文“已完成”仅指本地前端逻辑已实现，不代表生产服务。浏览器现有 localStorage 的自定义数据未读取，数量以初始数据为准。
 
 ## 技术与实际运行入口

@@ -1,5 +1,5 @@
 import {Database} from './model';
-import {BusinessZone,businessZones,zonePath,ZoneId} from './business';
+import {BusinessZone,businessZones,zonePath} from './business';
 import {Art} from '../ProjectArt';
 export const getZones=(db:Database)=>db.zones||businessZones;
 export function ZoneCards({db,offset=0}:{db:Database;offset?:number}){return <div className="p-business-grid">{getZones(db).map((z,i)=><article className={'p-business-card zone-'+z.id} key={z.id}><div className="p-business-top"><span>0{i+1+offset} / {z.code}</span><div className="p-business-symbol" aria-hidden="true">{['⊞','⌘','⚙','◫'][businessZones.findIndex(x=>x.id===z.id)]}</div></div><h3>{z.name}</h3><p className="p-business-slogan">{z.slogan}</p><p className="p-business-intro">{z.intro}</p><div className="p-business-keywords">{z.keywords.map((t,i)=><span key={i}>{t}</span>)}</div><div className="p-business-bottom"><a className="p-btn outline" href={zonePath(z.id)}>进入分区 <span>↗</span></a><span>了解方向 · 查看项目</span></div></article>)}</div>}
