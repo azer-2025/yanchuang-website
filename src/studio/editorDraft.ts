@@ -9,13 +9,21 @@ export function draftKey(scope:string,id?:string){
  return prefix+scope+':'+(id?'project:'+id:'new')
 }
 
-export function clearEditorDrafts(){
- try{
-  for(let i=sessionStorage.length-1;i>=0;i--){
-   const key=sessionStorage.key(i)
-   if(key?.startsWith(prefix))sessionStorage.removeItem(key)
-  }
- }catch{/* Storage may be disabled; the next login also has a distinct namespace. */}
+export const devicePrefix='yc:editor:v2:'
+export const endKey='yc:editor:ended'
+export function clearEditorDrafts(remote=false){
+ // An epoch also prevents a pending encryption job from recreating a draft after logout.
+ for(const area of ['sessionStorage','localStorage'] as const){
+  if(remote&&area==='localStorage')continue
+  try{
+   const storage=globalThis[area]
+   for(let i=storage.length-1;i>=0;i--){
+    const key=storage.key(i)
+    if(key?.startsWith(prefix)||key?.startsWith(devicePrefix))storage.removeItem(key)
+   }
+  }catch{/* Storage may be disabled; a new login cannot use the previous key. */}
+ }
+ if(!remote)try{localStorage.setItem(endKey,crypto.randomUUID())}catch{/* Disabled or full. */}
 }
 
 function validMedia(m?:Media){
@@ -31,6 +39,11 @@ export function readDraft(raw:string|null,version:number,id?:string):Recovery|nu
   if(Number.isSafeInteger(saved.version)&&Number.isFinite(saved.when)&&
    typeof c.id==='string'&&c.id&&(id===undefined||c.id===id)&&
    [c.title,c.major,c.category,c.summary,c.stack,c.features,c.tags,c.visual,c.updated].every(v=>typeof v==='string')&&
+   (c.status==='draft'||c.status==='published')&&
+   (c.zone===undefined||['pending','software','embedded','mechanical','management'].includes(c.zone))&&
+   (c.showcaseMode===undefined||c.showcaseMode==='gallery'||c.showcaseMode==='video')&&
+   (c.story===undefined||[c.story.title,c.story.projectType,c.story.problem,c.story.support,c.story.outcome,c.story.summary]
+    .every(v=>typeof v==='string')&&typeof c.story.demo==='boolean'&&typeof c.story.visible==='boolean'&&Number.isFinite(c.story.order))&&
    typeof c.featured==='boolean'&&validMedia(c.cover)&&
    Array.isArray(c.blocks)&&c.blocks.every(b=>typeof b.id==='string'&&typeof b.text==='string'&&
     ['image','video','text','heading','list'].includes(b.type)&&validMedia(b.media))){

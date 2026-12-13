@@ -23,11 +23,19 @@ module.exports=async function prepareRoles(cfg){
     headers:{origin:cfg.origins[0],'x-yc-client':'studio','content-type':'application/json',...(token?{cookie:'yc_session='+token}:{})},
     body:JSON.stringify(body)})
    assert.equal(r.status,status,path)
+   if(path==='admin/draft-key')assert.match(r.headers.get('cache-control'),/no-store/)
    return path==='login'&&r.ok?r.headers.get('set-cookie').split(';')[0].split('=')[1]:r.json()
   }
   const manage=(change,status=201)=>request(owner,'admin/accounts',status,change)
   const login=(value,status=201)=>request(null,'login',status,{username:name,password:value})
   assert.equal((await request(owner,'admin/session',200)).role,'owner')
+  await request(null,'admin/draft-key',401)
+  const key=await request(owner,'admin/draft-key',200)
+  assert.equal(key.draftScope,(await request(owner,'admin/session',200)).draftScope)
+  assert.equal(Buffer.from(key.secret,'base64').length,32)
+  assert.ok(key.expires>Date.now())
+  assert.equal(key.secret,(await request(owner,'admin/draft-key',200)).secret)
+  assert.notEqual(Buffer.from(key.secret,'base64').toString('hex'),createHash('sha256').update(owner).digest('hex'))
   await request(null,'admin/inquiries',401)
   assert.deepEqual(await request(owner,'admin/inquiries',200),{items:[],more:false,enabled:false})
   await request(null,'admin/accounts',401,{action:'create',name,password})
@@ -40,7 +48,7 @@ module.exports=async function prepareRoles(cfg){
   const staff=await login(password)
   assert.equal((await request(staff,'admin/session',200)).role,'analyst')
   await request(staff,'admin/analytics?days=7',200)
-  for(const page of ['accounts','projects','content','backups','media','events','sessions','inquiries'])
+  for(const page of ['accounts','projects','content','backups','media','events','sessions','inquiries','draft-key'])
    await request(staff,'admin/'+page,403)
   for(const page of ['password','revoke','restore','accounts','projects','projects/import','media'])
    await request(staff,'admin/'+page,403,{})
@@ -56,6 +64,8 @@ module.exports=async function prepareRoles(cfg){
   await request(third,'admin/session',401)
   await login(next,401)
   assert.equal((await request(owner,'admin/session',200)).role,'owner')
+  await request(owner,'logout',201,{})
+  await request(owner,'admin/draft-key',401)
   console.log('PASS legacy owner, report-only access, account lifecycle and session invalidation')
  }
 }

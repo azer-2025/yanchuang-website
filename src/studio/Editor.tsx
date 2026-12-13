@@ -14,7 +14,6 @@ export function Editor({db,item,version,close,submit}:{db:Database;item?:Case;ve
   story:{title:'',projectType:'',problem:'',support:'',outcome:'',summary:'',demo:false,visible:true,order:0}
  })
  const draft=useEditorDraft(c,item?.id,version)
- const recovery=draft.recovery
  const patch=(change:Partial<Case>)=>set(prev=>({...prev,...change}))
  const update=(b:Block)=>patch({blocks:c.blocks.map(i=>i.id===b.id?b:i)})
  function move(i:number,delta:number){
@@ -31,23 +30,32 @@ export function Editor({db,item,version,close,submit}:{db:Database;item?:Case;ve
   submit({...c,status,updated:new Date().toISOString()},draft.saved,draft.version)
  }
  if(draft.loading)return <p role="status">{draft.status}</p>
- if(recovery)return <section>
+ if(draft.copies.length)return <section>
   <h2>发现本地草稿</h2>
-  {recovery.kind==='invalid'?<p>草稿损坏，无法恢复。</p>:<>
-   <p>{new Date(recovery.saved.when).toLocaleString()} · {recovery.saved.data.title||'未命名项目'}</p>
-   {recovery.kind==='conflict'?<>
-    <p role="alert">项目版本已变化。请复制需要保留的内容，再使用服务器版本。</p>
-    <textarea aria-label="旧版草稿" readOnly rows={8} value={JSON.stringify(recovery.saved.data,null,2)}/>
-   </>:<button onClick={()=>{
-    set({...recovery.saved.data,id:c.id,status:c.status,updated:c.updated})
-    draft.accept()
-   }}>恢复到编辑器</button>}
-  </>}
-  <button onClick={draft.remove}>丢弃本地草稿</button>
+  <p>同一项目在不同标签页的修改会分开保留，选择一份恢复。恢复不会发布或覆盖服务器内容。</p>
+  {draft.copies.map(copy=>{
+   const recovery=copy.recovery
+   return <article key={copy.key}>
+    {recovery.kind==='invalid'?<p role="alert">无法读取这份草稿，已保留原副本。</p>:<>
+     <p>{new Date(recovery.saved.when).toLocaleString()} · {recovery.saved.data.title||'未命名项目'}</p>
+     {recovery.kind==='conflict'?<>
+      <p role="alert">项目版本已变化。请复制需要保留的内容，再使用服务器版本。</p>
+      <textarea aria-label="旧版草稿" readOnly rows={8} value={JSON.stringify(recovery.saved.data,null,2)}/>
+     </>:<button onClick={()=>{
+      const restored={...recovery.saved.data,id:c.id,status:c.status,updated:c.updated}
+      draft.accept(copy,restored)
+      set(restored)
+     }}>恢复到编辑器</button>}
+    </>}
+    <button onClick={()=>draft.remove(copy)}>丢弃这份草稿</button>
+   </article>
+  })}
+  <button onClick={()=>draft.accept()}>{item?'使用服务器版本，保留副本':'另建项目，保留副本'}</button>
   <button onClick={close}>返回列表</button>
  </section>
  return <>
   <p role="status">{draft.status}</p>
+  {draft.concurrent&&<p role="alert">另一个标签页也在编辑，草稿已分开保留。提交前请核对版本。</p>}
   <div className="yc-head"><button onClick={close}><ChevronLeft/>项目列表</button>
    <div className="yc-inline"><button onClick={()=>commit('draft')}>{item?.status==='published'?'下架并保存':'保存草稿'}</button>
    <button className="blue" onClick={()=>commit('published')}><Check/>{item?.status==='published'?'保存并更新':'发布项目'}</button></div>

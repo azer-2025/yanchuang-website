@@ -13,7 +13,7 @@ import {businessZones} from '../prototype/business'
 import {api,ApiError,notify,readable,type Snapshot} from './api'
 import {Account,Configuration} from './Forms'
 import {MediaGrid} from './Media'
-import {clearEditorDrafts} from './editorDraft'
+import {clearEditorDrafts,endKey} from './editorDraft'
 import {Editor} from './Editor'
 import {useIndicator,usePageMotion} from './motion'
 import {useConfirmation} from './Confirm'
@@ -79,6 +79,9 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
  const counts=[['全部',total],['已发布',published],['草稿',draft],['推荐',featured]] as const
  const current=pages.find(([key])=>key===tab)||pages[0]
  const {ask,modal}=useConfirmation()
+ const signOut=async()=>{
+  if(!saving&&await ask('退出登录？','所有标签页中尚未提交的本地草稿都将清除。请先手动保存需要保留的项目。','退出登录'))logout()
+ }
  const discard=()=>ask('退出编辑？','未提交到服务器的内容仅在本地自动保存成功后可恢复。','退出编辑')
  const {target,view,move}=usePageMotion(tab,pages.map(p=>p[0]))
  const nav=useIndicator(target)
@@ -204,9 +207,9 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
  return <div className="yc-shell">
   <aside className="yc-side"><Brand/><small>内容管理</small>
    <nav ref={nav}>{pages.map(([key,name,Icon])=><button key={key} data-tab={key} aria-current={target===key?'page':undefined} onClick={()=>open(key)}><i><Icon/></i>{name}</button>)}</nav>
-   <div className="yc-user"><i>A</i><div>管理员<small>admin</small></div><button aria-label="退出登录" onClick={logout}><LogOut/></button></div>
+   <div className="yc-user"><i>A</i><div>管理员<small>admin</small></div><button aria-label="退出登录" onClick={signOut}><LogOut/></button></div>
   </aside>
-  <main><header><span><i/>管理工作区</span><a href="/" target="_blank" rel="noreferrer">查看官网<ArrowUpRight/></a><button aria-label="退出登录" onClick={logout}><LogOut/></button></header>
+  <main><header><span><i/>管理工作区</span><a href="/" target="_blank" rel="noreferrer">查看官网<ArrowUpRight/></a><button aria-label="退出登录" onClick={signOut}><LogOut/></button></header>
    <div ref={view} className="yc-view">
    <div className="yc-head"><h1>{editing?(editing==='new'?'新建项目':'编辑项目'):current[1]}</h1>
     {!editing&&(overview||tab==='cases')&&<button className="blue" disabled={saving||pending} onClick={()=>start('new')}><Plus/>新建项目</button>}
@@ -242,10 +245,14 @@ export default function Studio(){
  }
  useEffect(()=>{
   document.title='研创亦行 · 管理中心'
-  const expired=()=>{clearEditorDrafts();identify('');set(null)}
+  const expired=(e:Event)=>{clearEditorDrafts(e instanceof CustomEvent&&e.detail==='remote');identify('');set(null)}
+  const remote=(e:StorageEvent)=>{
+   if(e.key===endKey&&e.newValue)window.dispatchEvent(new CustomEvent('yc-expired',{detail:'remote'}))
+  }
+  window.addEventListener('storage',remote)
   window.addEventListener('yc-expired',expired)
   load()
-  return ()=>window.removeEventListener('yc-expired',expired)
+  return ()=>{window.removeEventListener('yc-expired',expired);window.removeEventListener('storage',remote)}
  },[])
  useEffect(()=>{
   if(!snap&&!analyst)return

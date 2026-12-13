@@ -1,7 +1,7 @@
 import {cleanupInquiries} from './inquirySchema'
 import {Controller,Get,Post,Body,Req,Res,Query,UseGuards,ExecutionContext,UnauthorizedException,ForbiddenException,BadRequestException,HttpException} from '@nestjs/common'
 import type {Request,Response} from 'express'
-import {randomBytes,createHash} from 'node:crypto'
+import {randomBytes,createHash,createHmac} from 'node:crypto'
 import {rm} from 'node:fs/promises'
 import {join} from 'node:path'
 import {z} from 'zod'
@@ -17,8 +17,8 @@ const session=(req:Request)=>digest(req.headers.cookie?.match(/(?:^|;\s*)yc_sess
 const password=z.string().min(1).max(128)
 const unauthorized=()=>new UnauthorizedException('登录已过期，请重新登录')
 async function identity(req:Request){
- const {rows}=await pool.query<{name:string,role:'owner'|'analyst',id:string}>(`
-  SELECT a.name,a.role,s.id FROM sessions s JOIN admins a ON a.name=s.account
+ const {rows}=await pool.query<{name:string,role:'owner'|'analyst',id:string,expires:Date}>(`
+  SELECT a.name,a.role,s.id,s.expires FROM sessions s JOIN admins a ON a.name=s.account
   WHERE s.token=$1 AND s.expires>now() AND a.enabled`,[session(req)])
  return rows[0]
 }
@@ -156,6 +156,15 @@ export class SecurityApi{
   const user=await identity(req)
   if(!user)throw unauthorized()
   return {ok:true,name:user.name,role:user.role,draftScope:user.id?digest('editor:'+user.id):undefined}
+ }
+ // Purpose-bound encryption only. The cookie and its database digest stay server-side.
+ @Get('draft-key')
+ async draftKey(@Req() req:Request,@Res({passthrough:true}) res:Response){
+  const user=await identity(req)
+  if(!user?.id||user.role!=='owner')throw unauthorized()
+  res.set('Cache-Control','private, no-store')
+  const secret=createHmac('sha256',session(req)).update('yc/editor/v2:'+user.id).digest('base64')
+  return {draftScope:digest('editor:'+user.id),secret,expires:user.expires.getTime()}
  }
  @Get('sessions')
  async sessions(@Req() req:Request){
