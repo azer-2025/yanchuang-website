@@ -1,3 +1,4 @@
+import {useEditorDraft} from './useEditorDraft'
 import {Select} from './Select'
 import {useState} from 'react'
 import {ChevronLeft,ArrowUp,ArrowDown,Trash2,Plus,Check,Star,Box} from 'lucide-react'
@@ -6,12 +7,14 @@ import {Picker} from './Media'
 import {businessZones} from '../prototype/business'
 import {Field} from './Forms'
 const kinds={heading:'标题',text:'正文',list:'列表',image:'图片',video:'视频'}
-export function Editor({db,item,close,submit}:{db:Database;item?:Case;close:()=>void;submit:(c:Case)=>void}){
+export function Editor({db,item,version,close,submit}:{db:Database;item?:Case;version?:number;close:()=>void;submit:(c:Case,onSaved:()=>void)=>void}){
  const [c,set]=useState<Case>(()=>item||{
   id:uid(),title:'',zone:'software',category:'',summary:'',stack:'',major:'',tags:'',features:'',
   featured:false,status:'draft',visual:'system',blocks:[],updated:'',
   story:{title:'',projectType:'',problem:'',support:'',outcome:'',summary:'',demo:false,visible:true,order:0}
  })
+ const draft=useEditorDraft(c,item?.id,version)
+ const recovery=draft.recovery
  const patch=(change:Partial<Case>)=>set(prev=>({...prev,...change}))
  const update=(b:Block)=>patch({blocks:c.blocks.map(i=>i.id===b.id?b:i)})
  function move(i:number,delta:number){
@@ -25,9 +28,26 @@ export function Editor({db,item,close,submit}:{db:Database;item?:Case;close:()=>
   if(status==='published'&&(!c.category||!c.summary.trim()||!c.major.trim()))return warn('发布前请填写分类、专业和项目简介。')
   if(status==='published'&&c.blocks.some(b=>['video','image'].includes(b.type)&&!b.media?.src))return warn('请上传缺失的媒体文件，或删除空白媒体模块。')
   warn('')
-  submit({...c,status,updated:new Date().toISOString()})
+  submit({...c,status,updated:new Date().toISOString()},draft.saved)
  }
+ if(draft.loading)return <p role="status">{draft.status}</p>
+ if(recovery)return <section>
+  <h2>发现本地草稿</h2>
+  {recovery.kind==='invalid'?<p>草稿损坏，无法恢复。</p>:<>
+   <p>{new Date(recovery.saved.when).toLocaleString()} · {recovery.saved.data.title||'未命名项目'}</p>
+   {recovery.kind==='conflict'?<>
+    <p role="alert">项目版本已变化。请复制需要保留的内容，再使用服务器版本。</p>
+    <textarea aria-label="旧版草稿" readOnly rows={8} value={JSON.stringify(recovery.saved.data,null,2)}/>
+   </>:<button onClick={()=>{
+    set({...recovery.saved.data,id:c.id,status:c.status,updated:c.updated})
+    draft.accept()
+   }}>恢复到编辑器</button>}
+  </>}
+  <button onClick={draft.remove}>丢弃本地草稿</button>
+  <button onClick={close}>返回列表</button>
+ </section>
  return <>
+  <p role="status">{draft.status}</p>
   <div className="yc-head"><button onClick={close}><ChevronLeft/>项目列表</button>
    <div className="yc-inline"><button onClick={()=>commit('draft')}>{item?.status==='published'?'下架并保存':'保存草稿'}</button>
    <button className="blue" onClick={()=>commit('published')}><Check/>{item?.status==='published'?'保存并更新':'发布项目'}</button></div>

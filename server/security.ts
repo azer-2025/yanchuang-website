@@ -114,7 +114,12 @@ export class SecurityApi{
   if(!config.production)await rm(join(root,'初始登录.txt'),{force:true}).catch(()=>console.warn('旧初始登录文件清理失败'))
   return {ok:true}
  }
- @Get('session') active(){return {ok:true}}
+ @Get('session') async active(@Req() req:Request){
+  // Scope local drafts to the public session UUID, never the login credential.
+  const {rows}=await pool.query('SELECT id FROM sessions WHERE token=$1 AND expires>now()',[session(req)])
+  if(!rows.length)throw unauthorized()
+  return {ok:true,draftScope:rows[0].id?digest('editor:'+rows[0].id):undefined}
+ }
  @Get('sessions')
  async sessions(@Req() req:Request){
   return (await pool.query(`SELECT id,device,ip,coalesce(started,expires-interval '12 hours') AS started,
