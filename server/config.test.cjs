@@ -4,7 +4,7 @@ const {join}=require('node:path')
 const {tmpdir}=require('node:os')
 const {loadConfig}=require('./config.cjs')
 const dev={LOCALAPPDATA:tmpdir()}
-const prod={...dev,YC_ORIGIN:'https://site.example',YC_DATA_DIR:join(tmpdir(),'test-prod'),
+const prod={...dev,YC_TRUSTED_PROXY:'127.0.0.1',YC_ORIGIN:'https://site.example',YC_DATA_DIR:join(tmpdir(),'test-prod'),
  YC_DB_HOST:'db.example',YC_DB_NAME:'site',YC_DB_USER:'site',YC_DB_PASSWORD:'dummy'}
 test('default development settings keep the existing installation',()=>{
  const c=loadConfig('development',dev)
@@ -28,6 +28,16 @@ test('production uses only the intended host, storage and external database',()=
 })
 test('development rejects production environment variables',()=>{
  assert.throws(()=>loadConfig('development',prod))
+})
+test('production requires one specific proxy IP; local preview ignores proxy settings',()=>{
+ for(const value of [undefined,'',' ','proxy.example','0.0.0.0','::0','::ffff:0.0.0.0','fe80::1%2',
+  '1','true','192.0.2.0/24','192.0.2.5, 192.0.2.6']){
+  assert.throws(()=>loadConfig('production',{...prod,YC_TRUSTED_PROXY:value}),/YC_TRUSTED_PROXY/)
+ }
+ const config=value=>loadConfig('production',{...prod,YC_TRUSTED_PROXY:value})
+ assert.equal(config('::ffff:192.0.2.8').proxy,'192.0.2.8')
+ assert.equal(config('2001:DB8:0::3').proxy,'2001:db8::3')
+ assert.equal(loadConfig('development',{...dev,YC_TRUSTED_PROXY:'192.0.2.8'}).proxy,undefined)
 })
 test('invalid production settings fail closed',()=>{
  for(const patch of [{YC_DB_PASSWORD:''},{YC_DB_HOST:''},{YC_DB_MODE:'embedded'},

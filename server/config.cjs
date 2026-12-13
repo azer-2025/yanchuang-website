@@ -2,7 +2,19 @@
 const {readFileSync,existsSync}=require('node:fs')
 const {join,resolve,isAbsolute,basename,dirname,relative,sep}=require('node:path')
 const {parseEnv}=require('node:util')
+const {isIP,SocketAddress}=require('node:net')
 const serverDir=basename(dirname(__dirname))==='dist'?resolve(__dirname,'../..'):__dirname
+
+// A single address, never a CIDR, hop count, zone ID, list or wildcard bind address.
+// One canonical spelling for sessions, audit records and rate-limit buckets.
+function canonicalIp(raw){
+ if(typeof raw!=='string'||raw.includes('%'))return
+ const family=isIP(raw)
+ if(!family)return
+ let ip=family===4?raw:new SocketAddress({family:'ipv6',address:raw}).address
+ if(ip.startsWith('::ffff:')&&isIP(ip.slice(7))===4)ip=ip.slice(7)
+ if(ip!=='::'&&ip!=='0.0.0.0')return ip
+}
 
 function inside(parent,path){
  const rel=relative(parent,path)
@@ -69,9 +81,9 @@ function loadConfig(mode=process.env.YC_ENV||process.env.NODE_ENV||'development'
   throw Error('生产环境不能连接默认本地开发库')
  if(!['true','false'].includes(env.YC_DB_SSL??'false')||(embedded&&db.ssl))throw Error('YC_DB_SSL 无效')
  if((env.YC_STORAGE??'local')!=='local')throw Error('当前只支持 YC_STORAGE=local')
- const proxy=production?env.YC_TRUSTED_PROXY:undefined
- if(proxy&&!require('node:net').isIP(proxy))throw Error('YC_TRUSTED_PROXY 必须为代理服务器 IP')
+ const proxy=production?canonicalIp(required('YC_TRUSTED_PROXY')):undefined
+ if(production&&!proxy)throw Error('YC_TRUSTED_PROXY 必须为直接连接后端的 HTTPS 代理的单一固定 IP')
  return {inquiries:env.YC_INQUIRIES==='true',ffmpeg:env.YC_FFMPEG||'ffmpeg',proxy,production,webPort,apiHost,apiPort,origins,hosts,root,uploads,db,embedded,
   healthMinFreeMiB:Number(freeMiB),initialPassword:production?env.YC_INITIAL_ADMIN_PASSWORD:undefined}
 }
-module.exports={loadConfig}
+module.exports={loadConfig,canonicalIp}

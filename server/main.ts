@@ -19,6 +19,7 @@ import {init,pool,read,save,files,config,storage} from './store'
 import {parse,snapshot} from './content'
 import {initAnalytics,recordAnalytics,analyticsReport} from './analytics'
 import {publicSite} from './publicSite'
+import {installProductionProxy} from './proxy'
 import {HealthController} from './health'
 
 @Controller('api')
@@ -102,7 +103,7 @@ async function main(){
  await init()
  await initAnalytics()
  const app=await NestFactory.create<NestExpressApplication>(AppModule)
- if(config.proxy)app.set('trust proxy',config.proxy)
+ if(config.proxy)installProductionProxy(app,config.proxy)
  app.useBodyParser('json',{limit:'12mb'})
  app.use((req:Request,res:Response,next:NextFunction)=>{
   res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})

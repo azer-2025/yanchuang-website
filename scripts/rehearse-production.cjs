@@ -15,7 +15,7 @@ const {probe}=require('./monitor.cjs')
 const loopback='127.0.0.1'
 const host='yc-'+randomUUID()+'.test'
 const origin='https://'+host
-const clientIp='192.0.2.25' // Documentation-only address for testing the trusted proxy.
+const clientIp='192.0.2.25',secondIp='2001:db8::8' // Documentation-only client addresses.
 
 async function freePort(){
  for(let n=0;n<20;n++){
@@ -39,11 +39,11 @@ function certificate(root,env){
  return {key:fs.readFileSync(key),cert:fs.readFileSync(cert),minVersion:'TLSv1.2'}
 }
 
-function proxyFor(tls,apiPort){
+function proxyFor(tls,apiPort,visitor){
  return https.createServer(tls,(req,res)=>{
   if(req.headers.host!==host){res.writeHead(400).end();return}
   const upstream=http.request({hostname:loopback,port:apiPort,path:req.url,method:req.method,agent:false,
-   headers:{...req.headers,'x-forwarded-for':clientIp,'x-forwarded-proto':'https',connection:'close'},
+   headers:{...req.headers,'x-forwarded-for':visitor,'x-forwarded-proto':'https',connection:'close'},
    signal:AbortSignal.timeout(8000)},response=>{
     res.writeHead(response.statusCode,response.headers)
     response.on('error',()=>res.destroy()).pipe(res)
@@ -81,7 +81,24 @@ function httpsClient(port,ca){
  })
 }
 
-async function verify(request,password,uploads){
+async function verifyAttribution(first,second,cookie,login){
+ // Both clients reach the same backend from the same trusted loopback peer.
+ const signedIn=await second('/api/login',201,login)
+ const other=signedIn.headers['set-cookie'][0].split(';')[0]
+ const sessions=(await second('/api/admin/sessions',200,{cookie:other})).json()
+ assert.equal(sessions.find(s=>s.current)?.ip,secondIp)
+ const events=(await first('/api/admin/events?filter=auth',200,{cookie})).json()
+ for(const ip of [clientIp,secondIp])
+  assert.ok(events.rows.some(row=>row.ip===ip&&row.action==='登录成功'&&row.ok))
+ await second('/api/logout',201,{method:'POST',cookie:other,body:{}})
+ const form={method:'POST',body:{topic:'其他问题',wechat:'yc_fixture',consent:true}}
+ for(let n=0;n<5;n++)await first('/api/inquiries',201,form)
+ await first('/api/inquiries',429,form)
+ await second('/api/inquiries',201,form)
+ console.log('PASS two HTTPS visitor IPs: distinct sessions, login audit and independent inquiry limits')
+}
+
+async function verify(request,second,password,uploads){
  const healthy={ok:true,database:true,storage:true}
  const health=await request('/api/health')
  assert.deepEqual(health.json(),healthy)
@@ -112,6 +129,7 @@ async function verify(request,password,uploads){
  assert.equal(data.contact.wechat,'')
  console.log('PASS anonymous guard, origin requirement, owner login, secure cookie, proxy IP and clean production seed')
 
+ await verifyAttribution(request,second,cookie,login)
  const category=data.categories.find(c=>c.zone==='software')
  const id='rehearsal-'+randomUUID(),url='/cases/'+id
  const project={id,status:'draft',title:'临时合成案例',major:'软件',category:category.id,zone:category.zone,
@@ -159,7 +177,8 @@ async function main(){
  const root=fs.mkdtempSync(path.join(temp,'yc-https-drill-'))
  const cluster=path.join(root,'cluster'),data=path.join(root,'app'),uploads=path.join(data,'uploads')
  const pid=path.join(cluster,'postgres17','postmaster.pid')
- let server,proxy,dev
+ let server,dev
+ const proxies=[]
  const stop=new AbortController()
  const cancel=()=>stop.abort()
  process.once('SIGINT',cancel)
@@ -172,7 +191,7 @@ async function main(){
   postgres('start')
   stop.signal.throwIfAborted()
   assert.equal(fs.readFileSync(path.join(cluster,'postgres17','PG_VERSION'),'utf8').trim(),'17')
-  const prod={...env,YC_ENV:'production',YC_DATA_DIR:data,YC_UPLOAD_DIR:uploads,YC_ORIGIN:origin,
+  const prod={...env,YC_ENV:'production',YC_INQUIRIES:'true',YC_DATA_DIR:data,YC_UPLOAD_DIR:uploads,YC_ORIGIN:origin,
    YC_API_HOST:loopback,YC_API_PORT:await freePort(),YC_TRUSTED_PROXY:loopback,YC_DB_MODE:'external',
    YC_DB_HOST:loopback,YC_DB_PORT:dev.YC_DB_PORT,YC_DB_NAME:'yanchuang',YC_DB_USER:'yc_app',YC_DB_SSL:'false',
    YC_DB_PASSWORD:fs.readFileSync(path.join(cluster,'app.key'),'utf8').trim(),
@@ -188,14 +207,22 @@ async function main(){
    if(server.exitCode!==null||server.signalCode||Date.now()>deadline)throw Error('Production entry failed to start')
    await sleep(250)
   }
-  proxy=proxyFor(tls,cfg.apiPort)
-  await once(proxy.listen(0,loopback),'listening')
-  const port=proxy.address().port
-  await assert.rejects(httpsClient(port,[])('/'),{code:'DEPTH_ZERO_SELF_SIGNED_CERT'})
-  const request=httpsClient(port,tls.cert)
-  await verify((...args)=>{stop.signal.throwIfAborted();return request(...args)},prod.YC_INITIAL_ADMIN_PASSWORD,uploads)
+  console.log('PASS direct local health probe without forwarding headers')
+  async function visitor(ip){
+   const proxy=proxyFor(tls,cfg.apiPort,ip)
+   proxies.push(proxy)
+   await once(proxy.listen(0,loopback),'listening')
+   const port=proxy.address().port
+   await assert.rejects(httpsClient(port,[])('/'),{code:'DEPTH_ZERO_SELF_SIGNED_CERT'})
+   const request=httpsClient(port,tls.cert)
+   return (...args)=>{stop.signal.throwIfAborted();return request(...args)}
+  }
+  await verify(await visitor(clientIp),await visitor(secondIp),prod.YC_INITIAL_ADMIN_PASSWORD,uploads)
  }finally{
-  if(proxy?.listening){proxy.closeAllConnections();await new Promise(done=>proxy.close(done))}
+  for(const proxy of proxies)if(proxy.listening){
+   proxy.closeAllConnections()
+   await new Promise(done=>proxy.close(done))
+  }
   if(server?.pid&&server.exitCode===null&&!server.signalCode){
    const exit=once(server,'exit')
    server.kill()
