@@ -16,6 +16,9 @@ finally { await vite.close() }
 """]))
 projects = [dict(db["cases"][0], id=f"test-{i}", title=f"Fixture {i}", status="published",
                  stack="C++", category="system", zone="software") for i in range(13)]
+images = [f"/api/files/00000000-0000-4000-8000-{i:012d}" for i in range(13)]
+for project, image in zip(projects, images):
+    project["cover"] = dict(id=image.split("/")[-1], kind="image", src=image, name="Fixture image")
 snapshot = dict(revision=1, data=dict(db, cases=projects[:4], publishedByZone={"software": 13}))
 requests = []
 errors = []
@@ -36,6 +39,11 @@ def serve(route):
         chunks.add(Path(path).name.split("-")[0])
     if path.startswith("/api/"):
         requests.append(path + "?" + url.query)
+        if path in images:
+            if path == images[2] or (path == images[1] and url.query):
+                return route.fulfill(status=404)
+            return route.fulfill(content_type="image/svg+xml",
+                                 body='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="18"/>')
         if path == "/api/showcase":
             return route.fulfill(json=snapshot)
         if path == "/api/projects":
@@ -70,6 +78,13 @@ with sync_playwright() as pw:
     cards = page.locator(".kr-card")
     expect(cards).to_have_count(6)
     check_chunks("ProjectLibrary")
+    for i in range(3):
+        cards.nth(i).scroll_into_view_if_needed()
+    expect(cards.first.locator(".kr-art img")).to_have_attribute("src", images[0] + "?variant=card")
+    expect(cards.nth(1).locator(".kr-art img")).to_have_attribute("src", images[1])
+    expect(cards.nth(2).locator(".kr-art img")).to_have_count(0)
+    assert images[0] + "?" not in requests
+    assert requests.count(images[2] + "?variant=card") == requests.count(images[2] + "?") == 1
     assert any("page=1&limit=6&zone=software&category=system&tech=C%2B%2B" in r for r in requests)
     assert not any(r.startswith("/api/projects/") for r in requests)
     page.locator(".kr-segments button").last.click()
@@ -77,6 +92,7 @@ with sync_playwright() as pw:
     expect(cards).to_contain_text("Fixture 12")
     cards.locator("a").first.click()
     expect(page.locator(".kr-preview")).to_be_visible()
+    expect(page.locator(".kr-main .kr-art img")).to_have_attribute("src", images[12])
     assert "/api/projects/test-12?" in requests
     check_chunks("ProjectLibrary", "ProjectDetail")
     page.go_back()
@@ -96,6 +112,7 @@ with sync_playwright() as pw:
     chunks.clear()
     page.goto(origin + "/other", wait_until="domcontentloaded")
     expect(page.locator(".p-case-grid > *")).to_have_count(6)
+    expect(page.locator(".p-case-cover img").first).to_have_attribute("src", images[0] + "?variant=card")
     page.locator(".kr-segments button").last.click()
     expect(page.locator(".p-case-grid > *")).to_have_count(1)
     check_chunks("CaseBrowser")

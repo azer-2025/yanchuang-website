@@ -62,7 +62,7 @@ export function CaseDetail({c,db,preview=false}:{c:Case;db:Database;preview?:boo
     else toList()
    }}><ChevronLeft size={18}/>全部案例</a><button aria-label="关闭项目详情" onClick={back}><X/></button></div>}
    <div className="kr-columns">
-    <div className="kr-main"><Artwork c={c}/></div>
+    <div className="kr-main"><Artwork c={c} fullSize/></div>
     <section><span>{c.major&&c.major+' · '}{preview?'编辑预览 · 未保存':c.story?.demo===false?'项目案例':'示例项目'}</span>
      <h1>{c.title||'未命名项目'}</h1><p>{c.summary}</p>
      <aside>

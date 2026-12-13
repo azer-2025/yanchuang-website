@@ -1,12 +1,14 @@
+import {CardImage} from './CardImage'
 import {TrendingUp, CalendarCheck, Cpu} from 'lucide-react'
 import {Case,mediaSource} from './model'
 import {Cover} from './Public'
 import './case-demo.css'
 import './project-library.css'
 
-export function Artwork({c}:{c:Case}){
+export function Artwork({c,fullSize=false}:{c:Case;fullSize?:boolean}){
  const uploaded=mediaSource(c.cover)
- if(uploaded&&c.cover?.kind==='image'&&!uploaded.startsWith('/demo/'))return <div className="kr-art"><img src={uploaded} alt=""/></div>
+ if(uploaded&&c.cover?.kind==='image'&&!uploaded.startsWith('/demo/'))return <div className="kr-art">{fullSize ? <img src={uploaded} alt={c.cover.name || c.title}/> :
+  <CardImage src={uploaded} alt="" fallback={<Cover c={{...c,cover:undefined}}/>}/>}</div>
  const charts:Record<string,number[]>={jobs:[34,57,42,74,55,85,96],finance:[68,45,73,54,83,75,95]}
  const bars=charts[c.id]
  const graphics:Record<string,React.ReactNode>={

@@ -1,3 +1,4 @@
+import {CardImage} from './CardImage'
 import {DirectionGuide} from './DirectionGuide';
 import {useEffect, useMemo, useRef} from 'react';
 import {CodeXml} from 'lucide-react';
@@ -161,7 +162,7 @@ export function SoftwareProjectScanner({cases}: {cases: Case[]}) {
                   <span>{stack.join(' · ')}</span>
                 </div>
                 <div className="software-scan-project-media">
-                  {image ? <img src={image} alt="" loading="lazy" draggable={false} /> : <Art type={project.visual} />}
+                  {image ? <CardImage src={image} alt="" fallback={<Art type={project.visual}/>}/> : <Art type={project.visual} />}
                 </div>
               </div>
             ))}

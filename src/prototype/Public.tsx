@@ -1,3 +1,4 @@
+import {CardImage} from './CardImage'
 import {WechatContact, wechatId} from './WechatContact';
 import {PrimaryLinks} from './PrimaryLinks';
 import {zoneName} from './business';
@@ -10,7 +11,7 @@ import {projectShowcaseMode,projectVideo} from './projectShowcase';
 export function SiteNav({path,db}:{path:string;db:Database}){const[open,setOpen]=useState(false);useEffect(()=>setOpen(false),[path]);return <header className="p-nav v2-navigation"><div className="navigation-brand-group"><NavigationBack path={path}/><a className="p-brand" href="/"><span>研</span><div>研创亦行<small>YANCHUANG YIXING</small></div></a></div><button className="p-menu" onClick={()=>setOpen(!open)} aria-expanded={open}>菜单 {open?'✕':'☰'}</button><nav aria-label="主导航" className={open?'is-open':''}><PrimaryLinks key={path} db={db} onNavigate={()=>setOpen(false)}/><a className="p-btn small" href="#contact" onClick={()=>setOpen(false)}>联系咨询 ↗</a></nav></header>}
 export function Title({k,title,desc}:{k:string;title:string;desc?:string}){return <div className="p-title"><small>{k}</small><h2>{title}</h2>{desc&&<p>{desc}</p>}</div>}
 export function MediaView({media,fallback=false}:{media?:Media;fallback?:boolean}){const src=mediaSource(media);if(src)return media?.kind==='video'?<video className="p-media" src={src} controls preload="metadata"/>:<img className="p-media" src={src} alt={media?.name||'项目图片'}/>;return fallback||media?<div className="p-media-missing"><span>{media?.kind==='video'?'▷':'▧'}</span><p>{media?'临时文件已失效，请在后台重新选择':'未选择文件'}</p>{media&&<small>{media.name}</small>}</div>:null;}
-export function Cover({c}:{c:Case}){if(c.cover)return <MediaView media={c.cover}/>;return <Art type={c.visual}/>;}
+export function Cover({c}:{c:Case}){if(c.cover?.kind==='image' && c.cover.src)return <CardImage className="p-media" src={c.cover.src} alt="" fallback={<Art type={c.visual}/>}/>;if(c.cover)return <MediaView media={c.cover}/>;return <Art type={c.visual}/>;}
 export function CaseCard({c,db,home=false,project=false}:{c:Case;db:Database;home?:boolean;project?:boolean}){
  const video=project&&projectShowcaseMode(c)==='video'&&projectVideo(c);
  const href='/cases/'+c.id+(project&&c.zone&&c.zone!=='pending'?'?from='+c.zone:'');

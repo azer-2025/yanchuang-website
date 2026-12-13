@@ -1,3 +1,4 @@
+import {CardImage} from './CardImage'
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {mediaSource, type Case, type Database} from './model';
 import {zoneName} from './business';
@@ -24,8 +25,7 @@ function selectProjects(cases: Case[]) {
 
 function caseImage(project: Case) {
   const uploaded = projectImages(project).find(media => media.kind === 'image');
-  const original = mediaSource(uploaded);
-  const src = original && /^\/api\/files\/[a-f0-9-]{36}$/i.test(original) ? original + '?variant=card' : original;
+  const src = mediaSource(uploaded);
   return src ? {src, alt: uploaded?.name || project.title} : demoArtwork[project.id];
 }
 
@@ -103,8 +103,7 @@ export function CaseArchive({db}: {db: Database}) {
           data-reel-item={copy * projects.length + index} key={copy + '-' + project.id}>
           <a tabIndex={-1} href={detail(project.id)} draggable={false}>
             <figure data-demo-screen={project.image?.src === '/demo/project-screen.svg' || undefined}>
-              {project.image ? <img src={project.image.src} alt={copy === 0 ? project.image.alt : ''}
-                draggable={false} decoding="async" onError={event => { event.currentTarget.hidden = true; }}/> : null}
+              {project.image ? <CardImage src={project.image.src} alt={copy === 0 ? project.image.alt : ''}/> : null}
               <div className="case-reel-placeholder"><small>{project.discipline}</small><b>{project.title}</b></div>
             </figure>
           </a>
