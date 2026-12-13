@@ -69,8 +69,17 @@ def check_dashboard(playwright, browser, origin):
         if path.path.endswith("/analytics"):
             requests.append(parse_qs(path.query)["days"][0])
             route.fulfill(json=fixtures)
+        elif path.path.endswith("/session"):
+            route.fulfill(json={"ok": True, "role": "owner", "draftScope": "fixture-admin-scope"})
         else:
-            route.fulfill(json=snapshot)
+            cases = snapshot["data"]["cases"]
+            published = sum(row.get("status") == "published" for row in cases)
+            page_data = {**snapshot, "data": {**snapshot["data"], "cases": cases[:8]},
+                         "page": 1, "pages": max(1, (len(cases) + 7) // 8), "limit": 8,
+                         "total": len(cases), "byCategory": {}, "byZone": {},
+                         "counts": {"total": len(cases), "published": published,
+                                    "draft": len(cases) - published, "featured": 0}}
+            route.fulfill(json=page_data)
 
     page.route("**/api/admin/**", admin)
     page.goto(origin + "/admin/analytics", wait_until="domcontentloaded")
