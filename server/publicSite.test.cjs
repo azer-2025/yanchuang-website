@@ -42,7 +42,11 @@ test('production shell: public URLs, published content, safe head, HTTP status',
  assert.equal((await request('/cases/demo-1','HEAD')).status,200)
  assert.equal((await request('/about')).headers.get('location'),'/#about')
  assert.match(await (await request('/computer')).text(),/canonical" href="https:\/\/site.test\/directions\/software"/)
- assert.match(await (await request('/admin/analytics')).text(),/noindex/)
+ for(const url of ['/admin/analytics','/admin/inquiries']){
+  const page=await request(url)
+  assert.equal(page.status,200,url)
+  assert.match(await page.text(),/noindex/)
+ }
  assert.equal(await (await request('/api/check')).text(),'passed through')
  assert.ok((await (await request('/robots.txt')).text()).includes('Sitemap: '+origin+'/sitemap.xml'))
  const xml=await (await request('/sitemap.xml')).text()
