@@ -2,7 +2,7 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const http=require('node:http')
 const {once}=require('node:events')
-const {probe,incidentTracker}=require('./monitor.cjs')
+const {probe,incidentTracker,standaloneConfig}=require('./monitor.cjs')
 
 async function fixture(t,respond){
  const server=http.createServer((req,res)=>{
@@ -78,3 +78,27 @@ for(const ok of [true,false]){
   assert.equal(JSON.parse(output).ok,ok)
  })
 }
+
+test('standalone needs only a production Host and loopback port',()=>{
+ assert.deepEqual(standaloneConfig({YC_MONITOR_ORIGIN:'https://site.invalid'}),{apiPort:3519,hosts:['site.invalid']})
+ for(const origin of [undefined,'http://site.invalid','https://a:b@site.invalid','https://site.invalid/a','https://site.invalid/?p=1','https://site.invalid/#a','https://site.invalid\r\n']){
+  assert.throws(()=>standaloneConfig({YC_MONITOR_ORIGIN:origin}))
+ }
+ for(const port of ['0','65536','12e2','9000\n','abc']){
+  assert.throws(()=>standaloneConfig({YC_MONITOR_ORIGIN:'https://site.invalid',YC_MONITOR_API_PORT:port}))
+ }
+})
+
+test('standalone CLI only probes loopback and never needs API credentials',async t=>{
+ const {spawn}=require('node:child_process')
+ const config=await fixture(t,res=>res.end(JSON.stringify(healthy)))
+ const child=spawn(process.execPath,[require.resolve('./monitor.cjs'),'--standalone'],{
+  windowsHide:true,env:{SystemRoot:process.env.SystemRoot,YC_ENV:'production',
+   YC_MONITOR_ORIGIN:'https://site.invalid',YC_MONITOR_API_PORT:String(config.apiPort)}
+ })
+ let output=''
+ child.stdout.on('data',chunk=>output+=chunk)
+ const [code]=await once(child,'close')
+ assert.equal(code,0)
+ assert.equal(JSON.parse(output).ok,true)
+})

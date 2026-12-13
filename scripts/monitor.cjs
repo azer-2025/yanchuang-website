@@ -60,8 +60,20 @@ function incidentTracker(){
  }
 }
 
+function standaloneConfig(env=process.env){
+ const port=env.YC_MONITOR_API_PORT??'3519'
+ if(!/^[1-9]\d{0,4}$/.test(port)||Number(port)>65535)throw Error('invalid monitor port')
+ const raw=env.YC_MONITOR_ORIGIN
+ if(typeof raw!=='string'||/[\r\n\t]/.test(raw))throw Error('invalid monitor origin')
+ const url=new URL(raw)
+ if(url.protocol!=='https:'||!url.hostname||url.username||url.password||url.search||url.hash||url.pathname!=='/')
+  throw Error('invalid monitor origin')
+ // The origin is only the Host header. Never resolve or connect to its hostname.
+ return {apiPort:Number(port),hosts:[url.host]}
+}
+
 async function main(){
- const config=require('../server/config.cjs').loadConfig()
+ const config=process.argv.includes('--standalone')?standaloneConfig():require('../server/config.cjs').loadConfig()
  const watch=process.argv.includes('--watch')
  const update=incidentTracker()
  do{
@@ -80,4 +92,4 @@ if(require.main===module)main().catch(()=>{
  console.error(JSON.stringify({time:new Date().toISOString(),event:'monitor_error',ok:false}))
  process.exitCode=1
 })
-module.exports={probe,incidentTracker}
+module.exports={probe,incidentTracker,standaloneConfig}

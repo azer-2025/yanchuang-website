@@ -16,3 +16,10 @@
 2. 用进程管理器托管单个持续实例，收集 stdout/stderr，限制日志访问并配置轮转；监控进程退出及超过 120 秒没有采样需单独报警，以免主机故障时静默。
 3. 持续模式每次输出一行。按 event 路由：sample 只入日志；连续 3 次失败输出一次 alert，open=true；持续失败不重发；连续 2 次成功输出一次 recovery，open=false。failures 与 successes 是当前连续计数。以环境和实例作为事件去重键。
 4. **待配置和验收**：确认接收人、通知渠道、脱敏范围与日志保留策略，在日志平台配置事件规则。先在隔离环境模拟故障、短暂恢复、持续恢复与采样中断，核对收件和去重后再上线。不要为演练停用生产依赖。
+
+## P1-16 Production supervisor example
+
+- `deploy-examples/yc-health-monitor.service` is a sample only. Confirm the Node 22 path, release directory and a dedicated unprivileged `yc-monitor` account with read/execute access. Do not give the monitor access to the site's data or credential files.
+- Standalone mode reads only `YC_MONITOR_ORIGIN` (the site's HTTPS origin, used solely as the Host header) and `YC_MONITOR_API_PORT` (local API port, defaults to 3519). Configure these in `/etc/yanchuang/monitor.env`; do not copy the site's runtime environment file. Test with `node scripts/monitor.cjs --standalone` before enabling watch mode.
+- Feed journal entries to the approved notification channel. Alert on `alert` and `monitor_error`, recover on `recovery`, and alert independently if there is no sample for 120 seconds. Deduplicate by service and instance. Add a separate outside HTTPS uptime check for DNS, TLS and reverse-proxy failures; this localhost probe cannot see those failures.
+- Production acceptance still requires a real destination and a verified alert plus recovery delivery using an isolated service. Do not induce faults on the production site.

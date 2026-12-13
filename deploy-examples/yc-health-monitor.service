@@ -1,0 +1,24 @@
+# Example only. Confirm paths, user and fleet logging before installation.
+[Unit]
+Description=Yanchuang website local health monitor
+After=network.target
+
+[Service]
+Type=simple
+User=yc-monitor
+Group=yc-monitor
+EnvironmentFile=/etc/yanchuang/monitor.env
+ExecStart=/usr/bin/node /opt/yanchuang/current/scripts/monitor.cjs --standalone --watch
+Restart=always
+RestartSec=5s
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
