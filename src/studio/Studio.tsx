@@ -1,3 +1,4 @@
+import {BulkProjects} from './BulkProjects'
 import {Analytics} from './Analytics'
 import {Security} from './Security'
 import {Backups} from './Backups'
@@ -182,7 +183,7 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
    <Select label="筛选专业方向" value={zone} options={[{id:'',name:'全部方向'},...zones]} onChange={id=>{select(id);go(1)}}/></div>
    <div ref={segments} className="yc-segments">{counts.map(([key,total])=><button aria-pressed={mode===key} key={key} onClick={()=>{filter(key);go(1)}}>{key} {pending?'…':total}</button>)}</div>
   </>}
-  {rows.map(c=><div className="yc-row" key={c.id}>
+  <BulkProjects key={listKey+':'+snap.revision} rows={rows} snap={snap} commit={commit} overview={overview}>{(c,checkbox)=><div className="yc-row" key={c.id}>{checkbox}
    <button className="yc-item" onClick={()=>start(c)}>
     {c.cover?.src?<img alt="" src={c.cover.src}/>:<i data-zone={c.zone}><FolderOpen/></i>}
     <span><b>{c.title}{c.featured&&<Star/>}</b><small>{c.major} · {db.categories.find(k=>k.id===c.category)?.name||'未分类'}</small></span>
@@ -191,7 +192,7 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
    <small className={'yc-status '+c.status}>{c.status==='published'?'已发布':'草稿'}</small>
    {c.status==='published'&&<a className="yc-link" target="_blank" rel="noreferrer" href={'/cases/'+encodeURIComponent(c.id)} aria-label={'预览'+c.title}><ArrowUpRight/></a>}
    {!overview&&<button aria-label={'删除'+c.title} onClick={async()=>{if(await ask('删除项目？','「'+c.title+'」将从官网和项目库移除，已上传的素材会保留。','删除项目'))saveProject(c,true)}}><Trash2/></button>}
-  </div>)}
+  </div>}</BulkProjects>
   {listError?<p role="alert">{listError} <button onClick={()=>reload(n=>n+1)}>重试</button></p>:pending?<p role="status" className="yc-empty">正在加载项目…</p>:!rows.length&&<p className="yc-empty">没有匹配的项目</p>}
   {!overview&&!pending&&<footer><small>共 {snap.total} 个项目</small><button aria-label="上一页" disabled={at<=1} onClick={()=>go(at-1)}><ChevronLeft/></button>{at} / {last}<button aria-label="下一页" disabled={at>=last} onClick={()=>go(at+1)}><ChevronRight/></button></footer>}
  </section>
