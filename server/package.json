@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "build": "tsc",
+    "db:status": "node dist/server/migrationStatus.js",
+    "db:verify": "node verify-migrations.cjs",
     "start": "node dist/server/main.js",
     "start:prod": "node production.cjs"
   },

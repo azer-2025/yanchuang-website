@@ -1,5 +1,6 @@
-import {installSearch,migrateCatalog,replaceCatalog} from './catalog'
-import {changes,installAudit,system,type Actor} from './audit'
+import {migrate} from './migrations'
+import {replaceCatalog} from './catalog'
+import {changes,system,type Actor} from './audit'
 import {Pool,PoolClient} from 'pg'
 import {join} from 'node:path'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
@@ -35,18 +36,7 @@ export async function transaction<T>(work:(db:PoolClient)=>Promise<T>){
  }catch(e){await db.query('ROLLBACK');throw e}
  finally{db.release()}
 }
-export async function init(){
- await transaction(async db=>{
-  await db.query("SELECT pg_advisory_xact_lock(763211,2)")
-  await db.query(`
-   CREATE TABLE IF NOT EXISTS admins (name text PRIMARY KEY, digest text NOT NULL);
-   CREATE TABLE IF NOT EXISTS sessions (token text PRIMARY KEY,account text REFERENCES admins(name),expires timestamptz NOT NULL);
-   CREATE TABLE IF NOT EXISTS site (id int PRIMARY KEY CHECK(id=1),revision int NOT NULL,settings jsonb NOT NULL);
-   CREATE TABLE IF NOT EXISTS projects (id text PRIMARY KEY,position int NOT NULL,content jsonb NOT NULL);
-   CREATE TABLE IF NOT EXISTS media (id uuid PRIMARY KEY,name text NOT NULL,mime text NOT NULL,bytes integer NOT NULL,created timestamptz DEFAULT now());
-   CREATE TABLE IF NOT EXISTS history (revision int PRIMARY KEY,content jsonb NOT NULL,saved timestamptz DEFAULT now());
-  `)
-  await installAudit(db)
+async function seedDatabase(db:PoolClient){
   if(!(await db.query('SELECT 1 FROM admins')).rowCount){
    const pass=config.production?config.initialPassword:randomBytes(18).toString('base64url')
    if(!pass||pass.trim().length<12||pass.length>128)throw Error('首次初始化生产库需要 YC_INITIAL_ADMIN_PASSWORD（12–128 位）')
@@ -62,22 +52,10 @@ export async function init(){
    await db.query(`INSERT INTO projects(id,position,content)
     SELECT item->>'id',pos,item FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS t(item,pos)`,[JSON.stringify(cases)])
   }
-  await migrateCatalog(db)
-  await db.query('SET CONSTRAINTS ALL IMMEDIATE')
-  await installSearch(db)
-  await db.query(`
-   ALTER TABLE media ADD COLUMN IF NOT EXISTS sha256 text, ADD COLUMN IF NOT EXISTS trashed_at timestamptz,
-   ADD COLUMN IF NOT EXISTS width integer, ADD COLUMN IF NOT EXISTS height integer;
-   CREATE INDEX IF NOT EXISTS media_digest ON media(sha256);
-   CREATE INDEX IF NOT EXISTS media_recent ON media(created DESC,id);
-   CREATE TABLE IF NOT EXISTS media_cleanup(id uuid PRIMARY KEY);
-   CREATE OR REPLACE VIEW media_links AS
-    SELECT pm.media_id,p.id AS project_id,p.content->>'title' AS title,p.status
-     FROM project_media pm JOIN projects p ON p.id=pm.project_id
-    UNION ALL
-    SELECT m.id,NULL,'官网微信二维码','published' FROM media m JOIN site s
-     ON s.settings#>>'{contact,qr,src}'='/api/files/'||m.id::text;
-  `)
+}
+export async function init(){
+ await transaction(async db=>{
+  await migrate(db,seedDatabase)
   for(const {id} of (await db.query('SELECT id FROM media WHERE sha256 IS NULL')).rows){
    if(await storage.exists(id))await db.query('UPDATE media SET sha256=$2 WHERE id=$1',[id,await hashFile(join(files,id))])
   }

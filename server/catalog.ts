@@ -84,8 +84,6 @@ export async function replaceCatalog(db:PoolClient,data:Snapshot,version:number)
 }
 
 export async function migrateCatalog(db:PoolClient){
- await db.query('CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY,installed timestamptz DEFAULT now())')
- if((await db.query("SELECT 1 FROM schema_migrations WHERE name='project-catalog-v1'")).rowCount)return
  const {settings,revision}=(await db.query('SELECT settings,revision FROM site WHERE id=1 FOR UPDATE')).rows[0]
  const cases=(await db.query('SELECT content FROM projects ORDER BY position')).rows.map(row=>row.content)
  check({...settings,cases})
@@ -96,11 +94,9 @@ export async function migrateCatalog(db:PoolClient){
  const after=(await db.query('SELECT settings FROM site_settings')).rows[0].settings
  const projects=(await db.query('SELECT content FROM project_documents ORDER BY position')).rows.map(row=>row.content)
  if(!isDeepStrictEqual(settings,after)||!isDeepStrictEqual(cases,projects))throw Error('迁移校验失败，已取消项目结构变更')
- await db.query("INSERT INTO schema_migrations(name) VALUES ('project-catalog-v1')")
 }
 
 export async function installSearch(db:PoolClient){
- if((await db.query("SELECT 1 FROM schema_migrations WHERE name='project-search-v1'")).rowCount)return
  await db.query(`
   ALTER TABLE projects ADD COLUMN technologies text[] GENERATED ALWAYS AS
     (regexp_split_to_array(trim(content->>'stack'),'[[:space:]]*[,，、\\n][[:space:]]*')) STORED,
@@ -111,6 +107,5 @@ export async function installSearch(db:PoolClient){
   CREATE INDEX projects_recent ON projects(updated DESC,position,id);
   CREATE INDEX projects_public ON projects(position,id) WHERE status='published';
   CREATE INDEX projects_zone_order ON projects(zone,position) WHERE status='published';
-  INSERT INTO schema_migrations(name) VALUES ('project-search-v1')
  `)
 }

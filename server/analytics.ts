@@ -16,10 +16,6 @@ const prune=()=>pool.query(`DELETE FROM analytics_daily WHERE day<${today}-29`)
 
 export async function initAnalytics(){
  // No event log, IP, user agent, timestamp, free-form text or cross-day identifier.
- await pool.query(`CREATE TABLE IF NOT EXISTS analytics_daily(
-  day date NOT NULL, browser bytea NOT NULL, page text NOT NULL, project text NOT NULL, topic text NOT NULL,
-  views int NOT NULL, clicks int NOT NULL, qr int NOT NULL, searches int NOT NULL, empty int NOT NULL,
-  PRIMARY KEY(day,browser,page,project,topic))`)
  await prune()
  setInterval(()=>void prune().catch(()=>console.warn('统计数据清理未完成')),3600000).unref()
 }
