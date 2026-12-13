@@ -39,5 +39,10 @@ jobs:
       - run: python scripts/check-editor-draft.py
       - run: node server/verify-migrations.cjs
       - run: node server/verify-cold-restore.cjs
+      - name: Rehearse the production entry on isolated loopback HTTPS
+        run: |
+          openssl version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/rehearse-production.cjs
       - run: node scripts/regression.cjs --roles-only
       - run: node server/verify-inquiries.cjs
