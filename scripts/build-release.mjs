@@ -1,7 +1,7 @@
 import {execFileSync, spawnSync} from 'node:child_process'
 import {dirname, relative, resolve, sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {preflight, releasePlan, stageRelease} from './release-plan.mjs'
+import {preflight, releasePlan, manifestSha256, stageRelease} from './release-plan.mjs'
 
 process.chdir(resolve(dirname(fileURLToPath(import.meta.url)), '..'))
 
@@ -26,6 +26,7 @@ function build() {
   script('build')
   const plan = releasePlan('.',emitted)
   script('test:build')
+  run('--test','scripts/check-launch-evidence.test.cjs')
   if (mode === '--verify') {
     console.log('PASS: verified client + server ('+Object.keys(plan).length+' files). No commercial clearance or release package.')
     return
@@ -34,7 +35,8 @@ function build() {
     env:vars,stdio:'inherit',windowsHide:true
   }).status === 0
   const rights = gate(['scripts/check-release-assets.mjs','--commercial'])
-  const readiness = gate(['scripts/check-launch-evidence.cjs'],{
+  // The gate re-reads disk. It must approve this exact, frozen plan, not a later candidate.
+  const readiness = gate(['scripts/check-launch-evidence.cjs','--expect-manifest='+manifestSha256(plan)],{
     ...env,YC_LAUNCH_EVIDENCE:process.env.YC_LAUNCH_EVIDENCE
   })
   if (!rights || !readiness) throw Error('Release gates incomplete. No package created.')

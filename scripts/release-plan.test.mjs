@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync, symlinkSync} from 'node:fs'
+import {mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, symlinkSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {dirname, basename, join} from 'node:path'
-import {preflight, releasePlan, stageRelease} from './release-plan.mjs'
+import {preflight, releasePlan, stageRelease, manifestSha256, reviewFingerprint} from './release-plan.mjs'
 
 const emitted = ['server/main.js','server/config.cjs','server/migrationStatus.js','src/publicHead.js']
 function fixture(t) {
@@ -35,6 +35,18 @@ test('only runtime allowlist is staged; identical releases are reused, never ove
   assert(!Object.keys(manifest).some(name=>/uploads|backups|node_modules|\.env|commercial-rights|private/.test(name)))
   put('release/'+basename(first)+'/dist/index.html','modified')
   assert.throws(()=>stageRelease(root,manifest),/Changed release file/)
+})
+
+test('review and staging share canonical bytes; compilation still needs an explicit emitted list',t=>{
+  const {root} = fixture(t)
+  assert.throws(()=>releasePlan(root,null),/compiler output/)
+  const plan = releasePlan(root,emitted)
+  assert(Object.isFrozen(plan))
+  const reversed = Object.fromEntries(Object.entries(plan).reverse())
+  const target = stageRelease(root,reversed)
+  assert.equal(manifestSha256(plan),basename(target))
+  assert.equal(reviewFingerprint(root),basename(target))
+  assert.deepEqual(readFileSync(join(target,'sha256.json')),Buffer.from(JSON.stringify(plan,null,2)+'\n'))
 })
 
 test('unexpected web files, stale server code and credentialed registry URLs block the build',t=>{

@@ -36,39 +36,68 @@ function compiled(name) {
   return name === 'server/config.cjs' || /^(server|src)\/(?:[\w-]+\/)*[\w-]+\.js$/.test(name)
 }
 
-export function releasePlan(root, emitted) {
+function candidatePlan(root, emitted, inspect) {
   preflight(root)
   const client = files(join(root,'dist'))
   const server = files(join(root,'server/dist'))
   assert(client.includes('index.html'), 'Missing web entry')
   for (const required of ['server/main.js','server/config.cjs','server/migrationStatus.js'])
     assert(server.includes(required), 'Missing server output: ' + required)
-  assert.deepEqual(server.sort(), [...emitted].sort(), 'Stale or missing server output; use a clean checkout')
+  if (emitted !== null)
+    assert.deepEqual(server.sort(), [...emitted].sort(), 'Stale or missing server output; use a clean checkout')
   const paths = [...runtime, ...client.map(p=>'dist/'+p), ...server.map(p=>'server/dist/'+p)].sort()
-  const lock = JSON.parse(readFileSync(join(root,'server/package-lock.json'),'utf8'))
+  return Object.freeze(Object.fromEntries(paths.map(name => {
+    const path = join(root,name)
+    assert(lstatSync(path).isFile(), 'Unexpected runtime link: ' + name)
+    const raw = readFileSync(path)
+    if (name === 'server/package-lock.json') validateLock(raw)
+    const hash = digest(raw)
+    inspect?.(name,raw)
+    return [name,hash]
+  })))
+}
+
+function validateLock(raw) {
+  const lock = JSON.parse(raw.toString('utf8'))
   for (const {resolved} of Object.values(lock.packages)) {
     if (!resolved) continue
     const url = new URL(resolved)
     assert(url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash,
       'Only plain HTTPS dependency URLs without credentials or query strings are permitted')
   }
-  return Object.fromEntries(paths.map(name => {
-    const path = join(root,name)
-    assert(lstatSync(path).isFile(), 'Unexpected runtime link: ' + name)
-    return [name,digest(readFileSync(path))]
-  }))
+}
+
+// Only a fresh compilation can supply this list. Never infer it from disk when building.
+export function releasePlan(root, emitted) {
+  assert(Array.isArray(emitted), 'Expected compiler output list')
+  return candidatePlan(root, emitted)
+}
+
+// Review the on-disk candidate without building, staging or claiming compiler provenance.
+export function reviewFingerprint(root, inspect) {
+  return manifestSha256(candidatePlan(root,null,inspect))
+}
+
+// The exact UTF-8 bytes of sha256.json are the approval and directory identity.
+function manifestBytes(plan) {
+  const sorted = Object.fromEntries(Object.keys(plan).sort().map(name=>[name,plan[name]]))
+  return Buffer.from(JSON.stringify(sorted,null,2)+'\n','utf8')
+}
+
+export function manifestSha256(plan) {
+  return digest(manifestBytes(plan))
 }
 
 // Only called after commercial rights and private launch evidence are approved.
 export function stageRelease(root, plan) {
-  const manifest = JSON.stringify(plan,null,2)+'\n'
+  const manifest = manifestBytes(plan)
   const dir = join(root,'release')
   mkdirSync(dir,{recursive:true})
   assert(lstatSync(dir).isDirectory(),'Unsafe release directory')
   const target = join(dir,digest(manifest))
   function verify(path) {
     assert.deepEqual(files(path).sort(), [...Object.keys(plan),'sha256.json'].sort(), 'Unexpected release payload')
-    assert.equal(readFileSync(join(path,'sha256.json'),'utf8'), manifest)
+    assert.deepEqual(readFileSync(join(path,'sha256.json')), manifest)
     for (const [file, hash] of Object.entries(plan))
       assert.equal(digest(readFileSync(join(path,file))), hash, 'Changed release file: ' + file)
   }

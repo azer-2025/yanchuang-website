@@ -2,7 +2,9 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const {createHash}=require('node:crypto')
+const {reviewFingerprint}=require('./release-plan.mjs')
 const {snapshot,check,initial}=require('../server/dist/server/content')
+const evidenceVersion=2
 const root=fs.realpathSync(path.resolve(__dirname,'..'))
 const day=86400000
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -35,24 +37,11 @@ function contentProblems(raw){
 }
 
 function builtFiles(base=root){
- const result=[]
  let draft=false
- function visit(name){
-  const file=path.join(base,name)
-  const stat=fs.lstatSync(file)
-  if(stat.isDirectory()){
-   for(const entry of fs.readdirSync(file).sort())visit(name+'/'+entry)
-  }else if(stat.isFile()){
-   const raw=fs.readFileSync(file)
-   if(name.startsWith('dist/')&&/\.(js|html)$/.test(name)&&sample.test(raw.toString('utf8')))draft=true
-   result.push([name,digest(raw)])
-  }else throw Error('Unexpected build entry')
- }
- visit('dist')
- visit('server/dist')
- for(const name of ['dist/index.html','server/dist/server/main.js'])
-  if(!result.some(([key])=>key===name))throw Error('Missing output')
- return {buildSha256:digest(JSON.stringify(result)),draft}
+ const buildSha256=reviewFingerprint(base,(name,raw)=>{
+  if(name.startsWith('dist/')&&/\.(js|html)$/.test(name)&&sample.test(raw.toString('utf8')))draft=true
+ })
+ return {buildSha256,draft}
 }
 
 function privateFile(file,limit){
@@ -74,7 +63,7 @@ function evidenceProblems(record,hashes,now=Date.now()){
   const time=Date.parse(value)
   return Number.isFinite(time)&&new Date(time).toISOString()===value&&time<=now&&now-time<=30*day
  }
- if(record?.version!==1||record?.contentSha256!==hashes.contentSha256||record?.buildSha256!==hashes.buildSha256)
+ if(record?.version!==evidenceVersion||record?.contentSha256!==hashes.contentSha256||record?.buildSha256!==hashes.buildSha256)
   problems.push('candidate changed or evidence version mismatch')
  for(const key of ['reviewerRef','companyRef','contactRef','projectPublicationRef','privacyAndFilingRef','uploadAndInlineRightsRef'])
   if(!ref(record?.[key]))problems.push('missing review: '+key)
@@ -93,7 +82,8 @@ function evidenceProblems(record,hashes,now=Date.now()){
 
 function main(){
  const args=process.argv.slice(2)
- if(args.length>1||args.length===1&&args[0]!=='--fingerprints')throw Error('Unexpected arguments')
+ const expected=args[0]?.match(/^--expect-manifest=([0-9a-f]{64})$/)?.[1]
+ if(args.length>1||args.length===1&&args[0]!=='--fingerprints'&&!expected)throw Error('Unexpected arguments')
  const evidence=process.env.YC_LAUNCH_EVIDENCE
  if(!evidence||!path.isAbsolute(evidence)){
   console.error('BLOCKED: set YC_LAUNCH_EVIDENCE to a private absolute path. See P0-12-14-readiness.md.')
@@ -102,8 +92,9 @@ function main(){
  }
  const raw=privateFile(path.join(path.dirname(evidence),'content.json'),12*1024*1024)
  const {buildSha256,draft}=builtFiles()
- const hashes={contentSha256:digest(raw),buildSha256}
+ const hashes={version:evidenceVersion,contentSha256:digest(raw),buildSha256}
  const problems=contentProblems(raw)
+ if(expected&&expected!==buildSha256)problems.push('release manifest changed since build')
  if(draft)problems.push('placeholder text in compiled public bundle')
  if(args[0]==='--fingerprints'){
   console.log(JSON.stringify(hashes))
@@ -115,7 +106,7 @@ function main(){
  if(problems.length){
   console.error('BLOCKED: '+problems.join('; '))
   process.exitCode=1
- }else if(!args.length)console.log('PASS: candidate fingerprints and review references match. Operator must verify the evidence and deployed content.')
+ }else if(args[0]!=='--fingerprints')console.log('PASS: candidate fingerprints and review references match. Operator must verify the evidence and deployed content.')
 }
 if(require.main===module){
  try{main()}catch{
