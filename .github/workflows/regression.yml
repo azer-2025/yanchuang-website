@@ -30,7 +30,7 @@ jobs:
       - run: python -m pip install playwright==1.64.1
       # The hosted Windows image includes stable Chrome (channel="chrome").
       - run: pnpm build:verify
-      - run: node --test server/initial.test.cjs server/backupCadence.test.cjs
+      - run: node --test server/initial.test.cjs server/backupCadence.test.cjs server/health.test.cjs server/proxy.test.cjs server/failureAudit.test.cjs
       - run: node -e "require('node:assert/strict').equal(require('./scripts/check-launch-evidence.cjs').builtFiles().draft,false)"
       - run: pnpm test:integration
       - run: node --test scripts/monitor.test.cjs scripts/monitor-public.test.cjs scripts/monitor-public-watch.test.cjs scripts/editor-draft.test.mjs scripts/check-contact.mjs scripts/check-launch-evidence.test.cjs server/previews.test.cjs
