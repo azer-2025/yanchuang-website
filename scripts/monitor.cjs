@@ -1,39 +1,83 @@
-// Read-only probe. Always connect to loopback, even for a production deployment.
+// Read-only probe. The Host header does not change the loopback destination.
 const http=require('node:http')
-const {apiPort,hosts}=require('../server/config.cjs').loadConfig()
+const {setTimeout:sleep}=require('node:timers/promises')
+const {performance}=require('node:perf_hooks')
 
-async function probe(){
- const start=Date.now()
- let status=0,ok=false,checks={}
+async function probe({apiPort,hosts},timeout=4500){
+ const start=performance.now()
+ let status=0,ok=false,checks={},reason='connection'
+ const signal=AbortSignal.timeout(timeout)
  try{
   const result=await new Promise((resolve,reject)=>{
    const request=http.get({hostname:'127.0.0.1',port:apiPort,path:'/api/health',
-    headers:{Host:hosts[0]},signal:AbortSignal.timeout(4500)},response=>{
+    headers:{Host:hosts[0]},signal,agent:false,maxHeaderSize:8192},response=>{
     status=response.statusCode
-    let body=''
+    reason='invalid_response'
+    const chunks=[]
+    let size=0
     response.on('data',part=>{
-     body+=part
-     if(body.length>2048)request.destroy(Error('Invalid probe response'))
+     size+=part.length
+     if(size>2048){
+      reason='oversized'
+      reject(Error('oversized'))
+      response.destroy()
+     }else chunks.push(part)
     })
     response.on('error',reject)
-    response.on('end',()=>resolve(body))
+    response.on('end',()=>resolve(Buffer.concat(chunks).toString('utf8')))
    })
    request.on('error',reject)
   })
   const state=JSON.parse(result)
-  checks={database:state.database===true,storage:state.storage===true}
-  ok=status===200&&state.ok===true&&checks.database&&checks.storage
- }catch{/* Do not include internal errors, headers, or server responses in logs. */}
- console.log(JSON.stringify({time:new Date().toISOString(),ok,status,...checks,ms:Date.now()-start}))
- return ok
+  if(status===503&&state?.timeout===true)reason='service_timeout'
+  else if(typeof state?.database==='boolean'&&typeof state.storage==='boolean'&&typeof state.ok==='boolean'){
+   checks={database:state.database,storage:state.storage}
+   ok=status===200&&state.ok&&checks.database&&checks.storage
+   reason=ok?'healthy':(!checks.database||!checks.storage?'dependency':'service')
+  }
+ }catch{
+  // Never include internal errors, headers, or raw responses in logs.
+  if(signal.aborted)reason='timeout'
+ }
+ return {time:new Date().toISOString(),ok,status,...checks,reason,ms:Math.round(performance.now()-start)}
+}
+
+// A streak is local to this watcher. A single successful sample does not rearm alerts.
+function incidentTracker(){
+ let failures=0,successes=0,open=false
+ return ({ok})=>{
+  failures=ok?0:failures+1
+  successes=ok?successes+1:0
+  let event='sample'
+  if(!open&&failures===3){
+   open=true
+   event='alert'
+  }else if(open&&successes===2){
+   open=false
+   event='recovery'
+  }
+  return {event,open,failures,successes}
+ }
 }
 
 async function main(){
+ const config=require('../server/config.cjs').loadConfig()
  const watch=process.argv.includes('--watch')
+ const update=incidentTracker()
  do{
-  const ok=await probe()
-  if(!watch){process.exitCode=ok?0:1;return}
-  await new Promise(resolve=>setTimeout(resolve,30000))
+  const result=await probe(config)
+  if(!watch){
+   console.log(JSON.stringify(result))
+   process.exitCode=result.ok?0:1
+   return
+  }
+  const state=update(result)
+  console.log(JSON.stringify({...result,...state}))
+  await sleep(30000)
  }while(watch)
 }
-main()
+if(require.main===module)main().catch(()=>{
+ console.error(JSON.stringify({time:new Date().toISOString(),event:'monitor_error',ok:false}))
+ process.exitCode=1
+})
+module.exports={probe,incidentTracker}
