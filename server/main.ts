@@ -1,32 +1,31 @@
 import 'reflect-metadata'
+import {listProjects,showcase} from './search'
 import {detail,mutate,updateSettings} from './projects'
-import {detect} from './detect'
+import {changeMedia,cleanRemoved,library,references,upload} from './assets'
+import {preview} from './previews'
 import {listBackups,createBackup,restore,startBackups} from './backups'
 import {NestFactory} from '@nestjs/core'
-import {Module,Controller,Get,Post,Put,Patch,Delete,Body,Req,Res,Param,UseGuards,UseInterceptors,
+import {Module,Controller,Get,Query,Post,Put,Patch,Delete,Body,Req,Res,Param,UseGuards,UseInterceptors,
  UploadedFile,BadRequestException,NotFoundException} from '@nestjs/common'
 import {FileInterceptor,NestExpressApplication} from '@nestjs/platform-express'
 import type {Request,Response,NextFunction} from 'express'
-import {randomUUID} from 'node:crypto'
-import {rm} from 'node:fs/promises'
 import {AdminOnly,AuthApi,SecurityApi,startCleanup,authorized} from './security'
 import {actor,audit} from './audit'
 import {z} from 'zod'
-import {init,pool,read,save,transaction,files,config,storage} from './store'
+import {init,pool,read,save,files,config,storage} from './store'
 import {parse,snapshot} from './content'
 
 @Controller('api')
 class PublicApi{
- @Get('projects') projects(){return read(false,pool,true)}
+ @Get('showcase') overview(){return showcase()}
+ @Get('projects') projects(@Query() query:unknown){return listProjects(query)}
  @Get('projects/:id') project(@Param('id') id:string){return detail(id)}
  @Get('content') content(){return read()}
  @Get('files/:id')
  async file(@Param('id') id:string,@Req() req:Request,@Res() res:Response){
   if(!z.uuid().safeParse(id).success)throw new NotFoundException()
-  const item=(await pool.query('SELECT mime FROM media WHERE id=$1',[id])).rows[0]
-  if(!item||(!await authorized(req)&&!(await pool.query(`SELECT 1 FROM project_media pm JOIN projects p ON p.id=pm.project_id
-   WHERE pm.media_id=$1::uuid AND p.status='published'
-   UNION ALL SELECT 1 FROM site WHERE settings#>>'{contact,qr,src}'='/api/files/'||$1::text LIMIT 1`,[id])).rowCount))throw new NotFoundException()
+  const item=(await pool.query('SELECT mime,trashed_at FROM media WHERE id=$1',[id])).rows[0]
+  if(!item||(!await authorized(req)&&(item.trashed_at||!(await pool.query("SELECT 1 FROM media_links WHERE media_id=$1 AND status='published' LIMIT 1",[id])).rowCount)))throw new NotFoundException()
   res.type(item.mime).set('Content-Security-Policy',"default-src 'none'; sandbox")
   storage.send(id,res)
  }
@@ -34,7 +33,7 @@ class PublicApi{
 @Controller('api/admin')
 @UseGuards(AdminOnly)
 class AdminApi{
- @Get('projects') projects(){return read(true,pool,true)}
+ @Get('projects') projects(@Query() query:unknown){return listProjects(query,true)}
  @Get('projects/:id') project(@Param('id') id:string){return detail(id,true)}
  @Post('projects') create(@Body() body:unknown,@Req() req:Request){return mutate('create','',body,actor(req))}
  @Put('projects/:id') edit(@Param('id') id:string,@Body() body:unknown,@Req() req:Request){
@@ -58,29 +57,26 @@ class AdminApi{
   const input=parse(z.object({revision:z.number().int().positive(),data:snapshot}),body)
   return save(input.data,input.revision,actor(req))
  }
- @Get('media') async media(){
-  return (await pool.query('SELECT id,name,mime,bytes,created FROM media ORDER BY created DESC')).rows
+ @Get('media') media(@Query() query:unknown){return library(query)}
+ @Get('media/:id/links') links(@Param('id') id:string){return references(id)}
+ @Get('media/:id/preview')
+ async thumbnail(@Param('id') id:string,@Res() res:Response){
+  const item=(await pool.query('SELECT mime FROM media WHERE id=$1',[parse(z.uuid(),id)])).rows[0]
+  if(!item)throw new NotFoundException()
+  try{
+   const path=await preview(id,item.mime)
+   res.type('image/webp').set('Cache-Control','private, max-age=3600').sendFile(path)
+  }catch{
+   if(item.mime.startsWith('image/'))storage.send(id,res.type(item.mime))
+   else res.status(204).end()
+  }
+ }
+ @Patch('media/:id') manage(@Param('id') id:string,@Body() body:unknown,@Req() req:Request){
+  return changeMedia(id,body,actor(req))
  }
  @Post('media')
  @UseInterceptors(FileInterceptor('file',{dest:files,limits:{fileSize:200*1024*1024,files:1,fields:0}}))
- async upload(@Req() req:Request,@UploadedFile() file?:Express.Multer.File){
-  if(!file)throw new BadRequestException('请选择文件')
-  const id=randomUUID()
-  let stored=false
-  try{
-   const mime=await detect(file.path)
-   if(mime!==file.mimetype)throw new BadRequestException('文件格式与内容不符')
-   if(mime.startsWith('image/')&&file.size>12*1024*1024)throw new BadRequestException('图片不能超过 12 MB')
-   const name=Buffer.from(file.originalname,'latin1').toString('utf8').slice(0,220)
-   await storage.put(id,file.path)
-   stored=true
-   await transaction(async db=>{
-    await db.query('INSERT INTO media(id,name,mime,bytes) VALUES ($1,$2,$3,$4)',[id,name,mime,file.size])
-    await audit(db,actor(req),'media','上传素材',name)
-   })
-   return {id,name,kind:mime.split('/')[0],src:'/api/files/'+id}
-  }catch(error){if(stored)await storage.remove(id);else await rm(file.path,{force:true});throw error}
- }
+ upload(@Req() req:Request,@UploadedFile() file?:Express.Multer.File){return upload(file,actor(req))}
 }
 @Module({controllers:[PublicApi,AdminApi,AuthApi,SecurityApi]})
 class AppModule{}
@@ -103,13 +99,14 @@ async function main(){
    const action=req.path.split('/')[3]
    const category=action==='media'?'media':action==='restore'||action==='backups'?'backup':['projects','settings','content'].includes(action)?'content':'auth'
    if(action==='password'&&[403,429].includes(res.statusCode))return
-   const names:Record<string,string>={projects:'项目变更',settings:'保存设置',content:'保存内容',media:'上传素材',restore:'恢复数据',backups:'手动备份',password:'修改密码',revoke:'撤销会话'}
+   const names:Record<string,string>={projects:'项目变更',settings:'保存设置',content:'保存内容',media:'素材操作',restore:'恢复数据',backups:'手动备份',password:'修改密码',revoke:'撤销会话'}
    if(action&&Object.hasOwn(names,action))void audit(pool,actor(req),category,names[action]+'失败','HTTP '+res.statusCode,false)
     .catch(()=>console.error('写入失败记录时出错'))
   })
   next()
  })
  await app.listen(config.apiPort,config.apiHost)
+ void cleanRemoved().catch(()=>console.error('部分素材等待下次启动时清理'))
  startCleanup()
  startBackups()
 }

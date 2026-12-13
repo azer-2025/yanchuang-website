@@ -8,7 +8,7 @@ import type {Case,Database} from '../prototype/model'
 import {businessZones} from '../prototype/business'
 import {api,ApiError,notify,readable,type Snapshot} from './api'
 import {Account,Configuration} from './Forms'
-import {Picker,MediaGrid} from './Media'
+import {MediaGrid} from './Media'
 import {Editor} from './Editor'
 import {useIndicator,usePageMotion} from './motion'
 import {useConfirmation} from './Confirm'
@@ -54,7 +54,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
  const db=snap.data, zones=db.zones||businessZones
  const [tab,tabTo]=useState(route),[editing,edit]=useState<Case|'new'>()
  const [q,search]=useState(''),[mode,filter]=useState('全部'),[zone,select]=useState('')
- const [page,go]=useState(1),[notice,tell]=useState(''),[err,error]=useState(''),[saving,busy]=useState(false),[uploads,count]=useState(0)
+ const [page,go]=useState(1),[notice,tell]=useState(''),[err,error]=useState(''),[saving,busy]=useState(false)
  const cases=db.cases
  const published=cases.filter(c=>c.status==='published')
  const featured=published.filter(c=>c.featured)
@@ -183,7 +183,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
       const n=published.filter(c=>c.zone===z.id).length
       return <button key={z.id} data-zone={z.id} onClick={()=>{open('cases','已发布',z.id)}}><span>{z.name.replace('方向','')}<b>{n}</b></span><i><em style={{width:n*100/(published.length||1)+'%'}}/></i></button>
      })}</section></div>
-    </>:tab==='cases'?list:tab==='media'?<section><Picker library onChange={()=>{count(n=>n+1);tell('素材已上传')}}/><p>图片支持 JPEG、PNG、WebP，最大 12 MB。视频支持 MP4、WebM，最大 200 MB。</p><MediaGrid key={uploads}/></section>:
+    </>:tab==='cases'?list:tab==='media'?<section><MediaGrid/></section>:
     tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{refresh(next);notify()}}/></div><FullAccount key={snap.revision} revision={snap.revision} save={data=>commit(()=>api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT'))}/></>:<Configuration key={snap.revision} tab={tab} db={db} save={saveSettings}/>}
    </fieldset></div>
   </main>

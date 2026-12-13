@@ -98,3 +98,19 @@ export async function migrateCatalog(db:PoolClient){
  if(!isDeepStrictEqual(settings,after)||!isDeepStrictEqual(cases,projects))throw Error('迁移校验失败，已取消项目结构变更')
  await db.query("INSERT INTO schema_migrations(name) VALUES ('project-catalog-v1')")
 }
+
+export async function installSearch(db:PoolClient){
+ if((await db.query("SELECT 1 FROM schema_migrations WHERE name='project-search-v1'")).rowCount)return
+ await db.query(`
+  ALTER TABLE projects ADD COLUMN technologies text[] GENERATED ALWAYS AS
+    (regexp_split_to_array(trim(content->>'stack'),'[[:space:]]*[,，、\\n][[:space:]]*')) STORED,
+   ADD COLUMN search_text text GENERATED ALWAYS AS
+    (lower((content->>'title')||' '||(content->>'summary')||' '||(content->>'major')||' '||
+      (content->>'stack')||' '||(content->>'tags'))) STORED;
+  CREATE INDEX projects_tech ON projects USING gin(technologies);
+  CREATE INDEX projects_recent ON projects(updated DESC,position,id);
+  CREATE INDEX projects_public ON projects(position,id) WHERE status='published';
+  CREATE INDEX projects_zone_order ON projects(zone,position) WHERE status='published';
+  INSERT INTO schema_migrations(name) VALUES ('project-search-v1')
+ `)
+}

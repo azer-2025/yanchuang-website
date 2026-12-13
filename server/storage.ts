@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto'
+import {createReadStream} from 'node:fs'
 import {join} from 'node:path'
 import {access,copyFile,rename,rm} from 'node:fs/promises'
 import type {Response} from 'express'
@@ -20,4 +22,10 @@ export function localStorage(directory:string):MediaStorage{
   remove:id=>rm(path(id),{force:true}),
   exportTo:(id,destination)=>copyFile(path(id),destination)
  }
+}
+
+export async function hashFile(path:string){
+ const hash=createHash('sha256')
+ for await(const chunk of createReadStream(path))hash.update(chunk)
+ return hash.digest('hex')
 }

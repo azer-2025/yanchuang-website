@@ -44,9 +44,17 @@ async function run(){
   await pool.query('INSERT INTO media (id,name,mime,bytes) VALUES ($1,$2,$3,$4)',[fileId,'test.webp','image/webp',source.length])
   const data=structuredClone(original.data)
   data.contact.qr={kind:'image',name:'test.webp',id:fileId,src:'/api/files/'+fileId}
+  const {library,references,upload,changeMedia}=require('./dist/server/assets')
   const saved=await save(data,original.revision)
+  const manage=(id,action)=>changeMedia(id,{action},system)
+  await assert.rejects(manage(fileId,'trash'),{status:409})
+  assert.equal((await references(fileId))[0].title,'官网微信二维码')
   const copy=await createBackup('manual')
   const latest=await save(original.data,saved.revision)
+  await manage(fileId,'trash')
+  assert.equal((await library({view:'trash'})).stats.total,1)
+  await assert.rejects(manage(fileId,'purge'),{status:409})
+  await assert.rejects(save(data,latest.revision),{status:400})
   const target=path.join(root,'backups',copy.id,'uploads',fileId)
   const broken=Buffer.from(source)
   broken[broken.length-1]^=1
@@ -67,6 +75,24 @@ async function run(){
   const legacy=copy.id.slice('manual-'.length)
   fs.cpSync(path.join(root,'backups',copy.id),path.join(root,'backups',legacy),{recursive:true})
   assert.deepEqual((await restore(legacy,history.revision)).data,saved.data)
+  const post=async()=>{
+   const file=path.join(files,crypto.randomUUID())
+   fs.copyFileSync(path.join(__dirname,'../public/demo/project-demo.webm'),file)
+   return upload({path:file,mimetype:'video/webm',size:fs.statSync(file).size,originalname:'same.webm'},system)
+  }
+  const [one,two]=await Promise.all([post(),post()])
+  assert.equal(one.id,two.id)
+  assert.equal((await library({kind:'video',q:'SAME',view:'unused'})).stats.total,1)
+  assert.equal((await library({limit:1,page:200})).page,2)
+  await manage(one.id,'trash')
+  assert.equal((await post()).restored,true)
+  await manage(one.id,'trash')
+  await manage(one.id,'restore')
+  await manage(one.id,'trash')
+  await manage(one.id,'purge')
+  assert.equal(fs.existsSync(path.join(files,one.id)),false)
+  assert.equal((await library({view:'used'})).stats.total,1)
+  console.log('PASS media references, history, deduplication, filtering, trash, restore, purge')
   const autoPath=path.join(root,'backups',auto.id)
   for(let n=1;n<=14;n++){
    const name='auto-2020-01-'+String(n).padStart(2,'0')+'T00-00-00-000Z'

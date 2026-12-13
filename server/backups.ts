@@ -1,7 +1,7 @@
 import {audit,system,type Actor} from './audit'
 import {BadRequestException,ConflictException} from '@nestjs/common'
 import {createHash,randomUUID} from 'node:crypto'
-import {createReadStream} from 'node:fs'
+import {hashFile} from './storage'
 import {mkdir,writeFile,readFile,readdir,rename,rm,lstat,link,copyFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import type {PoolClient} from 'pg'
@@ -18,16 +18,11 @@ let failure=false
 const media=z.object({
  id:z.uuid(),name:z.string().max(220),mime:z.enum(['image/png','image/jpeg','image/webp','video/mp4','video/webm']),
  bytes:z.number().int().positive().max(200*1024*1024),created:z.coerce.date(),
- sha256:z.string().regex(/^[a-f0-9]{64}$/).optional()
+ trashed_at:z.coerce.date().nullish(),sha256:z.string().regex(/^[a-f0-9]{64}$/).optional()
 })
 const backup=z.object({revision:z.number().int().positive(),data:snapshot,media:z.array(media)})
 type Entry=z.infer<typeof media>
 const digest=(data:Buffer|string)=>createHash('sha256').update(data).digest('hex')
-async function hashFile(path:string){
- const hash=createHash('sha256')
- for await(const chunk of createReadStream(path))hash.update(chunk)
- return hash.digest('hex')
-}
 function invalid():never{throw new BadRequestException('备份不完整或未通过校验，请检查文件后再试。')}
 async function verifyFile(path:string,item:Entry){
  const info=await lstat(path)
@@ -179,9 +174,12 @@ export function restore(id:string,revision:number,who:Actor=system){
   if(!version)await repair(id,target.media)
   await capture(db,'before')
   for(const m of target.media){
-   await db.query(`INSERT INTO media(id,name,mime,bytes,created) VALUES ($1,$2,$3,$4,$5)
-    ON CONFLICT(id) DO NOTHING`,[m.id,m.name,m.mime,m.bytes,m.created])
+   await db.query(`INSERT INTO media(id,name,mime,bytes,created,sha256,trashed_at) VALUES ($1,$2,$3,$4,$5,$6,$7)
+    ON CONFLICT(id) DO UPDATE SET sha256=excluded.sha256,trashed_at=excluded.trashed_at`,[m.id,m.name,m.mime,m.bytes,m.created,m.sha256,m.trashed_at??null])
   }
+  // A history entry can reference a file which has since been moved to trash.
+  const needed=referenced(target.data).map(m=>m.id)
+  if(needed.length)await db.query('UPDATE media SET trashed_at=NULL WHERE id=ANY($1::uuid[])',[needed])
   const result=await saveWithin(db,target.data,revision)
   await audit(db,who,'backup','恢复数据',id+' → 版本 '+result.revision)
   return result

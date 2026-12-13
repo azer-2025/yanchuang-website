@@ -40,7 +40,12 @@ async function test(){
   const raw=fs.readFileSync(path.join(__dirname,'../public/media/obol/direction-pen.webp'))
   const fd=new FormData()
   fd.append('file',new Blob([raw],{type:'image/webp'}),'方向插图.webp')
-  const media=await call('admin/media',fd,201)
+  const {id:assetId,kind,name,src}=await call('admin/media',fd,201)
+  const media={id:assetId,kind,name,src}
+  const repeated=await call('admin/media',fd,201)
+  assert.ok(repeated.reused&&repeated.id===assetId)
+  await call('admin/media',undefined,401,false)
+  await call('admin/media/'+assetId+'/links',undefined,401,false)
   const file='files/'+media.id
   assert.deepEqual(await call(file),raw)
   await call(file,undefined,404,false)
@@ -49,6 +54,9 @@ async function test(){
   const data={...original,cases:[...original.cases,item]}
   state=await call('admin/content',{revision:state.revision,data});saved=true
   assert.equal(await visible(),false)
+  const links=await call('admin/media/'+assetId+'/links')
+  assert.ok(links.some(row=>row.title===item.title&&row.status==='draft'))
+  await call('admin/media/'+assetId,{action:'trash'},409,true,'PATCH')
   await call('admin/content',{revision:state.revision-1,data},409)
   item.status='published'
   state=await call('admin/content',{revision:state.revision,data})
@@ -56,7 +64,7 @@ async function test(){
   assert.deepEqual(await call(file,undefined,200,false),raw)
   const log=await call('admin/events?filter=content')
   assert.ok(log.rows.some(e=>e.action==='发布项目'&&e.ok))
-  assert.ok((await call('admin/events?filter=media')).rows.some(e=>e.action==='上传素材'))
+  assert.ok((await call('admin/events?filter=media')).rows.some(e=>e.action==='复用素材'))
   const single='admin/projects/'+id
   const detail=await call(single)
   assert.deepEqual(detail.project,item)

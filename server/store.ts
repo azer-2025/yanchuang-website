@@ -1,4 +1,4 @@
-import {migrateCatalog,replaceCatalog} from './catalog'
+import {installSearch,migrateCatalog,replaceCatalog} from './catalog'
 import {changes,installAudit,system,type Actor} from './audit'
 import {Pool,PoolClient} from 'pg'
 import {join} from 'node:path'
@@ -8,7 +8,7 @@ import {promisify} from 'node:util'
 import {BadRequestException,ConflictException} from '@nestjs/common'
 import {initial,check,referenced,Snapshot} from './content'
 
-import {localStorage} from './storage'
+import {localStorage,hashFile} from './storage'
 import {loadConfig} from './config.cjs'
 
 export const config=loadConfig()
@@ -63,16 +63,30 @@ export async function init(){
     SELECT item->>'id',pos,item FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS t(item,pos)`,[JSON.stringify(cases)])
   }
   await migrateCatalog(db)
+  await db.query('SET CONSTRAINTS ALL IMMEDIATE')
+  await installSearch(db)
+  await db.query(`
+   ALTER TABLE media ADD COLUMN IF NOT EXISTS sha256 text, ADD COLUMN IF NOT EXISTS trashed_at timestamptz;
+   CREATE INDEX IF NOT EXISTS media_digest ON media(sha256);
+   CREATE INDEX IF NOT EXISTS media_recent ON media(created DESC,id);
+   CREATE TABLE IF NOT EXISTS media_cleanup(id uuid PRIMARY KEY);
+   CREATE OR REPLACE VIEW media_links AS
+    SELECT pm.media_id,p.id AS project_id,p.content->>'title' AS title,p.status
+     FROM project_media pm JOIN projects p ON p.id=pm.project_id
+    UNION ALL
+    SELECT m.id,NULL,'官网微信二维码','published' FROM media m JOIN site s
+     ON s.settings#>>'{contact,qr,src}'='/api/files/'||m.id::text;
+  `)
+  for(const {id} of (await db.query('SELECT id FROM media WHERE sha256 IS NULL')).rows){
+   if(await storage.exists(id))await db.query('UPDATE media SET sha256=$2 WHERE id=$1',[id,await hashFile(join(files,id))])
+  }
   await db.query('DELETE FROM sessions WHERE expires<=now()')
  })
 }
-export async function read(admin=false,db:PoolClient|Pool=pool,summary=false){
- const source=summary?`(SELECT p.id,p.status,p.position,p.content || jsonb_build_object('blocks',coalesce(
-   (SELECT jsonb_agg(b.content ORDER BY b.position) FROM project_blocks b
-    WHERE b.project_id=p.id AND b.content->>'type' IN ('image','video')),'[]')) AS content FROM projects p) summaries`:'project_documents'
+export async function read(admin=false,db:PoolClient|Pool=pool){
  const {rows}=await db.query(`SELECT revision,settings,
   CASE WHEN $1 THEN (SELECT jsonb_object_agg(id,version) FROM projects) END AS versions,
-  COALESCE((SELECT jsonb_agg(content ORDER BY position) FROM ${source}
+  COALESCE((SELECT jsonb_agg(content ORDER BY position) FROM project_documents
    WHERE $1 OR status='published'),'[]') AS cases FROM site_settings`,[admin])
  const {settings,cases,revision,versions}=rows[0]
  return {revision:revision as number,data:{...settings,cases} as Snapshot,...(admin?{versions:versions??{}}:{})}
@@ -100,9 +114,9 @@ export async function validateFiles(db:PoolClient,data:Snapshot){
   const refs=referenced(data)
   if(!refs.length)return
   if(refs.some(m=>!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.test(m.id)))throw new BadRequestException('素材编号错误')
-  const records=(await db.query('SELECT id,mime FROM media WHERE id=ANY($1::uuid[])',[refs.map(m=>m.id)])).rows
+  const records=(await db.query('SELECT id,mime FROM media WHERE trashed_at IS NULL AND id=ANY($1::uuid[])',[refs.map(m=>m.id)])).rows
   for(const m of refs){
    if(m.src!=='/api/files/'+m.id||!records.some(f=>f.id===m.id&&f.mime.startsWith(m.kind+'/'))||!await storage.exists(m.id))
-    throw new BadRequestException('素材不存在，请重新上传')
+    throw new BadRequestException('素材不存在或已移入回收站，请恢复或重新上传')
   }
 }
