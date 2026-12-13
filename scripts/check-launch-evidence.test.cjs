@@ -119,7 +119,7 @@ test('every runtime entry and the dependency lock invalidate a prior approval',t
  assert.throws(()=>builtFiles(base))
 })
 
-test('fingerprints CLI binds v2 evidence to the exact staged bytes and refuses build drift',t=>{
+function stagedFixture(t){
  const {base,dir,put,emitted}=fixture(t)
  for(const file of ['release-plan.mjs','release-assets.mjs','check-launch-evidence.cjs'])
   put('scripts/'+file,fs.readFileSync(path.join(__dirname,file)))
@@ -135,6 +135,11 @@ test('fingerprints CLI binds v2 evidence to the exact staged bytes and refuses b
  fs.writeFileSync(path.join(dir,'content.json'),content)
  const run=(...args)=>spawnSync(process.execPath,[path.join(base,'scripts/check-launch-evidence.cjs'),...args],{
   env:{...process.env,YC_LAUNCH_EVIDENCE:evidence},encoding:'utf8',windowsHide:true})
+ return {base,dir,put,expected,evidence,content,run,sha}
+}
+
+test('fingerprints CLI binds v2 evidence to the exact staged bytes and refuses build drift',t=>{
+ const {base,put,expected,evidence,content,run,sha}=stagedFixture(t)
  const output=run('--fingerprints')
  assert.equal(output.status,0,output.stderr)
  const hashes=JSON.parse(output.stdout.split(/\r?\n/)[0])
@@ -155,4 +160,100 @@ test('fingerprints CLI binds v2 evidence to the exact staged bytes and refuses b
  const stale=run(arg)
  assert.equal(stale.status,1)
  assert.match(stale.stderr,/release manifest changed since build/)
+})
+
+function parityFixture(t){
+ const {base,dir,put,expected,evidence,content,run,sha}=stagedFixture(t)
+ const reviewedAt=new Date(Date.now()-60000).toISOString()
+ const approval={...record(),contentSha256:sha(content),buildSha256:expected,reviewedAt}
+ approval.recovery.restoredAt=reviewedAt
+ fs.writeFileSync(evidence,JSON.stringify(approval))
+ const target=path.join(dir,'private-target.json')
+ const approved=path.join(dir,'content.json')
+ const manifest='--expect-manifest='+expected
+ const arg='--target-export='+target
+ const verify=(...args)=>{
+  const result=run(...(args.length?args:[manifest,arg]))
+  assert.doesNotMatch(result.stdout+result.stderr,/private-target|SECRET|fixture_01|[a-f0-9]{64}|yc-evidence-/i)
+  return result
+ }
+ const blocked=(pattern,...args)=>{
+  const out=verify(...args)
+  assert.equal(out.status,1,out.stdout)
+  assert.match(out.stderr,pattern)
+ }
+ return {target,approved,base,put,manifest,arg,approval,evidence,content,verify,blocked}
+}
+
+test('operator CLI compares complete admin exports, not JSON layout or a public subset',t=>{
+ const {target,content,verify,blocked}=parityFixture(t)
+ const reordered=JSON.stringify(JSON.parse(content),(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+  ?Object.fromEntries(Object.entries(v).reverse()):v,2)
+ fs.writeFileSync(target,reordered)
+ const out=verify()
+ assert.equal(out.status,0,out.stderr)
+ assert.match(out.stdout,/supplied target export matches.*Live database and deployment NOT verified/)
+ assert.equal(fs.readFileSync(target,'utf8'),reordered)
+ for(const change of [
+  d=>d.cases[0].summary='SECRET published edit',
+  d=>d.cases[1].title='SECRET private edit',
+  d=>d.cases[0].status='draft',
+  d=>d.cases.reverse(),
+  d=>d.cases.pop(),
+  d=>d.contact.note='SECRET contact',
+  d=>d.cases[0].cover={id:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',kind:'image',name:'SECRET',
+   src:'/api/files/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'}
+ ]){
+  const data=JSON.parse(content)
+  change(data)
+  fs.writeFileSync(target,JSON.stringify(data))
+  blocked(/target content differs/)
+ }
+})
+
+test('operator CLI refuses stale approval, candidate byte drift or another release manifest',t=>{
+ const {target,content,manifest,arg,blocked,approval,evidence,approved,put}=parityFixture(t)
+ fs.writeFileSync(target,content)
+ blocked(/release manifest changed/,'--expect-manifest='+'0'.repeat(64),arg)
+ blocked(/expected --fingerprints/,arg)
+ blocked(/expected --fingerprints/,'--fingerprints',arg)
+ blocked(/expected --fingerprints/,manifest,'--target-export=')
+ fs.writeFileSync(evidence,JSON.stringify({...approval,reviewedAt:'2020-01-01T00:00:00.000Z'}))
+ blocked(/expired/)
+ fs.writeFileSync(evidence,JSON.stringify(approval))
+ fs.appendFileSync(approved,'\n')
+ blocked(/candidate changed/)
+ fs.writeFileSync(approved,content)
+ put('server/production.cjs','changed')
+ blocked(/candidate changed/)
+})
+
+test('operator CLI rejects unsafe, reused, stale and invalid target files without echoing input',t=>{
+ const {target,content,manifest,approved,base,blocked}=parityFixture(t)
+ const invalid=/target export missing, unsafe or invalid/
+ blocked(invalid)
+ blocked(invalid,manifest,'--target-export=relative.json')
+ blocked(invalid,manifest,'--target-export='+path.join(base,'dist/index.html'))
+ blocked(/separate export/,manifest,'--target-export='+approved)
+ const linked=target+'.alias'
+ fs.linkSync(approved,linked)
+ blocked(/separate export/,manifest,'--target-export='+linked)
+ fs.writeFileSync(target,content)
+ for(const offset of [-2*60000,60000]){
+  const date=new Date(Date.now()+offset)
+  fs.utimesSync(target,date,date)
+  blocked(/re-export target/)
+ }
+ for(const bad of ['SECRET bad JSON',JSON.stringify({data:JSON.parse(content)}),
+  JSON.stringify({...JSON.parse(content),ignored:'SECRET'}),Buffer.from([0xff,0xfe])]){
+  fs.writeFileSync(target,bad)
+  blocked(invalid)
+ }
+ const data=JSON.parse(content)
+ data.cases[1].title='SECRET validation error'
+ data.cases[1].category='nonexistent'
+ fs.writeFileSync(target,JSON.stringify(data))
+ blocked(invalid)
+ fs.truncateSync(target,12*1024*1024+1)
+ blocked(invalid)
 })

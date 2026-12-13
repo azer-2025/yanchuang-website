@@ -2,21 +2,30 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const {createHash}=require('node:crypto')
+const {isDeepStrictEqual}=require('node:util')
 const {reviewFingerprint}=require('./release-plan.mjs')
 const {snapshot,check,initial}=require('../server/dist/server/content')
 const evidenceVersion=2
 const root=fs.realpathSync(path.resolve(__dirname,'..'))
 const day=86400000
+const exportLimit=12*1024*1024
+const exportWindow=15*60*1000
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const sample=/待补充核实|示例历程|本示例用于理解项目|虚构演示案例|需求验证阶段的公司介绍示例|正式上线前需核实|可替换示例文案|尚未定稿/
 const upload=m=>m?.src==='/api/files/'+m?.id&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(m.id)
 
+function fullExport(raw){
+ const input=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))
+ const data=snapshot.parse(input)
+ check(data)
+ // Reject extra fields or coercion instead of silently comparing only a subset.
+ if(!isDeepStrictEqual(input,data))throw Error('Not a full, unmodified admin export')
+ return data
+}
+
 function contentProblems(raw){
  let data
- try{
-  data=snapshot.parse(JSON.parse(raw.toString('utf8')))
-  check(data)
- }catch{return ['content.json: invalid full admin export']}
+ try{data=fullExport(raw)}catch{return ['content.json: invalid full admin export']}
  const problems=[]
  if(!data.company.intro.trim()||!data.company.contact.trim()||
     data.company.timeline.trim()===initial().company.timeline.trim()||
@@ -54,6 +63,32 @@ function privateFile(file,limit){
  return fs.readFileSync(file)
 }
 
+// JSONB/browser key order and indentation can differ. Preserve every value, including
+// drafts, optional fields, media references and order within every array.
+function normalizedDigest(raw){
+ return digest(JSON.stringify(fullExport(raw),(_,value)=>{
+  if(!value||typeof value!=='object'||Array.isArray(value))return value
+  return Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]]))
+ }))
+}
+
+function targetProblems(candidate,raw,target,reviewedAt){
+ try{
+  const copy=privateFile(target,exportLimit)
+  const source=fs.lstatSync(candidate,{bigint:true})
+  const stat=fs.lstatSync(target,{bigint:true})
+  if(source.dev===stat.dev&&source.ino===stat.ino)
+   return ['target must be a separate export, not the approved file']
+  // A guard against a mistaken old download, not a proof of origin or freshness.
+  const modified=Number(stat.mtimeMs),age=Date.now()-modified
+  if(modified<Date.parse(reviewedAt)||age<0||age>exportWindow)
+   return ['re-export target content after approval and within the last 15 minutes']
+  if(normalizedDigest(copy)!==normalizedDigest(raw))
+   return ['target content differs from the approved export']
+  return []
+ }catch{return ['target export missing, unsafe or invalid']}
+}
+
 function evidenceProblems(record,hashes,now=Date.now()){
  const problems=[]
  const ref=value=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9._/-]{2,95}$/.test(value)&&
@@ -83,14 +118,21 @@ function evidenceProblems(record,hashes,now=Date.now()){
 function main(){
  const args=process.argv.slice(2)
  const expected=args[0]?.match(/^--expect-manifest=([0-9a-f]{64})$/)?.[1]
- if(args.length>1||args.length===1&&args[0]!=='--fingerprints'&&!expected)throw Error('Unexpected arguments')
+ const target=args[1]?.startsWith('--target-export=')?args[1].slice('--target-export='.length):null
+ if(args.length>2||args.length===2&&(!expected||!target)||
+    args.length===1&&args[0]!=='--fingerprints'&&!expected){
+  console.error('BLOCKED: expected --fingerprints or --expect-manifest=<sha256> [--target-export=<absolute file>].')
+  process.exitCode=1
+  return
+ }
  const evidence=process.env.YC_LAUNCH_EVIDENCE
  if(!evidence||!path.isAbsolute(evidence)){
   console.error('BLOCKED: set YC_LAUNCH_EVIDENCE to a private absolute path. See P0-12-14-readiness.md.')
   process.exitCode=1
   return
  }
- const raw=privateFile(path.join(path.dirname(evidence),'content.json'),12*1024*1024)
+ const candidate=path.join(path.dirname(evidence),'content.json')
+ const raw=privateFile(candidate,exportLimit)
  const {buildSha256,draft}=builtFiles()
  const hashes={version:evidenceVersion,contentSha256:digest(raw),buildSha256}
  const problems=contentProblems(raw)
@@ -100,13 +142,15 @@ function main(){
   console.log(JSON.stringify(hashes))
   console.log('Candidate fingerprints only. No sign-off checked.')
  }else{
-  const record=JSON.parse(privateFile(evidence,65536).toString('utf8'))
+  const record=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(privateFile(evidence,65536)))
   problems.push(...evidenceProblems(record,hashes))
+  if(target&&!problems.length)problems.push(...targetProblems(candidate,raw,target,record.reviewedAt))
  }
  if(problems.length){
   console.error('BLOCKED: '+problems.join('; '))
   process.exitCode=1
- }else if(args[0]!=='--fingerprints')console.log('PASS: candidate fingerprints and review references match. Operator must verify the evidence and deployed content.')
+ }else if(target)console.log('PASS: supplied target export matches the reviewed candidate. Live database and deployment NOT verified.')
+ else if(args[0]!=='--fingerprints')console.log('PASS: candidate fingerprints and review references match. Target content NOT checked.')
 }
 if(require.main===module){
  try{main()}catch{
