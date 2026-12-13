@@ -1,12 +1,12 @@
 import type {Case} from './prototype/model'
-import {ApiError,type Snapshot} from './studio/api'
+import type {Snapshot} from './studio/api'
+import {ApiError,requestJson,type Guard} from './request'
 
 const unavailable='服务暂时不可用，请稍后重试。'
 const maxAge=30*60*1000
 const listKey='yc:public:v2:showcase'
 const detailKey='yc:public:v1:detail'
 type Detail={project:Case}
-type Guard<T>=(value:unknown)=>value is T
 
 function isProject(value:unknown):value is Case{
  const item=value as Case|null
@@ -35,52 +35,26 @@ function write(key:string,value?:unknown){
  }catch{/* Quota or storage restrictions must not block a successful response. */}
 }
 
-async function attempt<T>(path:string,valid:Guard<T>,signal?:AbortSignal):Promise<T>{
- const controller=new AbortController()
- const abort=()=>controller.abort()
- signal?.addEventListener('abort',abort,{once:true})
- const timer=setTimeout(abort,6000)
+// A definitive response invalidates the matching cache. Only transient failures
+// may serve a validated, age-limited copy after the shared GET retry.
+async function load<T>(path:string,key:string|null,valid:Guard<T>,signal?:AbortSignal,id?:string){
  try{
-  const response=await fetch('/api/'+path,{signal:controller.signal,cache:'no-store'})
-  if(!response.ok)throw new ApiError(response.status===404?'项目不存在或尚未发布。':unavailable,response.status)
-  const value:unknown=await response.json()
-  if(!valid(value))throw new ApiError(unavailable,502)
-  return value
+  const value=await requestJson(path,{signal},{valid,timeout:6000,
+   message:status=>status===404?'项目不存在或尚未发布。':status===408?'请求超时，请稍后重试。':unavailable})
+  signal?.throwIfAborted()
+  if(key)write(key,value)
+  return {value,stale:false}
  }catch(error){
   signal?.throwIfAborted()
-  if(error instanceof ApiError)throw error
-  throw controller.signal.aborted?new ApiError('请求超时，请稍后重试。',408):new ApiError(unavailable,0)
- }finally{
-  clearTimeout(timer)
-  signal?.removeEventListener('abort',abort)
- }
-}
-
-// Network first. Retry transient failures once, never writes or authoritative client errors.
-async function load<T>(path:string,key:string|null,valid:Guard<T>,signal?:AbortSignal,id?:string){
- for(let attemptIndex=0;;attemptIndex++){
-  signal?.throwIfAborted()
-  try{
-   const value=await attempt(path,valid,signal)
-   signal?.throwIfAborted()
-   if(key)write(key,value)
-   return {value,stale:false}
-  }catch(error){
-   signal?.throwIfAborted()
-   if(!(error instanceof ApiError))throw error
-   if(error.status!==0&&error.status!==408&&error.status<500){
-    if(key&&(!id||read(key,valid)))write(key)
-    if(id&&error.status===404&&read(listKey,isSnapshot)?.data.cases.some(item=>item.id===id))write(listKey)
-    throw error
-   }
-   if(attemptIndex===0){
-    await new Promise(resolve=>setTimeout(resolve,350))
-    continue
-   }
+  if(!(error instanceof ApiError))throw error
+  if(!error.transient){
+   if(key&&(!id||read(key,valid)))write(key)
+   if(id&&error.status===404&&read(listKey,isSnapshot)?.data.cases.some(item=>item.id===id))write(listKey)
+  }else{
    const cached=key?read(key,valid):undefined
    if(cached!==undefined)return {value:cached,stale:true}
-   throw error
   }
+  throw error
  }
 }
 

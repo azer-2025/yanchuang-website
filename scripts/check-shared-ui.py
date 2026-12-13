@@ -26,8 +26,8 @@ def run(playwright, origin):
                 assert query.get("limit") == ["8"], query
                 queries.append(query)
                 q = query.get("q", [""])[0]
-                if q == "异常" and queries.count(query) == 1:
-                    return route.fulfill(status=503, json={"message": "稍后重试"})
+                if q == "异常" and queries.count(query) <= 2:
+                    return route.fulfill(status=503, json={"message": "INTERNAL_ONLY"})
                 items = [p for p in projects if q in p["title"]]
                 draft = sum(p["status"] == "draft" for p in items)
                 counts = dict(total=len(items), draft=draft, published=len(items)-draft, featured=0)
@@ -90,6 +90,8 @@ def run(playwright, origin):
         assert queries[-1]["page"] == ["1"]
         search.fill("异常")
         expect(page.get_by_role("alert")).to_contain_text("稍后重试")
+        assert "INTERNAL_ONLY" not in page.locator("body").inner_text()
+        assert queries.count(queries[-1]) == 2
         page.get_by_role("button", name="重试", exact=True).click()
         expect(page.get_by_text("没有匹配的项目")).to_be_visible()
         search.fill("")
@@ -99,6 +101,16 @@ def run(playwright, origin):
         expect(rows.first).to_contain_text("测试项目9")
         assert queries[-1]["status"] == ["draft"]
         assert not writes, writes
+
+        # Every write is intercepted and aborted by route_admin. A dropped response
+        # cannot tell us whether the batch committed; keep the selection, never replay.
+        draft = page.get_by_role("checkbox", name="选择项目：测试项目9", exact=True)
+        draft.check()
+        page.get_by_role("button", name="批量发布", exact=True).click()
+        page.get_by_role("dialog").get_by_role("button", name="确认发布", exact=True).click()
+        expect(page.get_by_role("alert")).to_contain_text("避免重复提交")
+        expect(draft).to_be_checked()
+        assert writes == ["PATCH"], writes
 
 
 if __name__ == "__main__":

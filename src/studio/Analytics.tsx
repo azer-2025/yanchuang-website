@@ -47,11 +47,11 @@ export function Analytics(){
   let active=true
   setFailed(false)
   setReport(undefined)
-  const timer=setTimeout(()=>{active=false;setFailed(true)},12000)
-  api<Report>('admin/analytics?days='+days).then(result=>{
+  const request=new AbortController()
+  api<Report>('admin/analytics?days='+days,undefined,'GET',request.signal).then(result=>{
    if(active)setReport(result)
-  }).catch(()=>{if(active)setFailed(true)}).finally(()=>clearTimeout(timer))
-  return ()=>{active=false;clearTimeout(timer)}
+  }).catch(()=>{if(active)setFailed(true)})
+  return ()=>{active=false;request.abort()}
  },[days,refresh])
  return <div className="yc-report">
   <div className="yc-report-tools">

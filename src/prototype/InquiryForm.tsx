@@ -1,5 +1,6 @@
 import {useEffect,useState,type FormEvent} from 'react'
 import {wechatId} from './WechatContact'
+import {ApiError,requestJson} from '../request'
 import './inquiry.css'
 
 export function InquiryForm(){
@@ -9,8 +10,10 @@ export function InquiryForm(){
  const [error,setError]=useState('')
  useEffect(()=>{
   const controller=new AbortController()
-  fetch('/api/inquiries/availability',{signal:controller.signal,credentials:'omit',cache:'no-store'})
-   .then(r=>r.ok?r.json():null).then(data=>setEnabled(data?.enabled===true)).catch(()=>{})
+  requestJson('inquiries/availability',{signal:controller.signal,credentials:'omit'},{
+   timeout:6000,message:()=>'留言暂不可用。',
+   valid:(x):x is {enabled:boolean}=>typeof (x as {enabled?:unknown}|null)?.enabled==='boolean'
+  }).then(data=>setEnabled(data.enabled)).catch(()=>{})
   return ()=>controller.abort()
  },[])
  async function send(event:FormEvent<HTMLFormElement>){
@@ -21,15 +24,17 @@ export function InquiryForm(){
   if(!wechat){setError('微信号需以字母开头，限 6 至 20 位字母、数字、下划线或短横线。');return}
   setBusy(true);setError('')
   try{
-   const response=await fetch('/api/inquiries',{
+   await requestJson('inquiries',{
     method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
     headers:{'Content-Type':'application/json','X-YC-Client':'studio'},
     body:JSON.stringify({wechat,topic:form.get('topic'),consent:form.has('consent')})
+   },{
+    timeout:15000,valid:(x):x is {received:true}=>(x as {received?:unknown}|null)?.received===true,
+    message:status=>status===429?'提交过于频繁，请 10 分钟后再试。':
+     status===400?'请检查微信号、咨询方向和联系授权。':'暂时无法确认是否收到。请勿重复提交，可直接通过微信咨询。'
    })
-   if(response.status===429){setError('提交过于频繁，请 10 分钟后再试。');return}
-   if(!response.ok||(await response.json()).received!==true)throw Error()
    setReceived(true)
-  }catch{setError('暂时无法确认是否收到，请稍后再试或直接通过微信咨询。')}
+  }catch(e){setError(e instanceof ApiError?e.message:'留言暂不可用，可直接通过微信咨询。')}
   finally{setBusy(false)}
  }
  if(!enabled)return null

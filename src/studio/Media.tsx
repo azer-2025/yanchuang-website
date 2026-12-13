@@ -151,7 +151,7 @@ export function Picker({kind,value,onChange,library=false}:{kind?:Media['kind'];
    const form=new FormData()
    form.append('file',file)
    const media=await api<Uploaded>('admin/media',form)
-   if(kind&&kind!==media.kind)throw Error('请选择匹配的素材类型')
+   if(kind&&kind!==media.kind){setError('请选择匹配的素材类型');return}
    const {id,name,src,kind:mediaKind}=media
    if(!library&&media.processingUnavailable)setNotice(originalOnly)
    onChange(library?media:{id,name,src,kind:mediaKind});setShow(false)
