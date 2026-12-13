@@ -12,7 +12,7 @@
     "build:server": "node server/node_modules/typescript/bin/tsc -p server",
     "start:prod": "node server/production.cjs",
     "test:config": "node --test server/config.test.cjs",
-    "test": "node --test server/config.test.cjs scripts/check-public-api.mjs && node scripts/check-navigation.mjs",
+    "test": "node --test server/config.test.cjs scripts/check-public-api.mjs scripts/check-studio-api.mjs && node scripts/check-navigation.mjs",
     "test:build": "node --test server/publicSite.test.cjs server/staticAssets.test.cjs server/publicBody.test.cjs && node scripts/check-release-assets.mjs",
     "test:integration": "node scripts/regression.cjs && node server/verify-analytics.cjs",
     "monitor": "node scripts/monitor.cjs",
