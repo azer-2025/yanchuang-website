@@ -1,7 +1,7 @@
 import {SiteLoading,SiteStatus} from '../siteStatus'
 import {useProjectPage} from './useProjectPage'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {Search, Layers, Code2, Compass, ChevronLeft, ChevronRight, ChevronDown, Check, ArrowRight, RotateCcw, ArrowUpRight, Pause, Play} from 'lucide-react'
+import {Search, Layers, Code2, Compass, ChevronDown, Check, ArrowRight, RotateCcw, ArrowUpRight, Pause, Play} from 'lucide-react'
 import {Database} from './model'
 import {getZones} from './BusinessZones'
 import {visitPage} from './navigation'
@@ -9,7 +9,8 @@ import './project-library.css'
 
 import {OceanStickyNav} from './OceanStickyNav'
 import {HomeHeading} from './HomeHeading'
-import {ProjectCard} from './ProjectDetail'
+import {ProjectCard} from './ProjectCard'
+import {Pager} from './Pager'
 const ocean=['/media/ocean/wave-surface.webp','/media/ocean/wave-underwater.webp','/ocean/coast-v05.webp']
 const photo=(n:number)=>ocean[n<3?n:6-n]
 const slides=[
@@ -72,20 +73,6 @@ function Panorama(){
  </div>
 }
 
-export function Pager({page,total,go}:{page:number;total:number;go:(n:number)=>void}){
- const first=Math.max(1,Math.min(page-2,total-4))
- const pages=Array.from({length:Math.min(5,total)},(_,i)=>first+i)
- return <nav className="kr-pages" aria-label="案例分页">
-  <button aria-label="上一页" disabled={page===1} onClick={()=>go(page-1)}><ChevronLeft/></button>
-  <div className="kr-segments" style={{'--index':page-first} as React.CSSProperties}>
-   {pages.map(n=><button key={n} aria-label={'第 '+n+' 页'} aria-current={page===n?'page':undefined} onClick={()=>go(n)}>{n}</button>)}
-  </div>
-  <button aria-label="下一页" disabled={page===total} onClick={()=>go(page+1)}><ChevronRight/></button>
-  {total>5&&<label>跳至<input key={page} aria-label="跳转页码" type="number" inputMode="numeric" min={1} max={total} defaultValue={page}
-   onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
-   onBlur={e=>{const n=e.currentTarget.valueAsNumber;if(Number.isInteger(n)&&n>=1&&n<=total)go(n);else e.currentTarget.value=String(page)}}/> / {total} 页</label>}
- </nav>
-}
 
 function FilterMenu({filter:f}:{filter:{icon:typeof Compass;name:string;value:string;options:{id:string;name:string}[];change:(v:string)=>void}}){
  const [expanded,set]=useState(false)

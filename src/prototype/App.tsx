@@ -1,21 +1,33 @@
 import {currentLocation,initializeNavigation,syncNavigation,visitPage} from './navigation';
-import {ObolHome,ObolNav} from './ObolHome';
-import {OceanHome} from './OceanHome';
-import {CasesPage} from './CaseBrowser';
-import {CaseArchive} from './CaseArchive';
-import {ProjectLibrary} from './ProjectLibrary';
 import {pageHead,publicRoute} from '../publicHead';
 import {usePublicAnalytics} from '../analytics';
-import {useState,useEffect,useRef} from 'react';
+import {lazy,Suspense,useState,useEffect,useRef,type ComponentType,type RefObject} from 'react';
 import type {Database,Case} from './model';
 import {ApiError} from '../studio/api';
 import {loadPublicProject} from '../publicApi';
 import {SiteBoundary,SiteFallbackNotice,SiteLoading,SiteStatus} from '../siteStatus';
 
-import {CaseDetail,caseTransition} from './ProjectDetail';
+import {caseTransition} from './caseTransition';
 import {SiteNav,Contact} from './Public';
 import {fragmentTarget,glideToHomeAnchor} from './home-anchor';
 import './prototype.css';
+
+// A rejected dynamic import is cached. Reload the document to get the current
+// asset names instead of repeatedly retrying the same broken module.
+function routePage<P extends object>(load:()=>Promise<ComponentType<P>>){
+ return lazy(async()=>{
+  try{return {default:await load()}}
+  catch{return {default:()=> <SiteStatus kind="error" title="页面资源加载失败" retryLabel="刷新页面"/>}}
+ })
+}
+const OceanHome=routePage(async()=> (await import('./OceanHome')).OceanHome)
+const CasesPage=routePage(async()=> (await import('./CaseBrowser')).CasesPage)
+const CaseArchive=routePage(async()=> (await import('./CaseArchive')).CaseArchive)
+const ProjectLibrary=routePage(async()=> (await import('./ProjectLibrary')).ProjectLibrary)
+const CaseDetail=routePage(async()=> (await import('./ProjectDetail')).CaseDetail)
+const dev=(import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV
+const ObolHome=dev?routePage(async()=> (await import('./ObolHome')).ObolHome):null
+const ObolNav=dev?routePage(async()=> (await import('./ObolHome')).ObolNav):null
 
 const publicOrigin=document.querySelector<HTMLMetaElement>('meta[name="yc-origin"]')?.content||''
 function updateHead(route:ReturnType<typeof publicRoute>,project?:Case){
@@ -61,13 +73,28 @@ function scrollToAnchor(hash: string) {
  fragmentTarget(hash)?.scrollIntoView({behavior:'instant'});
 }
 
+// Run only after Suspense commits the target DOM, even on a slow first visit.
+function RouteAnchor({href,oceanHome,handledAnchor}:{href:string;oceanHome:boolean;handledAnchor:RefObject<string|null>}){
+ useEffect(()=>{
+  if(handledAnchor.current===href){handledAnchor.current=null;return;}
+  if(!location.hash)return;
+  // Resolve home deep links before the hero starts fetching clips for the wrong viewport.
+  if(oceanHome && fragmentTarget(location.hash)){scrollToAnchor(location.hash);return;}
+  let timer:ReturnType<typeof setTimeout>;
+  const locate=()=>{timer=setTimeout(()=>scrollToAnchor(location.hash),100)};
+  if(document.readyState==='complete')locate();else window.addEventListener('load',locate,{once:true});
+  return()=>{clearTimeout(timer);window.removeEventListener('load',locate)};
+ },[href,oceanHome,handledAnchor]);
+ return null
+}
+
 export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailNotice?:boolean}){
  const [href,setHref]=useState(currentLocation),[transitioning,setTransitioning]=useState(false);
  const handledAnchor=useRef<string|null>(null);
  const transitionTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const route=new URL(location.origin+href);
  const {path,legacyAbout,library,detail,zone}=publicRoute(route.pathname,route.searchParams.get('view')==='all'||route.hash==='#case-results');
- const dev=(import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV;
+
  const oceanHome=path==='/'||dev&&path==='/ocean-preview'||legacyAbout;
  const obol=dev&&path==='/obol-preview';
  usePublicAnalytics(path,library);
@@ -125,28 +152,23 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
   window.addEventListener('popstate',pop);window.addEventListener('prototype-location-change',changed);document.addEventListener('click',click);
   return()=>{clearTimeout(transitionTimer.current);stopGlide?.();window.removeEventListener('popstate',pop);window.removeEventListener('prototype-location-change',changed);document.removeEventListener('click',click)};
  },[]);
- useEffect(()=>{
-  if(handledAnchor.current===href){handledAnchor.current=null;return;}
-  if(!location.hash)return;
-  // Resolve home deep links before the hero starts fetching clips for the wrong viewport.
-  if(oceanHome && fragmentTarget(location.hash)){scrollToAnchor(location.hash);return;}
-  let timer:ReturnType<typeof setTimeout>;
-  const locate=()=>{timer=setTimeout(()=>scrollToAnchor(location.hash),100)};
-  if(document.readyState==='complete')locate();else window.addEventListener('load',locate,{once:true});
-  return()=>{clearTimeout(timer);window.removeEventListener('load',locate)};
- },[href,oceanHome]);
  useEffect(()=>{if(legacyAbout)visitPage('/#about',true);},[legacyAbout]);
  let page;
  const guide=!!zone;
  if(oceanHome)page=<OceanHome db={db}/>;
- else if(obol)page=<ObolHome db={db}/>;
+ else if(obol&&ObolHome)page=<ObolHome db={db}/>;
  else if(library)page=<ProjectLibrary db={db}/>;
  else if(archive)page=<CaseArchive db={db}/>;
  else if(path==='/other'||zone)page=<CasesPage key={guide?"guide":path} db={db} zone={zone?.id}/>;
  else if(detail)page=<PublishedDetail key={detail} id={detail} db={db} showNotice={showDetailNotice}/>;
  else page=<SiteStatus kind="not-found" scope="section" title="没有找到这个页面"/>;
  const pageClass=obol?' obol-site':oceanHome?' home-v05 ocean-preview ocean-site':'';
- return <div className={'prototype-app'+pageClass}>{!detail&&!guide&&!library&&!archive&&!oceanHome&&(obol?<ObolNav/>:<SiteNav path={path} db={db}/>)}<main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage"><SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>{page}</SiteBoundary></main>{!detail&&!guide&&!library&&!archive&&!obol&&!oceanHome&&<Contact db={db}/>}<div className="sea-page-curtain" data-active={transitioning} aria-hidden="true"/></div>
+ return <div className={'prototype-app'+pageClass}>{!detail&&!guide&&!library&&!archive&&!oceanHome&&(obol&&ObolNav?<ObolNav/>:<SiteNav path={path} db={db}/>)}<main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage"><SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>
+  <Suspense fallback={<SiteLoading scope="section"/>}>
+   {page}
+   <RouteAnchor href={href} oceanHome={oceanHome} handledAnchor={handledAnchor}/>
+  </Suspense>
+ </SiteBoundary></main>{!detail&&!guide&&!library&&!archive&&!obol&&!oceanHome&&<Contact db={db}/>}<div className="sea-page-curtain" data-active={transitioning} aria-hidden="true"/></div>
 }
 
 

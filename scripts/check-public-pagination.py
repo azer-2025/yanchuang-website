@@ -19,6 +19,12 @@ projects = [dict(db["cases"][0], id=f"test-{i}", title=f"Fixture {i}", status="p
 snapshot = dict(revision=1, data=dict(db, cases=projects[:4], publishedByZone={"software": 13}))
 requests = []
 errors = []
+chunks = set()
+
+
+def check_chunks(*expected):
+    names = {"Studio", "OceanHome", "CaseArchive", "ProjectLibrary", "ProjectDetail", "CaseBrowser"}
+    assert chunks & names == set(expected), chunks
 
 
 def serve(route):
@@ -26,6 +32,8 @@ def serve(route):
     if url.netloc != "catalog.test":
         return route.abort()
     path = url.path
+    if path.startswith("/assets/") and path.endswith(".js"):
+        chunks.add(Path(path).name.split("-")[0])
     if path.startswith("/api/"):
         requests.append(path + "?" + url.query)
         if path == "/api/showcase":
@@ -61,6 +69,7 @@ with sync_playwright() as pw:
     page.goto(origin + "/cases?view=all&zone=software&category=system&tech=C%2B%2B", wait_until="domcontentloaded")
     cards = page.locator(".kr-card")
     expect(cards).to_have_count(6)
+    check_chunks("ProjectLibrary")
     assert any("page=1&limit=6&zone=software&category=system&tech=C%2B%2B" in r for r in requests)
     assert not any(r.startswith("/api/projects/") for r in requests)
     page.locator(".kr-segments button").last.click()
@@ -69,6 +78,7 @@ with sync_playwright() as pw:
     cards.locator("a").first.click()
     expect(page.locator(".kr-preview")).to_be_visible()
     assert "/api/projects/test-12?" in requests
+    check_chunks("ProjectLibrary", "ProjectDetail")
     page.go_back()
     expect(cards).to_have_count(1)
     assert "page=3" in page.url
@@ -83,14 +93,30 @@ with sync_playwright() as pw:
     search.fill("")
     expect(cards).to_have_count(6)
     page.set_viewport_size({"width": 390, "height": 844})
+    chunks.clear()
     page.goto(origin + "/other", wait_until="domcontentloaded")
     expect(page.locator(".p-case-grid > *")).to_have_count(6)
     page.locator(".kr-segments button").last.click()
     expect(page.locator(".p-case-grid > *")).to_have_count(1)
+    check_chunks("CaseBrowser")
     page.goto(origin + "/directions/software", wait_until="domcontentloaded")
     expect(page.locator('a[href="#case-results"] span').first).to_have_text("13")
+    chunks.clear()
     page.goto(origin + "/", wait_until="domcontentloaded")
     expect(page.locator("#home-intro")).to_be_visible()
+    check_chunks("OceanHome")
     assert not errors, errors
+
+    # Simulate a stale document requesting a route removed by a new deploy.
+    chunks.clear()
+    pattern = "**/assets/CaseArchive-*.js"
+    page.route(pattern, lambda route: route.fulfill(status=404))
+    page.goto(origin + "/cases", wait_until="domcontentloaded")
+    retry = page.get_by_role("button", name="刷新页面")
+    expect(retry).to_be_visible()
+    page.unroute(pattern)
+    retry.click()
+    expect(page.locator(".case-archive-layer[data-case-base=true]")).to_be_visible()
+    check_chunks("CaseArchive")
     browser.close()
     print("PASS: bounded showcase, pagination, facets, search, error, detail, Back, other, direction, home")

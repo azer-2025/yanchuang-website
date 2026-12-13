@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react'
-import {flushSync} from 'react-dom'
-import {ArrowUpRight,ChevronLeft,GraduationCap,X} from 'lucide-react'
+import {caseTransition} from './caseTransition'
+import {ProjectCard} from './ProjectCard'
+import {ArrowUpRight,ChevronLeft,X} from 'lucide-react'
 import {Case,Database,lines,mediaSource,rows,split} from './model'
 import {isZone,zonePath} from './business'
 import {returnToPreviousPage,visitPage} from './navigation'
@@ -9,65 +10,6 @@ import {projectImages,projectShowcaseMode} from './projectShowcase'
 import './project-library.css'
 
 const library='/cases?view=all'
-// Capture before the route unmounts. The browser keeps the outgoing pixels
-// while React lays out the incoming page at its final scroll position.
-export function caseTransition(direction:'open'|'close',update:()=>void,top=0){
- const commit=()=>{
-  flushSync(update)
-  window.scrollTo({top,behavior:'instant'})
- }
- const root=document.documentElement
- if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches){
-  commit()
-  return
- }
- root.dataset.caseTransition=direction
- const transition=document.startViewTransition(()=>{
-  commit()
-  const stage=document.querySelector('.sea-route-stage')
-  if(direction==='open'){
-   stage?.querySelector('.kr-main')?.setAttribute('data-flight','')
-   stage?.querySelector('.kr-preview')?.setAttribute('data-reveal','')
-  }else{
-   stage?.setAttribute('data-restored','')
-   stage?.querySelectorAll('.kr-grid,.kr form').forEach(el=>el.setAttribute('data-restored',''))
-  }
- })
- transition.finished.finally(()=>{
-  if(root.dataset.caseTransition===direction){
-   delete root.dataset.caseTransition
-   document.querySelectorAll('[data-flight]').forEach(el=>el.removeAttribute('data-flight'))
-  }
- })
-}
-
-export function ProjectCard({c,db}:{c:Case;db:Database}){
- const href='/cases/'+encodeURIComponent(c.id)
- return <article className="kr-card">
-  <a href={href} onClick={e=>{
-   if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
-   e.preventDefault()
-   const link=e.currentTarget
-   const dark=!!link.closest('[data-dark=true]')
-   const fromList=location.pathname==='/cases'
-   const source=fromList?location.pathname+location.search:history.state?.caseLibrary
-   const listY=fromList?scrollY:history.state?.caseListY
-   link.firstElementChild?.setAttribute('data-flight','')
-   caseTransition('open',()=>{
-    history.replaceState({...history.state,caseReturnY:scrollY},'')
-    history.scrollRestoration='manual'
-    visitPage(href)
-    history.scrollRestoration='auto'
-    history.replaceState({...history.state,caseLibrary:source,caseFromList:fromList,caseListY:listY,caseReturnY:null,caseDark:dark},'')
-   })
-  }}>
-   <Artwork c={c}/>
-   <small>{db.categories.find(k=>k.id===c.category)?.name||c.major}</small>
-   <section><strong>{c.title}</strong><p>{c.summary}</p><span><GraduationCap size={16}/>{c.major}</span><span>{split(c.stack).join(' · ')}</span></section>
-  </a>
- </article>
-}
-
 function ProjectContent({c}:{c:Case}){
  const images=projectImages(c)
  const player=c.blocks.filter(b=>b.type==='video'&&b.media&&mediaSource(b.media)).map(b=>{

@@ -1,5 +1,5 @@
 import {useProjectPage} from './useProjectPage';
-import {Pager} from './ProjectLibrary';
+import {Pager} from './Pager';
 import {SiteLoading,SiteStatus} from '../siteStatus';
 import {useState} from 'react';
 import {Database} from './model';
