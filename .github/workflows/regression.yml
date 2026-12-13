@@ -33,6 +33,8 @@ jobs:
       - run: pnpm test:integration
       - run: node --test scripts/monitor.test.cjs scripts/editor-draft.test.mjs scripts/check-contact.mjs scripts/check-launch-evidence.test.cjs server/previews.test.cjs
       - run: python scripts/check-public-pagination.py
+      - run: python scripts/check-project-sheet.py
+      - run: python scripts/check-editor-draft.py
       - run: node server/verify-migrations.cjs
       - run: node server/verify-cold-restore.cjs
       - run: node scripts/regression.cjs --roles-only
