@@ -60,9 +60,11 @@ async function main(){
   const cfg=require('../server/config.cjs').loadConfig()
   assert.ok(cfg.embedded&&cfg.root===root&&cfg.uploads===uploads)
   postgres('start')
+  const checkRoles=process.argv.includes('--roles-only')?await require('../server/verify-roles.cjs')(cfg):null
   api=spawn(node,['server/dist/server/main.js'],{stdio:'inherit',windowsHide:true})
   await ready(api,'http://127.0.0.1:'+apiPort)
   if(process.argv.includes('--catalog-capacity'))return await require('./catalog-capacity.cjs')(root,api)
+  if(checkRoles){await checkRoles();return}
   run('scripts/monitor.cjs')
   const {preview}=await import('vite')
   web=await preview()

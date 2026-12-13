@@ -1,3 +1,4 @@
+import {Accounts} from './Accounts'
 import {useEffect,useState} from 'react'
 import {ChevronLeft,ChevronRight,Monitor,Smartphone,RefreshCw,ShieldCheck,ShieldAlert} from 'lucide-react'
 import {api,readable} from './api'
@@ -50,6 +51,7 @@ export function Security(){
  }
  return <div className="yc-security">
   {modal}
+  <Accounts refresh={refresh}/>
   <section>
    <div className="yc-inline"><h2>登录会话</h2>
     <button aria-label="刷新会话和日志" onClick={()=>{tell('');refresh()}}><RefreshCw/>刷新</button>

@@ -227,24 +227,36 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
 }
 export default function Studio(){
  const [snap,set]=useState<ProjectPage|null>(),[problem,report]=useState('')
+ const [analyst,identify]=useState('')
  async function load(){
-  try{set(await readPage(projectPath()))}
+  try{
+   const user=await api<{role:string,name:string}>('admin/session')
+   if(user.role==='analyst'){identify(user.name);set(null);report('');return}
+   identify('')
+   set(await readPage(projectPath()))
+  }
   catch(e){if(e instanceof ApiError&&e.status===401)set(null);else report(readable(e))}
  }
  useEffect(()=>{
   document.title='研创亦行 · 管理中心'
-  const expired=()=>{clearEditorDrafts();set(null)}
+  const expired=()=>{clearEditorDrafts();identify('');set(null)}
   window.addEventListener('yc-expired',expired)
   load()
   return ()=>window.removeEventListener('yc-expired',expired)
  },[])
  useEffect(()=>{
-  if(!snap)return
-  const check=()=>{if(!document.hidden)void api('admin/session').catch(()=>{})}
+  if(!snap&&!analyst)return
+  const check=()=>{if(!document.hidden)void api<{name:string}>('admin/session').then(user=>{if(user.name!==(analyst||'admin'))location.reload()}).catch(()=>{})}
   const timer=setInterval(check,60000)
   window.addEventListener('focus',check)
   return ()=>{clearInterval(timer);window.removeEventListener('focus',check)}
- },[snap])
+ },[snap,analyst])
+ if(analyst)return <div className="yc"><main className="yc-view">
+  <div className="yc-head"><h1>经营统计</h1><span>{analyst} · 只读</span>
+   <button onClick={async()=>{try{await api('logout',{});window.dispatchEvent(new Event('yc-expired'));report('')}catch(e){report(readable(e))}}}>退出登录</button>
+  </div>
+  {problem&&<p role="alert">{problem}</p>}<Analytics/>
+ </main></div>
  return <div className="yc">{problem?<div className="yc-empty">{problem}<button onClick={()=>location.reload()}>重试</button></div>:snap===undefined?null:
   snap?<Workspace snap={snap} refresh={set} logout={async()=>{try{await api('logout',{});window.dispatchEvent(new Event('yc-expired'))}catch(e){report(readable(e))}}}/>:<Login done={load}/>}</div>
 }

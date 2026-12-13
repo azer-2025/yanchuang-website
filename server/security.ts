@@ -15,13 +15,23 @@ const digest=(text:string)=>createHash('sha256').update(text).digest('hex')
 const session=(req:Request)=>digest(req.headers.cookie?.match(/(?:^|;\s*)yc_session=([a-f0-9]{64})(?:;|$)/)?.[1]||'')
 const password=z.string().min(1).max(128)
 const unauthorized=()=>new UnauthorizedException('登录已过期，请重新登录')
+async function identity(req:Request){
+ const {rows}=await pool.query<{name:string,role:'owner'|'analyst',id:string}>(`
+  SELECT a.name,a.role,s.id FROM sessions s JOIN admins a ON a.name=s.account
+  WHERE s.token=$1 AND s.expires>now() AND a.enabled`,[session(req)])
+ return rows[0]
+}
 export async function authorized(req:Request){
- return !!(await pool.query("SELECT 1 FROM sessions WHERE token=$1 AND account='admin' AND expires>now()",[session(req)])).rowCount
+ return (await identity(req))?.role==='owner'
 }
 export class AdminOnly{
  async canActivate(ctx:ExecutionContext){
   const http=ctx.switchToHttp()
-  if(!await authorized(http.getRequest()))throw unauthorized()
+  const req=http.getRequest<Request>()
+  const user=await identity(req)
+  if(!user)throw unauthorized()
+  if(user.role!=='owner'&&!(user.role==='analyst'&&req.method==='GET'&&
+    ['/api/admin/session','/api/admin/analytics'].includes(req.path)))throw new ForbiddenException('此账号仅可查看经营统计')
   http.getResponse().locals.authenticated=true
   return true
  }
@@ -47,9 +57,9 @@ async function reserve(req:Request,username:string,action:string){
  if(!hits)throw new HttpException('操作过于频繁，请在一分钟后重试',429)
  return who
 }
-async function issue(db:PoolClient,req:Request){
+async function issue(db:PoolClient,req:Request,account="admin"){
  const token=randomBytes(32).toString('hex')
- const who=actor(req)
+ const who=actor(req,account)
  await db.query('DELETE FROM sessions WHERE token=$1',[session(req)])
  await db.query(`INSERT INTO sessions(token,account,expires,started,ip,device)
   VALUES ($1,$2,now()+interval '12 hours',now(),$3,$4)`,[digest(token),who.account,who.ip,who.device])
@@ -60,16 +70,17 @@ export class AuthApi{
  @Post('login')
  async login(@Body() body:unknown,@Req() req:Request,@Res({passthrough:true}) res:Response){
   const input=parse(z.object({username:z.string().max(80),password}),body)
-  const who=await reserve(req,input.username,'登录')
-  const admin=(await pool.query("SELECT digest FROM admins WHERE name='admin'")).rows[0]
-  if(!await verify(input.password,admin.digest)||input.username!=='admin'){
+  await reserve(req,input.username,'登录')
+  const admin=(await pool.query("SELECT name,digest,enabled FROM admins WHERE name IN ('admin',$1) ORDER BY (name=$1) DESC LIMIT 1",[input.username])).rows[0]
+  const who=actor(req,admin.name===input.username?admin.name:'未知账号')
+  if(!await verify(input.password,admin.digest)||admin.name!==input.username||!admin.enabled){
    await audit(pool,who,'auth','登录失败','账号或密码错误',false)
    throw new UnauthorizedException('账号或密码错误')
   }
   const token=await transaction(async db=>{
-   const valid=await db.query("SELECT 1 FROM admins WHERE name='admin' AND digest=$1 FOR SHARE",[admin.digest])
+   const valid=await db.query("SELECT 1 FROM admins WHERE name=$2 AND enabled AND digest=$1 FOR SHARE",[admin.digest,admin.name])
    if(!valid.rowCount)throw unauthorized()
-   const token=await issue(db,req)
+   const token=await issue(db,req,admin.name)
    await db.query('DELETE FROM login_limits WHERE bucket=$1',['登录:'+who.ip+':'+digest(input.username)])
    await audit(db,who,'auth','登录成功')
    return token
@@ -80,8 +91,9 @@ export class AuthApi{
  @Post('logout')
  async logout(@Req() req:Request,@Res({passthrough:true}) res:Response){
   await transaction(async db=>{
-   if((await db.query('DELETE FROM sessions WHERE token=$1',[session(req)])).rowCount)
-    await audit(db,actor(req),'auth','退出登录')
+   const ended=await db.query('DELETE FROM sessions WHERE token=$1 RETURNING account',[session(req)])
+   if(ended.rowCount)
+    await audit(db,actor(req,ended.rows[0].account),'auth','退出登录')
   })
   res.clearCookie(cookie,options)
   return {ok:true}
@@ -114,11 +126,35 @@ export class SecurityApi{
   if(!config.production)await rm(join(root,'初始登录.txt'),{force:true}).catch(()=>console.warn('旧初始登录文件清理失败'))
   return {ok:true}
  }
+ @Get('accounts')
+ async accounts(){
+  return (await pool.query('SELECT name,role,enabled FROM admins ORDER BY name')).rows
+ }
+ @Post('accounts')
+ async manage(@Req() req:Request,@Body() body:unknown){
+  const name=z.string().regex(/^[a-z][a-z0-9_-]{2,31}$/).refine(value=>value!=='admin')
+  const secret=password.refine(value=>value.trim().length>=12)
+  const change=parse(z.discriminatedUnion('action',[
+   z.strictObject({action:z.literal('create'),name,password:secret}),
+   z.strictObject({action:z.literal('reset'),name,password:secret}),
+   z.strictObject({action:z.literal('disable'),name})
+  ]),body)
+  const digest=change.action==='disable'?null:await hash(change.password)
+  return transaction(async db=>{
+   const result=change.action==='create'
+    ?await db.query('INSERT INTO admins(name,digest) VALUES($1,$2) ON CONFLICT DO NOTHING',[change.name,digest])
+    :await db.query(`UPDATE admins SET digest=coalesce($2,digest),enabled=($2::text IS NOT NULL)
+      WHERE name=$1 AND role='analyst'`,[change.name,digest])
+   if(!result.rowCount)throw new BadRequestException('账号已存在或不可修改')
+   await db.query('DELETE FROM sessions WHERE account=$1',[change.name])
+   await audit(db,actor(req),'auth',{create:'新增统计账号',reset:'重设密码并启用',disable:'停用统计账号'}[change.action],change.name)
+   return {ok:true}
+  })
+ }
  @Get('session') async active(@Req() req:Request){
-  // Scope local drafts to the public session UUID, never the login credential.
-  const {rows}=await pool.query('SELECT id FROM sessions WHERE token=$1 AND expires>now()',[session(req)])
-  if(!rows.length)throw unauthorized()
-  return {ok:true,draftScope:rows[0].id?digest('editor:'+rows[0].id):undefined}
+  const user=await identity(req)
+  if(!user)throw unauthorized()
+  return {ok:true,name:user.name,role:user.role,draftScope:user.id?digest('editor:'+user.id):undefined}
  }
  @Get('sessions')
  async sessions(@Req() req:Request){

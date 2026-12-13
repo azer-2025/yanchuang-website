@@ -70,7 +70,7 @@ def check_dashboard(playwright, browser, origin):
             requests.append(parse_qs(path.query)["days"][0])
             route.fulfill(json=fixtures)
         elif path.path.endswith("/session"):
-            route.fulfill(json={"ok": True, "role": "owner", "draftScope": "fixture-admin-scope"})
+            route.fulfill(json={"ok": True, "role": "owner", "name": "admin", "draftScope": "fixture-admin-scope"})
         else:
             cases = snapshot["data"]["cases"]
             published = sum(row.get("status") == "published" for row in cases)

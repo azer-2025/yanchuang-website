@@ -39,6 +39,8 @@ def run(playwright, origin):
                                         page=current, pages=pages, total=len(matches),
                                         counts=counts, byZone={"software": 8}, byCategory={"example": 9},
                                         data=dict(cases=rows, categories=[dict(id="example", name="测试", zone="software")])))
+            elif path.path.endswith("/session"):
+                route.fulfill(json={"ok": True, "role": "owner", "name": "admin"})
             else:
                 route.fulfill(json={"ok": True})
 
