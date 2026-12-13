@@ -1,3 +1,4 @@
+import {clearEditorDrafts} from './editorDraft'
 import {wechatId} from '../prototype/WechatContact';
 import {Select} from './Select'
 import {useState} from 'react'
@@ -75,7 +76,8 @@ export function Account({db,save}:FormProps){
     e.preventDefault()
     const form=e.currentTarget, input=new FormData(form)
     if(input.get('next')!==input.get('repeat'))return tell('两次输入的新密码不一致')
-    try{await api('admin/password',{current:input.get('current'),next:input.get('next')});form.reset();tell('密码已更新，其他会话已退出。')}catch(err){tell(readable(err))}
+    if(!await ask('更新密码？','更新后将清除本机所有标签页里尚未提交的草稿。请先保存需要保留的项目。','更新密码'))return
+    try{await api('admin/password',{current:input.get('current'),next:input.get('next')});clearEditorDrafts();form.reset();tell('密码已更新，其他会话已退出。')}catch(err){tell(readable(err))}
    }}>
     <label>当前密码<input required name="current" type="password" autoComplete="current-password"/></label>
     <label>新密码（至少 12 位）<input name="next" type="password" minLength={12} required autoComplete="new-password"/></label>
