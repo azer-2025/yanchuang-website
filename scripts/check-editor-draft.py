@@ -24,7 +24,7 @@ def serve(route):
             writes.append((route.request.method, path))
             return route.fulfill(json={"ok": True})
         if path == "/api/admin/session":
-            return route.fulfill(json=dict(name="admin", role="owner", draftScope=key["draftScope"]))
+            return route.fulfill(json=dict(ok=True, name="admin", role="owner", draftScope=key["draftScope"]))
         if path == "/api/admin/projects":
             return route.fulfill(json=page_data)
         if path == "/api/admin/draft-key":

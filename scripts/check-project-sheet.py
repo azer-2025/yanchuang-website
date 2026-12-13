@@ -30,7 +30,8 @@ def serve(route):
         rows = projects[(page-1)*limit:page*limit]
         return route.fulfill(json=dict(data=dict(categories=[category], cases=rows), revision=1,
                                        counts=dict(total=27, published=0, draft=27, featured=0),
-                                       page=page, total=27, pages=(27+limit-1)//limit))
+                                       page=page, total=27, pages=(27+limit-1)//limit,
+                                       byZone={"software":27}, byCategory={"demo":27}))
     if url.path == "/api/admin/projects/import":
         body = req.post_data_json
         requests.append(body)
