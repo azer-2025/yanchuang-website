@@ -1,5 +1,6 @@
 import {useId, useMemo, useState} from 'react';
-import {ArrowUp, Copy} from 'lucide-react';
+import {ArrowUp} from 'lucide-react';
+import {WechatContact, wechatId} from './WechatContact';
 import qrcode from 'qrcode-generator';
 import {mediaSource, type Database} from './model';
 import {businessZones, zonePath} from './business';
@@ -7,10 +8,9 @@ import {OceanMark} from './OceanStickyNav';
 
 export function ShipcraftFooter({contact}: {contact: Database['contact']}) {
   const editorPalette = useId();
-  const image = mediaSource(contact.qr);
+  const image = contact.qr?.kind === 'image' ? mediaSource(contact.qr) : undefined;
   const [failed, setFailed] = useState<string>();
-  const [copyResult, setCopyResult] = useState('');
-  const wechat = contact.wechat?.trim();
+  const wechat = wechatId(contact.wechat);
   const showWechat = !!image && image !== failed;
   const website = useMemo(() => {
     const code = qrcode(0, 'M');
@@ -18,16 +18,6 @@ export function ShipcraftFooter({contact}: {contact: Database['contact']}) {
     code.make();
     return code.createDataURL(6, 24);
   }, []);
-
-  async function copyWechat() {
-    if (!wechat) return;
-    try {
-      await navigator.clipboard.writeText(wechat);
-      setCopyResult('微信号已复制');
-    } catch {
-      setCopyResult('请长按或选中微信号复制');
-    }
-  }
 
   return (
     <footer id="contact" className="home-footer home-section">
@@ -39,12 +29,9 @@ export function ShipcraftFooter({contact}: {contact: Database['contact']}) {
               <p className="site-section-copy">刚拿到任务书，还是已经做出了一版？把题目、学校要求和目前最想解决的问题发给我们。手头有代码、图纸、老师反馈或运行截图，也可以一起发来。</p>
               <p className="site-section-copy">我们会先和你确认当前进度、需要解决的问题和截止时间，再一起梳理优先要做的事。</p>
             </div>
-            <a className="contact-cta site-action-label" href="#footer-contact">扫码咨询 <span aria-hidden="true">↗</span></a>
-            {wechat && <div className="contact-wechat">
-              <span>微信号 {wechat}</span>
-              <button type="button" className="home-action" onClick={copyWechat}><Copy size={16} />复制微信号</button>
-              <span role="status">{copyResult}</span>
-            </div>}
+            {showWechat ? <a className="contact-cta site-action-label" href="#footer-contact">扫码咨询 <span aria-hidden="true">↗</span></a>
+              : !wechat && <p role="status">{image ? '微信二维码加载失败，请稍后再试。' : '暂未开通微信咨询。'}</p>}
+            {wechat && <WechatContact key={wechat} id={wechat} />}
           </div>
           <svg width="0" height="0" style={{position: 'absolute'}} aria-hidden="true" focusable="false">
             <defs>
@@ -84,7 +71,7 @@ export function ShipcraftFooter({contact}: {contact: Database['contact']}) {
             <figcaption>
               <strong>{showWechat ? '微信扫码咨询' : '网页二维码'}</strong>
               <span>{showWechat ? contact.note || '打开微信扫一扫，添加后发来你的题目和进度。'
-                : wechat ? '扫码查看网页，咨询请添加微信号。' : '仅打开网页，暂未开通微信咨询。'}</span>
+                : wechat ? '扫码查看网页，咨询请添加微信号。' : '仅打开网页，不是微信咨询二维码。'}</span>
             </figcaption>
           </figure>
           <a className="home-top" href="#home-intro" aria-label="返回顶部"><ArrowUp size={20}/></a>

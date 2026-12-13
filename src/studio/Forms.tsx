@@ -1,3 +1,4 @@
+import {wechatId} from '../prototype/WechatContact';
 import {Select} from './Select'
 import {useState} from 'react'
 import {Plus,Trash2,Save,Download,Import} from 'lucide-react'
@@ -30,6 +31,7 @@ export function Configuration({db,save,tab}:FormProps&{tab:string}){
   <Field name="关于我们（首页展示第一段）" rows={5} value={company.intro} change={intro=>set({...data,company:{...company,intro}})}/>
   <h2>微信咨询</h2>
   <Field name="微信号" value={contact.wechat} change={wechat=>set({...data,contact:{...contact,wechat}})}/>
+  {contact.wechat.trim() && !wechatId(contact.wechat) && <p role="alert">此微信号不会在前台展示。请输入 6 至 20 位，以字母开头，仅用字母、数字、下划线或短横线。</p>}
   <Field name="扫码提示" value={contact.note} change={note=>set({...data,contact:{...contact,note}})}/>
   <p>微信二维码</p><Picker kind="image" value={contact.qr} onChange={qr=>set({...data,contact:{...contact,qr}})}/>
  </>:<>

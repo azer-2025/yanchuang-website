@@ -26,7 +26,7 @@ function ReportView({report}:{report:Report}){
     <strong>{daily.reduce((sum,item)=>sum+item[key],0).toLocaleString('zh-CN')}</strong></div>)}
   </div>
   <p>按北京时间统计。同一浏览器当日去重，跨日累加；禁用存储时仅在当前页面内去重。仅统计已上报的访问。</p>
-  <Table title="每日趋势" columns={['日期','访客','浏览','案例浏览','搜索','无结果','咨询点击','二维码']}
+  <Table title="每日趋势" columns={['日期','访客','浏览','案例浏览','搜索','无结果','咨询点击','二维码展示']}
    rows={daily.map(d=>[d.day,d.visitors,d.views,d.details,d.searches,d.empty,d.clicks,d.qr])}/>
   <div className="yc-report-pair">
    <Table title="方向页浏览排行" columns={['专业方向','浏览','咨询点击']} rows={directions.map(p=>[label(p),p.views,p.clicks])}/>
@@ -34,9 +34,9 @@ function ReportView({report}:{report:Report}){
   </div>
   <Table title="搜索词与无结果搜索" columns={['关键词','搜索','无结果']} rows={terms.map(t=>[t.topic,t.searches,t.empty])}/>
   <p>仅统计预设技术词，其他输入统一归为“其他”，不保存原始搜索内容。</p>
-  <Table title="各页面咨询转化" columns={['页面','浏览','访客人日','咨询点击','咨询人日','咨询转化率','二维码']}
+  <Table title="各页面咨询入口点击" columns={['页面','浏览','访客人日','咨询点击','点击人日','入口点击率','二维码展示']}
    rows={pages.map(p=>[label(p),p.views,p.visitors,p.clicks,p.converted,p.visitors?(100*p.converted/p.visitors).toFixed(1)+'%':'—',p.qr])}/>
-  <p>咨询转化率 = 当天浏览并点击该页咨询入口的访客人日 ÷ 该页访客人日。重复点击只增加点击数，不代表实际成交。微信二维码加载成功且至少一半进入可视区，每次浏览最多计一次，不代表扫码。</p>
+  <p>入口点击率 = 当天浏览并点击该页咨询入口的访客人日 ÷ 该页访客人日。重复点击只增加点击数。复制微信号仅在本机完成，不上报。点击和展示均不代表实际添加好友、咨询或成交。微信二维码加载成功且至少一半进入可视区，每次浏览最多计一次，不代表扫码。</p>
  </>
 }
 
