@@ -1,3 +1,4 @@
+import {ProjectSheet} from './ProjectSheet'
 import {BulkProjects} from './BulkProjects'
 import {InquiryInbox} from './InquiryInbox'
 import {Analytics} from './Analytics'
@@ -184,6 +185,7 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
   <>
    <div className="yc-inline yc-filters"><div className="yc-search"><Search/><input placeholder="搜索项目、专业或技术" maxLength={240} value={q} onChange={e=>{search(e.target.value);go(1)}}/></div>
    <Select label="筛选专业方向" value={zone} options={[{id:'',name:'全部方向'},...zones]} onChange={id=>{select(id);go(1)}}/></div>
+   <ProjectSheet key={listKey+':'+snap.revision} snap={snap} commit={commit} pending={pending}/>
    <div ref={segments} className="yc-segments">{counts.map(([key,total])=><button aria-pressed={mode===key} key={key} onClick={()=>{filter(key);go(1)}}>{key} {pending?'…':total}</button>)}</div>
   </>}
   <BulkProjects key={listKey+':'+snap.revision} rows={rows} snap={snap} commit={commit} overview={overview}>{(c,checkbox)=><div className="yc-row" key={c.id}>{checkbox}

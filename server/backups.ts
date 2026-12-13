@@ -157,6 +157,9 @@ async function historyAt(db:PoolClient,revision:number,current:number){
   if(entry.delta==='project'){
    data.cases=data.cases.filter(c=>c.id!==entry.id)
    if(entry.previous)data.cases.splice(entry.index,0,entry.previous)
+  }else if(entry.delta==='inserted'){
+   const added=new Set<string>(entry.ids)
+   data.cases=data.cases.filter(item=>!added.has(item.id))
   }else if(entry.delta==='statuses'){
    const old=new Map<string,{id:string;status:'draft'|'published';updated:string}>()
    for(const item of entry.previous)old.set(item.id,item)

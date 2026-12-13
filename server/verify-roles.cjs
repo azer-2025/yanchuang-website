@@ -42,7 +42,7 @@ module.exports=async function prepareRoles(cfg){
   await request(staff,'admin/analytics?days=7',200)
   for(const page of ['accounts','projects','content','backups','media','events','sessions','inquiries'])
    await request(staff,'admin/'+page,403)
-  for(const page of ['password','revoke','restore','accounts','projects','media'])
+  for(const page of ['password','revoke','restore','accounts','projects','projects/import','media'])
    await request(staff,'admin/'+page,403,{})
   await request(staff,'admin/inquiries/1',403,{from:'new',status:'closed'},'PATCH')
   await manage({action:'reset',name,password:next})

@@ -20,6 +20,7 @@
     "db:stop": "node server/postgres.cjs stop"
   },
   "dependencies": {
+    "fflate": "0.8.4",
     "glisse": "^1.0.2",
     "lucide-react": "^1.88.0",
     "qrcode-generator": "1.4.4",

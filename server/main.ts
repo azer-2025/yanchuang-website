@@ -1,5 +1,6 @@
 import 'reflect-metadata'
 import {listProjects,showcase} from './search'
+import {importProjects} from './projectSheet'
 import {batchStatus,detail,mutate,updateSettings} from './projects'
 import {changeMedia,cleanRemoved,library,references,upload} from './assets'
 import {cachedPreview,preview} from './previews'
@@ -46,6 +47,7 @@ class AdminApi{
  @Get('analytics') report(@Query() query:unknown){return analyticsReport(query)}
  @Get('projects') projects(@Query() query:unknown){return listProjects(query,true)}
  @Get('projects/:id') project(@Param('id') id:string){return detail(id,true)}
+ @Post('projects/import') import(@Body() body:unknown,@Req() req:Request){return importProjects(body,actor(req))}
  @Post('projects') create(@Body() body:unknown,@Req() req:Request){return mutate('create','',body,actor(req))}
  @Put('projects/:id') edit(@Param('id') id:string,@Body() body:unknown,@Req() req:Request){
   return mutate('update',id,body,actor(req))
