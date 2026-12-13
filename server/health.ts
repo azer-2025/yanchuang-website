@@ -1,15 +1,33 @@
 import {Controller,Get,Header,ServiceUnavailableException} from '@nestjs/common'
-import {access,stat} from 'node:fs/promises'
+import {access,stat,statfs} from 'node:fs/promises'
 import {constants} from 'node:fs'
-import {pool,files} from './store'
+import {config,pool,files} from './store'
+
+async function uploadsReady(){
+ await access(files,constants.R_OK|constants.W_OK|constants.X_OK)
+ if(!(await stat(files)).isDirectory())return false
+ const disk=await statfs(files,{bigint:true})
+ // Use space available to this process, never blocks reserved for root.
+ // Windows and some other filesystems report no inode accounting (files=0).
+ return disk.bsize>0n&&disk.bavail>0n&&disk.bavail<=disk.blocks&&
+  disk.bavail*disk.bsize>=BigInt(config.healthMinFreeMiB)*1024n*1024n&&
+  (disk.files===0n||disk.ffree>0n)
+}
+
+async function databaseReady(){
+ // A readable standby or SELECT-only role cannot save settings or accept media.
+ // Probe without a write transaction, row locks or a synthetic content change.
+ const query={text:`SELECT NOT pg_is_in_recovery()
+  AND current_setting('transaction_read_only')='off'
+  AND has_table_privilege('site','UPDATE')
+  AND has_table_privilege('media','INSERT') AS writable
+  FROM site WHERE id=1`,query_timeout:2000}
+ const result=await pool.query(query)
+ return result.rowCount===1&&result.rows[0]?.writable===true
+}
 
 async function check(){
- const query={text:'SELECT 1 FROM site WHERE id=1',query_timeout:2000}
- const [database,storage]=await Promise.allSettled([
-  pool.query(query)
-   .then(result=>result.rowCount===1),
-  access(files,constants.R_OK|constants.W_OK).then(()=>stat(files)).then(info=>info.isDirectory())
- ])
+ const [database,storage]=await Promise.allSettled([databaseReady(),uploadsReady()])
  const db=database.status==='fulfilled'&&database.value
  const media=storage.status==='fulfilled'&&storage.value
  return {ok:db&&media,database:db,storage:media}

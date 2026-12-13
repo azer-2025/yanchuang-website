@@ -26,6 +26,10 @@ function loadConfig(mode=process.env.YC_ENV||process.env.NODE_ENV||'development'
  }
  const webPort=port('YC_WEB_PORT',5173)
  const apiPort=port('YC_API_PORT',3519)
+ // Leave room for at least one 200 MiB media upload plus working space.
+ const freeMiB=env.YC_HEALTH_MIN_FREE_MIB??'512'
+ if(!/^[1-9]\d{0,6}$/.test(freeMiB)||Number(freeMiB)<256||Number(freeMiB)>1048576)
+  throw Error('YC_HEALTH_MIN_FREE_MIB must be an integer between 256 and 1048576')
  const apiHost=required('YC_API_HOST','127.0.0.1')
  if(!production&&(apiHost!=='127.0.0.1'||webPort===apiPort))throw Error('开发模式仅支持回环地址，前后端端口不能重复')
  const localHosts=['127.0.0.1','localhost']
@@ -68,6 +72,6 @@ function loadConfig(mode=process.env.YC_ENV||process.env.NODE_ENV||'development'
  const proxy=production?env.YC_TRUSTED_PROXY:undefined
  if(proxy&&!require('node:net').isIP(proxy))throw Error('YC_TRUSTED_PROXY 必须为代理服务器 IP')
  return {inquiries:env.YC_INQUIRIES==='true',ffmpeg:env.YC_FFMPEG||'ffmpeg',proxy,production,webPort,apiHost,apiPort,origins,hosts,root,uploads,db,embedded,
-  initialPassword:production?env.YC_INITIAL_ADMIN_PASSWORD:undefined}
+  healthMinFreeMiB:Number(freeMiB),initialPassword:production?env.YC_INITIAL_ADMIN_PASSWORD:undefined}
 }
 module.exports={loadConfig}
