@@ -1,7 +1,8 @@
 import {migrate} from './migrations'
 import {replaceCatalog} from './catalog'
 import {changes,system,type Actor} from './audit'
-import {Pool,PoolClient} from 'pg'
+import type {Pool,PoolClient} from 'pg'
+import {createDatabase} from './database'
 import {join} from 'node:path'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import {randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
@@ -16,7 +17,7 @@ export const config=loadConfig()
 export const {root,uploads:files}=config
 mkdirSync(files,{recursive:true,mode:0o700})
 export const storage=localStorage(files)
-export const pool=new Pool({...config.db,
+export const {pool,transaction}=createDatabase({...config.db,
  password:config.db.password??readFileSync(join(root,'app.key'),'utf8').trim(),connectionTimeoutMillis:5000})
 const derive=promisify(scrypt)
 export async function hash(password:string,salt=randomBytes(16).toString('hex')){
@@ -25,16 +26,6 @@ export async function hash(password:string,salt=randomBytes(16).toString('hex'))
 }
 export async function verify(password:string,digest:string){
  return timingSafeEqual(Buffer.from(await hash(password,digest.split(':')[0])),Buffer.from(digest))
-}
-export async function transaction<T>(work:(db:PoolClient)=>Promise<T>){
- const db=await pool.connect()
- try{
-  await db.query('BEGIN')
-  const value=await work(db)
-  await db.query('COMMIT')
-  return value
- }catch(e){await db.query('ROLLBACK');throw e}
- finally{db.release()}
 }
 async function seedDatabase(db:PoolClient){
   if(!(await db.query('SELECT 1 FROM admins')).rowCount){

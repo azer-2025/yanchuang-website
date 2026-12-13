@@ -1,12 +1,12 @@
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {Pool} from 'pg'
+import {createDatabase} from './database'
 import {loadConfig} from './config.cjs'
 import {migrationStatus} from './migrations'
 
 async function status(){
  const {db,root}=loadConfig()
- const pool=new Pool({...db,password:db.password??readFileSync(join(root,'app.key'),'utf8').trim(),connectionTimeoutMillis:5000})
+ const {pool}=createDatabase({...db,password:db.password??readFileSync(join(root,'app.key'),'utf8').trim(),connectionTimeoutMillis:5000})
  try{
   const client=await pool.connect()
   try{

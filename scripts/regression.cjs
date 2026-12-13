@@ -5,7 +5,7 @@ const {join,resolve,dirname,basename}=require('node:path')
 const {createServer}=require('node:net')
 const {randomInt}=require('node:crypto')
 const {execFileSync,spawn}=require('node:child_process')
-const {once}=require('node:events')
+const {once,errorMonitor}=require('node:events')
 const {setTimeout:delay}=require('node:timers/promises')
 const assert=require('node:assert/strict')
 process.chdir(resolve(__dirname,'..'))
@@ -46,6 +46,36 @@ async function browser(script,base){
  assert.equal(code,0,script)
 }
 
+// Exercise both an idle API pool and a checked-out transaction against the
+// same disposable cluster. errorMonitor observes but does not handle errors.
+async function databaseRecovery(cfg,api){
+ const {pool,transaction,config}=require('../server/dist/server/store')
+ const base='http://127.0.0.1:'+cfg.apiPort
+ try{
+  assert.deepEqual(config,cfg)
+  assert.ok(cfg.embedded&&cfg.db.host==='127.0.0.1')
+  let interrupted,attempts=0
+  await assert.rejects(transaction(async db=>{
+   attempts++
+   await db.query('CREATE TABLE yc_recovery_probe (id int)')
+   db.once(errorMonitor,error=>{interrupted=error})
+   postgres('stop')
+   for(let i=0;i<100&&!interrupted;i++)await delay(50)
+   assert.ok(interrupted,'Expected a disconnected PostgreSQL client')
+  }),error=>error===interrupted)
+  assert.equal(attempts,1)
+  assert.equal(pool.totalCount,0)
+  const response=await fetch(base+'/api/health',{signal:AbortSignal.timeout(5000)})
+  assert.equal(response.status,503)
+  assert.deepEqual(await response.json(),{ok:false,database:false,storage:true})
+  postgres('start')
+  await ready(api,base)
+  const result=await transaction(db=>db.query("SELECT to_regclass('yc_recovery_probe') AS relation"))
+  assert.equal(result.rows[0].relation,null)
+  console.log('PASS: unchanged API process, health 200 -> 503 -> 200, interrupted transaction not committed or replayed')
+ }finally{await pool.end()}
+}
+
 async function main(){
  if(process.platform!=='win32')throw Error('Integration tests require embedded PostgreSQL on Windows')
  const [dbPort,apiPort,webPort]=await getPorts()
@@ -63,6 +93,7 @@ async function main(){
   const checkRoles=process.argv.includes('--roles-only')?await require('../server/verify-roles.cjs')(cfg):null
   api=spawn(node,['server/dist/server/main.js'],{stdio:'inherit',windowsHide:true})
   await ready(api,'http://127.0.0.1:'+apiPort)
+  if(process.argv.includes('--db-recovery'))return await databaseRecovery(cfg,api)
   if(process.argv.includes('--catalog-capacity'))return await require('./catalog-capacity.cjs')(root,api)
   if(checkRoles){await checkRoles();return}
   run('scripts/monitor.cjs')
