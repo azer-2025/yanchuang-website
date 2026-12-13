@@ -5,8 +5,8 @@ import {pathToFileURL} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 const dir=await fs.mkdtemp(path.join(os.tmpdir(),'yc-v21-'));
-for(const name of ['business','model','caseStories','homeV2Content']){const src=(await fs.readFile('src/prototype/'+name+'.ts','utf8')).replace(/from '(\.\/[^']+)'/g,"from '$1.mjs'");await fs.writeFile(path.join(dir,name+'.mjs'),ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);}
-const {seed}=await import(pathToFileURL(path.join(dir,'model.mjs')));
+for(const name of ['business','model','demoSeed','caseStories','homeV2Content']){const src=(await fs.readFile('src/prototype/'+name+'.ts','utf8')).replace(/from '(\.\/[^']+)'/g,"from '$1.mjs'");await fs.writeFile(path.join(dir,name+'.mjs'),ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);}
+const {seed}=await import(pathToFileURL(path.join(dir,'demoSeed.mjs')));
 const {selectedStories}=await import(pathToFileURL(path.join(dir,'caseStories.mjs')));
 const {homeZones,services,process,letterLead}=await import(pathToFileURL(path.join(dir,'homeV2Content.mjs')));
 const db=seed(),before=JSON.stringify(db);

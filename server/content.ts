@@ -1,6 +1,6 @@
 import {z} from 'zod'
 import {BadRequestException} from '@nestjs/common'
-import {seed} from '../src/prototype/model'
+import {seed} from '../src/prototype/demoSeed'
 import type {Database,Media} from '../src/prototype/model'
 import {businessZones} from '../src/prototype/business'
 

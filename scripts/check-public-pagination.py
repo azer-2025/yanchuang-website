@@ -11,7 +11,7 @@ dist = Path("dist").resolve()
 db = json.loads(check_output(["node", "--input-type=module", "-e", """
 import {createServer} from 'vite'
 const vite=await createServer({configFile:false,server:{middlewareMode:true,watch:null,hmr:false},optimizeDeps:{noDiscovery:true}})
-try { console.log(JSON.stringify((await vite.ssrLoadModule('/src/prototype/model.ts')).seed())) }
+try { console.log(JSON.stringify((await vite.ssrLoadModule('/src/prototype/demoSeed.ts')).seed())) }
 finally { await vite.close() }
 """]))
 projects = [dict(db["cases"][0], id=f"test-{i}", title=f"Fixture {i}", status="published",
