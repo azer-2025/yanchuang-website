@@ -6,6 +6,7 @@ import {z} from 'zod'
 import {parse} from './content'
 import {detect} from './detect'
 import {pool,transaction,storage,files} from './store'
+import {CommitOutcomeUnknown} from './database'
 import {hashFile} from './storage'
 import {audit,type Actor} from './audit'
 import {prepareImage,removePreview} from './previews'
@@ -84,6 +85,9 @@ export async function upload(file:Express.Multer.File|undefined,who:Actor){
    return {id,name,kind,src:'/api/files/'+id,...(kind==='image'&&!prepared?{processingUnavailable:true}:{})}
   })
  }catch(error){
+  // The media row may already exist. Keep its original and preview together.
+  // A deduplicated upload never moved our temporary bytes; finally clears them.
+  if(error instanceof CommitOutcomeUnknown)throw error
   if(stored)await storage.remove(id)
   stored=false
   throw error

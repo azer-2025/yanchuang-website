@@ -1,4 +1,16 @@
-import {Pool,type PoolClient,type PoolConfig} from 'pg'
+import {ServiceUnavailableException} from '@nestjs/common'
+import {DatabaseError,Pool,type PoolClient,type PoolConfig} from 'pg'
+
+export class CommitOutcomeUnknown extends ServiceUnavailableException{
+ constructor(){super('暂时无法确认操作结果。请先刷新核对，避免重复提交。')}
+}
+
+// Only explicit constraint/rollback responses prove rejection. In particular
+// 40003 (statement completion unknown) and 08007 are not proof of rollback.
+function rejectedCommit(error:unknown){
+ return error instanceof DatabaseError&&error.severity==='ERROR'&&
+  /^(?:23[A-Z0-9]{3}|40000|40001|40002|40P01)$/.test(error.code??'')
+}
 
 export function createDatabase(options:PoolConfig){
  const pool=new Pool(options)
@@ -21,6 +33,7 @@ export function createDatabase(options:PoolConfig){
 
  async function transaction<T>(work:(db:PoolClient)=>Promise<T>){
   const db=await pool.connect()
+  let committing=false
   function checkConnection(){
    const error=disconnected.get(db)
    if(error)throw error
@@ -31,9 +44,22 @@ export function createDatabase(options:PoolConfig){
    checkConnection()
    const value=await work(db)
    checkConnection()
-   await db.query('COMMIT')
+   committing=true
+   const outcome=await db.query('COMMIT')
+   if(outcome?.command==='ROLLBACK'){
+    committing=false
+    throw Error('数据库已回滚事务')
+   }
+   if(outcome?.command!=='COMMIT')throw Error('Commit not acknowledged')
    return value
   }catch(error){
+   // ROLLBACK on a fresh/idle session cannot establish whether COMMIT won.
+   // Discard this client and never replay the transaction or its side effects.
+   if(committing&&!rejectedCommit(error)){
+    if(!disconnected.has(db))disconnected.set(db,error instanceof Error?error:Error('Commit failed'))
+    warn()
+    throw new CommitOutcomeUnknown()
+   }
    // Never replay work or mask its error if rollback itself fails.
    if(!disconnected.has(db)){
     try{await db.query('ROLLBACK')}
@@ -43,7 +69,11 @@ export function createDatabase(options:PoolConfig){
     }
    }
    throw error
-  }finally{db.release(disconnected.get(db))}
+  }finally{
+   // A release hook failure must never turn a confirmed or uncertain commit
+   // into an apparent rollback that triggers destructive compensation.
+   try{db.release(disconnected.get(db))}catch{warn()}
+  }
  }
  return {pool,transaction}
 }

@@ -71,6 +71,12 @@ test('previously covered media, backup and project writes retain their groups',(
  assert.deepEqual(events.map(e=>e[3]),['media','backup','backup','content'])
 })
 
+test('503 never asserts that an uncertain write was rolled back',()=>{
+ const {events,send}=fixture()
+ for(const path of ['/api/admin/media','/api/admin/restore'])send({path,status:503})
+ assert.deepEqual(events.map(e=>e[4]),['素材操作结果待核对','恢复数据结果待核对'])
+})
+
 test('stalled and failed audit writes are bounded and recover without echoing errors',async t=>{
  const warnings=t.mock.method(console,'error',()=>{})
  const gate=Promise.withResolvers()

@@ -2,7 +2,8 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {EventEmitter}=require('node:events')
-const {createDatabase}=require('./dist/server/database')
+const {DatabaseError}=require('pg')
+const {createDatabase,CommitOutcomeUnknown}=require('./dist/server/database')
 
 class Client extends EventEmitter{
  _queryable=true
@@ -14,7 +15,7 @@ class Client extends EventEmitter{
   this.statements.push(sql)
   const error=this.failures.get(sql)
   if(done)return queueMicrotask(()=>done(error,sql))
-  return error?Promise.reject(error):Promise.resolve(sql)
+  return error?Promise.reject(error):Promise.resolve(sql==='COMMIT'?{command:sql}:sql)
  }
 }
 function fixture(t){
@@ -129,7 +130,42 @@ test('lost COMMIT response does not trigger a second write or imply success',asy
   return Client.prototype.query.call(this,sql)
  }
  db.release()
- await assert.rejects(transaction(client=>client.query('write')),error=>error===unknown)
+ await assert.rejects(transaction(client=>client.query('write')),CommitOutcomeUnknown)
  assert.deepEqual(db.statements,['BEGIN','write','COMMIT'])
  assert.equal(pool.totalCount,0)
+})
+
+test('unknown SQLSTATEs and disconnects never authorize rollback compensation',async t=>{
+ const {pool,transaction}=fixture(t)
+ for(const code of ['40003','08007','57P01']){
+  const db=await pool.connect()
+  db.failures.set('COMMIT',Object.assign(new DatabaseError('private',10,'error'),{code,severity:'ERROR'}))
+  db.release()
+  await assert.rejects(transaction(client=>client.query('write')),CommitOutcomeUnknown)
+  assert.deepEqual(db.statements,['BEGIN','write','COMMIT'])
+  assert.equal(pool.totalCount,0)
+ }
+})
+
+test('a missing command tag is not a commit acknowledgement',async t=>{
+ const {pool,transaction}=fixture(t)
+ const db=await pool.connect()
+ db.release()
+ db.query=async()=>({command:null})
+ await assert.rejects(transaction(async()=>true),CommitOutcomeUnknown)
+ assert.equal(pool.totalCount,0)
+})
+
+test('a definite rollback is not success; a failed release cannot turn success into rollback',async t=>{
+ const {pool,transaction}=fixture(t)
+ const db=await pool.connect()
+ db.release()
+ db.query=async sql=>({command:sql==='COMMIT'?'ROLLBACK':sql})
+ await assert.rejects(transaction(async()=>true),/已回滚/)
+ db.query=Client.prototype.query
+ assert.equal(await transaction(async client=>{
+  const release=client.release
+  client.release=error=>{release(error);throw Error('observer failure')}
+  return true
+ }),true)
 })

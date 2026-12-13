@@ -49,7 +49,8 @@ export function failureAudit(db:Pool){
    const [category,action]=actions[route]
    const role=user.role==='owner'?'管理员':'统计员'
    pending++
-   void audit(db,who,category,action+'失败','HTTP '+status+' · '+role,false)
+   // A 503 can mean that the commit acknowledgement was lost.
+   void audit(db,who,category,action+(status===503?'结果待核对':'失败'),'HTTP '+status+' · '+role,false)
     .catch(warn).finally(()=>{pending--})
   })
  }

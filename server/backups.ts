@@ -6,6 +6,7 @@ import {join} from 'node:path'
 import type {PoolClient} from 'pg'
 import {z} from 'zod'
 import {root,files,pool,storage,transaction,read,saveWithin} from './store'
+import {CommitOutcomeUnknown} from './database'
 import {check,snapshot,referenced} from './content'
 import {digest,findBackups,invalid,loadBackup,verifyFile,verifySize,type Entry} from './backupIntegrity'
 
@@ -188,7 +189,7 @@ export function restore(id:string,revision:number,who:Actor=system){
   await audit(db,who,'backup','恢复数据',id+' → 版本 '+result.revision)
   return result
  }).catch(error=>{
-  if(error instanceof ConflictException)throw error
+  if(error instanceof ConflictException||error instanceof CommitOutcomeUnknown)throw error
   console.error('恢复失败',error)
   throw new BadRequestException('恢复未完成，请检查备份完整性、素材和磁盘空间。网站内容未改动。')
  })
