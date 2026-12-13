@@ -43,9 +43,7 @@ export async function mutate(action:'create'|'update'|'delete'|'status',id:strin
   const after:Snapshot={...settings,cases:next?[next]:[]}
   if(next){
    check(after)
-   if(next.status==='published'&&(!next.category||!next.major.trim()||!next.summary.trim()||
-    next.blocks.some(b=>['video','image'].includes(b.type)&&!b.media?.src)))
-    throw new BadRequestException('发布前请补全分类、专业、简介及媒体文件')
+   checkPublishable(next)
    await validateFiles(db,after)
   }
   const position=existing?.position??(await db.query('SELECT coalesce(min(position),1)-1 AS pos FROM projects')).rows[0].pos
@@ -75,5 +73,45 @@ export async function updateSettings(body:unknown,who:Actor){
   await writeSettings(db,input.settings)
   await changes(db,who,{...previous,cases:[]},after,revision+1)
   return {revision:revision+1,settings:input.settings}
+ })
+}
+
+function checkPublishable(next:Project){
+ if(next.status==='published'&&(!next.category||!next.major.trim()||!next.summary.trim()||
+    next.blocks.some(b=>['video','image'].includes(b.type)&&!b.media?.src)))
+    throw new BadRequestException('发布前请补全分类、专业、简介及媒体文件')
+}
+
+// One revision and inverse delta for the entire selection. Only the status
+// and timestamp change, so positions, blocks and media links remain intact.
+const batch=z.object({
+ status:project.shape.status,
+ items:z.array(z.object({id:project.shape.id,version}).strict()).min(1).max(50)
+}).strict()
+
+export async function batchStatus(body:unknown,who:Actor){
+ const {items,status}=parse(batch,body)
+ const versions=new Map(items.map(item=>[item.id,item.version]))
+ if(versions.size!==items.length)throw new BadRequestException('请勿重复选择项目')
+ return transaction(async db=>{
+  await db.query('SELECT revision FROM site WHERE id=1 FOR UPDATE')
+  const {revision,settings}=(await db.query('SELECT * FROM site_settings')).rows[0]
+  const {rows}=await db.query<{content:Project;version:number}>(
+   'SELECT content,version FROM project_documents WHERE id=ANY($1::text[])',[[...versions.keys()]])
+  if(rows.length!==items.length)throw missing()
+  if(rows.some(row=>row.version!==versions.get(row.content.id)))throw conflict()
+  const previous=rows.map(row=>row.content).filter(item=>item.status!==status)
+  if(!previous.length)return {revision,changed:0}
+  const updated=new Date().toISOString()
+  const after:Snapshot={...settings,cases:previous.map(item=>({...item,status,updated}))}
+  check(after)
+  after.cases.forEach(checkPublishable)
+  await validateFiles(db,after)
+  const {count}=(await db.query('SELECT count(*)::int FROM projects')).rows[0]
+  await remember(db,revision,{delta:'statuses',count,previous:previous.map(({id,status,updated})=>({id,status,updated}))})
+  await db.query('UPDATE projects SET content=content || $1::jsonb,version=$2 WHERE id=ANY($3::text[])',
+   [{status,updated},revision+1,previous.map(item=>item.id)])
+  await changes(db,who,{...settings,cases:previous},after,revision+1)
+  return {revision:revision+1,changed:previous.length}
  })
 }

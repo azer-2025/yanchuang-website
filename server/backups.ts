@@ -157,6 +157,10 @@ async function historyAt(db:PoolClient,revision:number,current:number){
   if(entry.delta==='project'){
    data.cases=data.cases.filter(c=>c.id!==entry.id)
    if(entry.previous)data.cases.splice(entry.index,0,entry.previous)
+  }else if(entry.delta==='statuses'){
+   const old=new Map<string,{id:string;status:'draft'|'published';updated:string}>()
+   for(const item of entry.previous)old.set(item.id,item)
+   data.cases=data.cases.map(item=>old.has(item.id)?{...item,...old.get(item.id)}:item)
   }else if(entry.delta==='settings')data={...entry.previous,cases:data.cases}
   else data=entry
   if(row.revision===revision)return snapshot.parse(data)

@@ -21,7 +21,7 @@ async function run(){
  try{
   await init()
   const original=await read(true)
-  const {mutate,updateSettings}=require('./dist/server/projects')
+  const {batchStatus,mutate,updateSettings}=require('./dist/server/projects')
   const {system}=require('./dist/server/audit')
   const [first,second]=original.data.cases
   const updated=await mutate('update',first.id,{project:{...first,title:'A'},version:original.versions[first.id]},system)
@@ -31,7 +31,10 @@ async function run(){
   const changed=await updateSettings({revision:removed.revision,settings:{...settings,home:{...settings.home,title:'Test'}}},system)
   const extra=await mutate('create','',{project:{...first,id:'added'}},system)
   assert.equal(extra.revision,changed.revision+1)
-  const recovered=await restore('history-'+original.revision,extra.revision)
+  const bulk=await batchStatus({status:'draft',items:[{id:first.id,version:updated.version},{id:'added',version:extra.version}]},system)
+  assert.equal(bulk.changed,2)
+  assert.equal(bulk.revision,extra.revision+1)
+  const recovered=await restore('history-'+original.revision,bulk.revision)
   assert.deepEqual(recovered.data,original.data)
   original.revision=recovered.revision
   console.log('PASS concurrent projects and mixed revision restore')
