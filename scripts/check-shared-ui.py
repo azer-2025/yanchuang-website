@@ -1,16 +1,15 @@
 """P2-01 smoke check of the shared admin controls; use a mocked admin response."""
 from sys import argv
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
 
 def run(playwright, origin):
-    api = playwright.request.new_context()
-    response = api.get(origin + "/api/projects")
-    assert response.ok, "A local public fixture is required"
-    snapshot = response.json()
-    assert snapshot["data"]["cases"], "A project list is required"
-    api.dispose()
+    projects = [dict(id=str(i), title=f"测试项目{i}", major="工程", updated="2026-01-01",
+                     zone="software", category="example", status="draft" if i == 9 else "published")
+                for i in range(1, 10)]
+    queries = []
     with playwright.chromium.launch(channel="chrome") as browser:
         page = browser.new_page(reduced_motion="reduce")
         page.set_default_timeout(10000)
@@ -21,8 +20,25 @@ def run(playwright, origin):
             if request.method not in ("GET", "HEAD"):
                 writes.append(request.method)
                 route.abort()
-            elif request.url.endswith("/api/admin/projects"):
-                route.fulfill(json=snapshot)
+            elif urlsplit(request.url).path == "/api/admin/projects":
+                query = parse_qs(urlsplit(request.url).query)
+                assert query.get("limit") == ["8"], query
+                queries.append(query)
+                q = query.get("q", [""])[0]
+                if q == "异常" and queries.count(query) == 1:
+                    return route.fulfill(status=503, json={"message": "稍后重试"})
+                items = [p for p in projects if q in p["title"]]
+                draft = sum(p["status"] == "draft" for p in items)
+                counts = dict(total=len(items), draft=draft, published=len(items)-draft, featured=0)
+                status = query["status"][0]
+                matches = [p for p in items if status in ("all", p["status"])]
+                pages = max(1, (len(matches)+7)//8)
+                current = min(pages, int(query["page"][0]))
+                rows = matches[(current-1)*8:current*8]
+                route.fulfill(json=dict(revision=1, versions={p["id"]: 1 for p in rows},
+                                        page=current, pages=pages, total=len(matches),
+                                        counts=counts, byZone={"software": 8}, byCategory={"example": 9},
+                                        data=dict(cases=rows, categories=[dict(id="example", name="测试", zone="software")])))
             else:
                 route.fulfill(json={"ok": True})
 
@@ -48,6 +64,26 @@ def run(playwright, origin):
         expect(dialog).to_be_visible()
         dialog.get_by_role("button", name="取消").click()
         expect(dialog).to_have_count(0)
+        rows = page.locator(".yc-row")
+        expect(rows).to_have_count(8)
+        page.get_by_role("button", name="下一页").click()
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("测试项目9")
+        assert queries[-1]["page"] == ["2"]
+        search = page.get_by_placeholder("搜索项目、专业或技术")
+        search.fill("测试项目1")
+        expect(rows.first).to_contain_text("测试项目1")
+        assert queries[-1]["page"] == ["1"]
+        search.fill("异常")
+        expect(page.get_by_role("alert")).to_contain_text("稍后重试")
+        page.get_by_role("button", name="重试", exact=True).click()
+        expect(page.get_by_text("没有匹配的项目")).to_be_visible()
+        search.fill("")
+        expect(rows).to_have_count(8)
+        page.get_by_role("button", name="草稿 1", exact=True).click()
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("测试项目9")
+        assert queries[-1]["status"] == ["draft"]
         assert not writes, writes
 
 
@@ -55,4 +91,4 @@ if __name__ == "__main__":
     url = argv[1].rstrip("/") if len(argv) > 1 else "http://localhost:5173"
     with sync_playwright() as playwright:
         run(playwright, url)
-    print("PASS: shared dropdown keyboard navigation and native confirmation cancellation")
+    print("PASS: shared dropdown keyboard navigation and confirmation cancellation and bounded admin pagination/search/retry")

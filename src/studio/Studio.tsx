@@ -51,16 +51,28 @@ function FullAccount({revision,save}:{revision:number;save:(d:Database)=>void}){
  if(all.revision!==revision)return <p>数据已更新，请刷新后再导出或合并。</p>
  return <Account db={all.data} save={save}/>
 }
-function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>void;logout:()=>void}){
+const statuses={'全部':'all','已发布':'published','草稿':'draft','推荐':'featured'} as const
+type Mode=keyof typeof statuses
+type ProjectPage=Snapshot&{
+ listKey:string;page:number;pages:number;total:number
+ counts:{total:number;published:number;draft:number;featured:number}
+ byZone:Record<string,number>;byCategory:Record<string,number>
+}
+function projectPath(page=1,mode:Mode='全部',zone='',q=''){
+ return 'admin/projects?'+new URLSearchParams({page:String(page),limit:'8',status:statuses[mode],zone,q:q.trim()})
+}
+async function readPage(listKey:string,signal?:AbortSignal){
+ const result=await api<Omit<ProjectPage,'listKey'>>(listKey,undefined,'GET',signal)
+ return {...result,listKey}
+}
+function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPage)=>void;logout:()=>void}){
  const db=snap.data, zones=db.zones||businessZones
  const [tab,tabTo]=useState(route),[editing,edit]=useState<Case|'new'>()
- const [q,search]=useState(''),[mode,filter]=useState('全部'),[zone,select]=useState('')
+ const [q,search]=useState(''),[mode,filter]=useState<Mode>('全部'),[zone,select]=useState('')
  const [page,go]=useState(1),[notice,tell]=useState(''),[err,error]=useState(''),[saving,busy]=useState(false)
  const cases=db.cases
- const published=cases.filter(c=>c.status==='published')
- const featured=published.filter(c=>c.featured)
- const draft=cases.length-published.length
- const counts=[['全部',cases.length],['已发布',published.length],['草稿',draft],['推荐',featured.length]] as const
+ const {total,published,draft,featured}=snap.counts
+ const counts=[['全部',total],['已发布',published],['草稿',draft],['推荐',featured]] as const
  const current=pages.find(([key])=>key===tab)||pages[0]
  const {ask,modal}=useConfirmation()
  const discard=()=>ask('退出编辑？','尚未保存的内容将会丢失。','放弃编辑')
@@ -68,16 +80,38 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
  const nav=useIndicator(target)
  const segments=useIndicator<HTMLDivElement>(tab+'-'+mode+'-'+!!editing)
  const overview=current[0]==='overview'
- const sorted=[...cases].sort((a,b)=>b.updated.localeCompare(a.updated))
- const results=sorted.filter(c=>(!zone||zone===c.zone)&&
-  [c.title,c.major,c.stack,c.tags].join(' ').toLowerCase().includes(q.trim().toLowerCase())&&
-  (mode==='全部'||(mode==='推荐'?c.featured&&c.status==='published':mode==='草稿'?c.status==='draft':c.status==='published')))
- const limit=8,last=Math.max(1,Math.ceil(results.length/limit)),at=Math.min(last,page)
- const rows=overview?sorted.slice(0,5):results.slice((at-1)*limit,at*limit)
+ const listKey=projectPath(page,mode,zone,q)
+ const pending=snap.listKey!==listKey
+ const [failed,fail]=useState<{key:string;message:string}>()
+ const [retry,reload]=useState(0)
+ const listError=pending&&failed?.key===listKey?failed.message:''
+ useEffect(()=>{
+  fail(undefined)
+  if(!pending||editing||(!overview&&tab!=='cases'))return
+  const request=new AbortController()
+  const timer=setTimeout(async()=>{
+   try{
+    const next=await readPage(listKey,request.signal)
+    if(request.signal.aborted)return
+    // A delete may have removed the last page. Keep the request and view in sync.
+    go(next.page)
+    refresh({...next,listKey:projectPath(next.page,mode,zone,q)})
+   }catch(e){if(!request.signal.aborted)fail({key:listKey,message:readable(e)})}
+  },q.trim()?250:0)
+  return ()=>{clearTimeout(timer);request.abort()}
+ },[pending,editing,overview,tab,listKey,mode,zone,q,retry,refresh])
+ const {page:at,pages:last}=snap
+ const rows=pending?[]:overview?cases.slice(0,5):cases
+ // Full restores/imports have no page metadata. Never treat those arrays as a list page.
+ function restored(next:Snapshot){
+  const byCategory:Record<string,number>=Object.create(null)
+  for(const c of next.data.cases)byCategory[c.category]=(byCategory[c.category]??0)+1
+  refresh({...snap,...next,data:{...next.data,cases:[]},byCategory,listKey:''})
+ }
  function reset(){
   edit(undefined);filter('全部');search('');select('');go(1);error('')
  }
- async function open(key:string,selection='全部',direction=''){
+ async function open(key:string,selection:Mode='全部',direction=''){
   if(saving||editing&&!await discard())return
   move(key,editing?-1:0,()=>{
    reset();filter(selection);select(direction);tabTo(key)
@@ -102,7 +136,9 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
   busy(true);error('')
   try{
    const next=await write()
-   refresh(next);notify()
+   if(tab==='account')restored(next)
+   else refresh({...snap,...next,listKey:''})
+   notify()
    if(editing)await move('cases',-1,()=>edit(undefined))
    tell('已保存到数据库')
   }catch(e){error(readable(e))}finally{busy(false)}
@@ -120,13 +156,7 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
    const version=snap.versions?.[item.id]
    const body=remove?{version}:create?{project:item}:{version,project:item}
    const result=await api<{revision:number,project:Case|null,version:number}>(path,body,remove?'DELETE':create?'POST':'PUT')
-   if(result.revision!==snap.revision+1)return api<Snapshot>('admin/projects')
-   const versions={...snap.versions}
-   if(remove)delete versions[item.id]
-   else versions[item.id]=result.version
-   const updated=remove?cases.filter(c=>c.id!==item.id):create?[result.project!,...cases]:
-    cases.map(c=>c.id===item.id?result.project!:c)
-   return {revision:result.revision,versions,data:{...db,cases:updated}}
+   return {...snap,revision:result.revision}
   })
  }
  async function start(item:Case|'new'){
@@ -148,9 +178,9 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
  const list=<section className="yc-list">
   {overview?<div className="yc-head"><h2>最近更新</h2><button onClick={()=>open('cases')}>全部项目<ChevronRight/></button></div>:
   <>
-   <div className="yc-inline yc-filters"><div className="yc-search"><Search/><input placeholder="搜索项目、专业或技术" value={q} onChange={e=>{search(e.target.value);go(1)}}/></div>
+   <div className="yc-inline yc-filters"><div className="yc-search"><Search/><input placeholder="搜索项目、专业或技术" maxLength={240} value={q} onChange={e=>{search(e.target.value);go(1)}}/></div>
    <Select label="筛选专业方向" value={zone} options={[{id:'',name:'全部方向'},...zones]} onChange={id=>{select(id);go(1)}}/></div>
-   <div ref={segments} className="yc-segments">{counts.map(([key,total])=><button aria-pressed={mode===key} key={key} onClick={()=>{filter(key);go(1)}}>{key} {total}</button>)}</div>
+   <div ref={segments} className="yc-segments">{counts.map(([key,total])=><button aria-pressed={mode===key} key={key} onClick={()=>{filter(key);go(1)}}>{key} {pending?'…':total}</button>)}</div>
   </>}
   {rows.map(c=><div className="yc-row" key={c.id}>
    <button className="yc-item" onClick={()=>start(c)}>
@@ -162,8 +192,8 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
    {c.status==='published'&&<a className="yc-link" target="_blank" rel="noreferrer" href={'/cases/'+encodeURIComponent(c.id)} aria-label={'预览'+c.title}><ArrowUpRight/></a>}
    {!overview&&<button aria-label={'删除'+c.title} onClick={async()=>{if(await ask('删除项目？','「'+c.title+'」将从官网和项目库移除，已上传的素材会保留。','删除项目'))saveProject(c,true)}}><Trash2/></button>}
   </div>)}
-  {!rows.length&&<p className="yc-empty">没有匹配的项目</p>}
-  {!overview&&<footer><small>共 {results.length} 个项目</small><button aria-label="上一页" disabled={at<=1} onClick={()=>go(at-1)}><ChevronLeft/></button>{at} / {last}<button aria-label="下一页" disabled={at>=last} onClick={()=>go(at+1)}><ChevronRight/></button></footer>}
+  {listError?<p role="alert">{listError} <button onClick={()=>reload(n=>n+1)}>重试</button></p>:pending?<p role="status" className="yc-empty">正在加载项目…</p>:!rows.length&&<p className="yc-empty">没有匹配的项目</p>}
+  {!overview&&!pending&&<footer><small>共 {snap.total} 个项目</small><button aria-label="上一页" disabled={at<=1} onClick={()=>go(at-1)}><ChevronLeft/></button>{at} / {last}<button aria-label="下一页" disabled={at>=last} onClick={()=>go(at+1)}><ChevronRight/></button></footer>}
  </section>
  return <div className="yc-shell">
   <aside className="yc-side"><Brand/><small>内容管理</small>
@@ -173,19 +203,19 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
   <main><header><span><i/>管理工作区</span><a href="/" target="_blank" rel="noreferrer">查看官网<ArrowUpRight/></a><button aria-label="退出登录" onClick={logout}><LogOut/></button></header>
    <div ref={view} className="yc-view">
    <div className="yc-head"><h1>{editing?(editing==='new'?'新建项目':'编辑项目'):current[1]}</h1>
-    {!editing&&(overview||tab==='cases')&&<button className="blue" onClick={()=>start('new')}><Plus/>新建项目</button>}
+    {!editing&&(overview||tab==='cases')&&<button className="blue" disabled={saving||pending} onClick={()=>start('new')}><Plus/>新建项目</button>}
    </div>
    {err&&<p role="alert">{err}</p>}
    <fieldset key={tab} disabled={saving}>
    {editing?<Editor item={editing==='new'?undefined:editing} db={db} close={async()=>{if(await discard())move('cases',-1,()=>edit(undefined))}} submit={c=>saveProject(c)}/>:
     overview?<>
-     <section className="yc-stats">{counts.map(([label,n])=><button key={label} onClick={()=>open('cases',label)}><span>{label==='全部'?'全部项目':label==='推荐'?'首页推荐':label}<ChevronRight/></span><strong>{n}</strong></button>)}</section>
+     <section className="yc-stats">{counts.map(([label,n])=><button key={label} onClick={()=>open('cases',label)}><span>{label==='全部'?'全部项目':label==='推荐'?'首页推荐':label}<ChevronRight/></span><strong>{pending?'…':n}</strong></button>)}</section>
      <div className="yc-board">{list}<section className="yc-dist"><h2>专业分布</h2><p>按已发布项目统计</p>{zones.map(z=>{
-      const n=published.filter(c=>c.zone===z.id).length
-      return <button key={z.id} data-zone={z.id} onClick={()=>{open('cases','已发布',z.id)}}><span>{z.name.replace('方向','')}<b>{n}</b></span><i><em style={{width:n*100/(published.length||1)+'%'}}/></i></button>
+      const n=pending?0:snap.byZone[z.id]??0
+      return <button key={z.id} data-zone={z.id} onClick={()=>{open('cases','已发布',z.id)}}><span>{z.name.replace('方向','')}<b>{pending?'…':n}</b></span><i><em style={{width:n*100/(published||1)+'%'}}/></i></button>
      })}</section></div>
     </>:tab==='cases'?list:tab==='media'?<section><MediaGrid/></section>:
-    tab==='analytics'?<Analytics/>:tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{refresh(next);notify()}}/></div><FullAccount key={snap.revision} revision={snap.revision} save={data=>commit(()=>api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT'))}/></>:<Configuration key={snap.revision} tab={tab} db={db} save={saveSettings}/>}
+    tab==='analytics'?<Analytics/>:tab==='security'?<Security/>:tab==='account'?<><div className="yc-form"><Backups revision={snap.revision} lock={busy} restored={next=>{restored(next);notify()}}/></div><FullAccount key={snap.revision} revision={snap.revision} save={data=>commit(()=>api<Snapshot>('admin/content',{data,revision:snap.revision},'PUT'))}/></>:<Configuration key={snap.revision} tab={tab} db={db} byCategory={snap.byCategory} save={saveSettings}/>}
    </fieldset></div>
   </main>
   {modal}
@@ -193,9 +223,9 @@ function Workspace({snap,refresh,logout}:{snap:Snapshot;refresh:(s:Snapshot)=>vo
  </div>
 }
 export default function Studio(){
- const [snap,set]=useState<Snapshot|null>(),[problem,report]=useState('')
+ const [snap,set]=useState<ProjectPage|null>(),[problem,report]=useState('')
  async function load(){
-  try{set(await api<Snapshot>('admin/projects'))}
+  try{set(await readPage(projectPath()))}
   catch(e){if(e instanceof ApiError&&e.status===401)set(null);else report(readable(e))}
  }
  useEffect(()=>{

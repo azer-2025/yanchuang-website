@@ -12,7 +12,7 @@ export function Field({name,value,change,rows}:{name:string;value:string;change:
  return <label>{name}{rows?<textarea rows={rows} value={value} onChange={e=>change(e.target.value)}/>:<input value={value} onChange={e=>change(e.target.value)}/>}</label>
 }
 type FormProps={db:Database;save:(d:Database)=>void}
-export function Configuration({db,save,tab}:FormProps&{tab:string}){
+export function Configuration({db,save,tab,byCategory}:FormProps&{tab:string;byCategory:Record<string,number>}){
  const [data,set]=useState(db)
  const {home,company,contact,categories}=data
  const zones=data.zones||businessZones
@@ -41,7 +41,7 @@ export function Configuration({db,save,tab}:FormProps&{tab:string}){
   <Field name="专区介绍" rows={4} value={current.intro} change={intro=>set({...data,zones:zones.map(z=>z.id===zone?{...z,intro}:z)})}/>
   <h2>项目分类</h2>
   {categories.filter(k=>k.zone===zone).map(k=>{
-   const count=db.cases.filter(c=>c.category===k.id).length
+   const count=byCategory[k.id]??0
    return <div className="yc-category" key={k.id}><input aria-label="分类名称" value={k.name} onChange={e=>set({...data,categories:categories.map(x=>x===k?{...x,name:e.target.value}:x)})}/>
     <small>{count} 个项目</small><button aria-label="删除分类" disabled={!!count} onClick={()=>set({...data,categories:categories.filter(c=>c!==k)})}><Trash2/></button></div>
   })}

@@ -3,10 +3,10 @@ export type Snapshot={revision:number;data:Database;versions?:Record<string,numb
 export class ApiError extends Error{
  constructor(message:string,public status:number){super(message)}
 }
-export async function api<T>(path:string,body?:unknown,method=body?'POST':'GET'):Promise<T>{
+export async function api<T>(path:string,body?:unknown,method=body?'POST':'GET',signal?:AbortSignal):Promise<T>{
  const file=body instanceof FormData
  const response=await fetch('/api/'+path,{
-  method,headers:{'X-YC-Client':'studio',...(!file&&body?{'Content-Type':'application/json'}:{})},
+  method,signal,headers:{'X-YC-Client':'studio',...(!file&&body?{'Content-Type':'application/json'}:{})},
   cache:'no-store',body:file?body:body?JSON.stringify(body):undefined
  })
  if(response.status===401&&path.startsWith("admin/"))window.dispatchEvent(new Event("yc-expired"))
