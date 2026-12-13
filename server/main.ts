@@ -2,7 +2,7 @@ import 'reflect-metadata'
 import {listProjects,showcase} from './search'
 import {detail,mutate,updateSettings} from './projects'
 import {changeMedia,cleanRemoved,library,references,upload} from './assets'
-import {preview} from './previews'
+import {cachedPreview,preview} from './previews'
 import {listBackups,createBackup,restore,startBackups} from './backups'
 import {NestFactory} from '@nestjs/core'
 import {Module,Controller,Get,Query,Post,Put,Patch,Delete,Body,Req,Res,Param,UseGuards,UseInterceptors,
@@ -31,6 +31,11 @@ class PublicApi{
   const item=(await pool.query('SELECT mime,trashed_at FROM media WHERE id=$1',[id])).rows[0]
   if(!item||(!await authorized(req)&&(item.trashed_at||!(await pool.query("SELECT 1 FROM media_links WHERE media_id=$1 AND status='published' LIMIT 1",[id])).rowCount)))throw new NotFoundException()
   res.type(item.mime).set('Content-Security-Policy',"default-src 'none'; sandbox")
+  // Authorization above applies equally to derivatives. Public reads cannot queue FFmpeg.
+  if(req.query.variant==='card'&&item.mime.startsWith('image/')){
+   const path=await cachedPreview(id)
+   if(path)return res.type('image/webp').set('Cache-Control','private, no-store').sendFile(path)
+  }
   storage.send(id,res)
  }
 }

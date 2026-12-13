@@ -18,6 +18,7 @@ let failure=false
 const media=z.object({
  id:z.uuid(),name:z.string().max(220),mime:z.enum(['image/png','image/jpeg','image/webp','video/mp4','video/webm']),
  bytes:z.number().int().positive().max(200*1024*1024),created:z.coerce.date(),
+ width:z.number().int().positive().nullish(),height:z.number().int().positive().nullish(),
  trashed_at:z.coerce.date().nullish(),sha256:z.string().regex(/^[a-f0-9]{64}$/).optional()
 })
 const backup=z.object({revision:z.number().int().positive(),data:snapshot,media:z.array(media)})
@@ -174,8 +175,8 @@ export function restore(id:string,revision:number,who:Actor=system){
   if(!version)await repair(id,target.media)
   await capture(db,'before')
   for(const m of target.media){
-   await db.query(`INSERT INTO media(id,name,mime,bytes,created,sha256,trashed_at) VALUES ($1,$2,$3,$4,$5,$6,$7)
-    ON CONFLICT(id) DO UPDATE SET sha256=excluded.sha256,trashed_at=excluded.trashed_at`,[m.id,m.name,m.mime,m.bytes,m.created,m.sha256,m.trashed_at??null])
+   await db.query(`INSERT INTO media(id,name,mime,bytes,created,sha256,trashed_at,width,height) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+    ON CONFLICT(id) DO UPDATE SET sha256=excluded.sha256,trashed_at=excluded.trashed_at`,[m.id,m.name,m.mime,m.bytes,m.created,m.sha256,m.trashed_at??null,m.width??null,m.height??null])
   }
   // A history entry can reference a file which has since been moved to trash.
   const needed=referenced(target.data).map(m=>m.id)

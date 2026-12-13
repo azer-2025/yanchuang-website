@@ -66,7 +66,8 @@ export async function init(){
   await db.query('SET CONSTRAINTS ALL IMMEDIATE')
   await installSearch(db)
   await db.query(`
-   ALTER TABLE media ADD COLUMN IF NOT EXISTS sha256 text, ADD COLUMN IF NOT EXISTS trashed_at timestamptz;
+   ALTER TABLE media ADD COLUMN IF NOT EXISTS sha256 text, ADD COLUMN IF NOT EXISTS trashed_at timestamptz,
+   ADD COLUMN IF NOT EXISTS width integer, ADD COLUMN IF NOT EXISTS height integer;
    CREATE INDEX IF NOT EXISTS media_digest ON media(sha256);
    CREATE INDEX IF NOT EXISTS media_recent ON media(created DESC,id);
    CREATE TABLE IF NOT EXISTS media_cleanup(id uuid PRIMARY KEY);

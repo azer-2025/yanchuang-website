@@ -51,8 +51,18 @@ async function test(){
   await call('admin/media',undefined,401,false)
   await call('admin/media/'+assetId+'/links',undefined,401,false)
   const file='files/'+media.id
+  const card=file+'?variant=card'
+  const asset=(await call('admin/media')).items.find(x=>x.id===assetId)
+  assert.ok(asset.width>0&&asset.height>0)
+  const thumb=await call(card)
+  assert.equal(thumb.toString('ascii',8,12),'WEBP')
+  assert.notDeepEqual(thumb,raw)
+  const invalid=new FormData()
+  invalid.append('file',new Blob([raw.subarray(0,12)],{type:'image/webp'}),'incomplete.webp')
+  await call('admin/media',invalid,400)
   assert.deepEqual(await call(file),raw)
   await call(file,undefined,404,false)
+  await call(card,undefined,404,false)
   console.log('Local file protected and read back byte-for-byte')
   const item={...original.cases[0],id,title:'临时联调验证',status:'draft',cover:media}
   const data={...original,cases:[...original.cases,item]}
@@ -66,6 +76,7 @@ async function test(){
   state=await call('admin/content',{revision:state.revision,data})
   assert.equal(await visible(),true)
   assert.deepEqual(await call(file,undefined,200,false),raw)
+  assert.deepEqual(await call(card,undefined,200,false),thumb)
   const search='projects?q='+encodeURIComponent(item.title)
   assert.deepEqual((await call(search)).data.cases.map(c=>c.id),[id])
   const [first,second]=await Promise.all([1,2].map(page=>call('projects?limit=1&page='+page)))
@@ -86,6 +97,7 @@ async function test(){
   const {version}=await call(single+'/status',{version:detail.version,status:'draft'},200,true,'PATCH')
   await call('projects/'+id,undefined,404,false)
   await call(file,undefined,404,false)
+  await call(card,undefined,404,false)
   await call(single,{version:detail.version,project:item},409,true,'PUT')
   const updated=await call(single,{project:item,version},200,true,'PUT')
   assert.equal((await call('projects/'+id)).project.id,id)

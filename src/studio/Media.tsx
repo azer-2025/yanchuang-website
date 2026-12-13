@@ -8,7 +8,7 @@ import {useIndicator} from './motion'
 import {Select} from './Select'
 import './media.css'
 
-type Asset={id:string;name:string;mime:string;bytes:number;created:string;uses:number;trashed_at:string|null}
+type Asset={id:string;width?:number|null;height?:number|null;name:string;mime:string;bytes:number;created:string;uses:number;trashed_at:string|null}
 type Stats={active:number;unused:number;trash:number;total:number;bytes:number;recycled:number;available:number}
 type Page={items:Asset[];stats:Stats;page:number;pages:number}
 type Usage={title:string;status:string}
@@ -40,7 +40,7 @@ function Preview({item,close}:{item:Asset;close:()=>void}){
   <div>
    <div className="yc-inline"><h2>{item.name}</h2><button type="button" aria-label="关闭预览" onClick={close}><X/></button></div>
    {media.kind==='image'?<img alt={item.name} src={media.src}/>:<video src={media.src} controls playsInline preload="metadata"/>}
-   <div className="yc-inline"><small>{item.mime.split('/')[1].toUpperCase()} · {size(item.bytes)} · {new Date(item.created).toLocaleDateString()}</small>
+   <div className="yc-inline"><small>{item.mime.split('/')[1].toUpperCase()} · {item.width&&item.height?item.width+' × '+item.height+' · ':''}{size(item.bytes)} · {new Date(item.created).toLocaleDateString()}</small>
     <a href={media.src} download={item.name}><Download/>下载原件</a></div>
    <h3>引用位置</h3>
    {links?.length?links.map((link,i)=><p key={i}>{link.title} · {link.status==='draft'?'草稿':'已发布'}</p>):
@@ -116,7 +116,7 @@ export function MediaGrid({pick,kind}:{pick?:(m:Media)=>void;kind?:Media['kind']
       <small>{item.mime.split('/')[1].toUpperCase()}</small>
      </button>
      <figcaption title={item.name}>{item.name}</figcaption>
-     <small>{size(item.bytes)} · {new Date(item.created).toLocaleDateString()}</small>
+     <small>{item.width&&item.height?item.width+' × '+item.height+' · ':''}{size(item.bytes)} · {new Date(item.created).toLocaleDateString()}</small>
      <div className="yc-inline">
       {pick?<button type="button" onClick={()=>pick(asMedia(item))}><Check/>使用</button>:
        item.trashed_at?<><button type="button" disabled={busy} onClick={()=>change(item,'restore')}><Undo2/>恢复</button>

@@ -24,7 +24,8 @@ function selectProjects(cases: Case[]) {
 
 function caseImage(project: Case) {
   const uploaded = projectImages(project).find(media => media.kind === 'image');
-  const src = mediaSource(uploaded);
+  const original = mediaSource(uploaded);
+  const src = original && /^\/api\/files\/[a-f0-9-]{36}$/i.test(original) ? original + '?variant=card' : original;
   return src ? {src, alt: uploaded?.name || project.title} : demoArtwork[project.id];
 }
 

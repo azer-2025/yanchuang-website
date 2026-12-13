@@ -8,7 +8,7 @@ import {detect} from './detect'
 import {pool,transaction,storage,files} from './store'
 import {hashFile} from './storage'
 import {audit,type Actor} from './audit'
-import {removePreview} from './previews'
+import {prepareImage,removePreview} from './previews'
 
 const query=z.object({
  q:z.string().trim().max(200).default(''),kind:z.enum(['all','image','video']).default('all'),
@@ -18,7 +18,7 @@ const query=z.object({
 })
 const missing=()=>new NotFoundException('素材不存在，请刷新列表')
 const linked='EXISTS(SELECT 1 FROM media_links r WHERE r.media_id=m.id)'
-const fields='id,name,mime,bytes,created,trashed_at'
+const fields='id,name,mime,bytes,created,trashed_at,width,height'
 export async function library(raw:unknown){
  const {q,kind,view,page,limit}=parse(query,raw)
  const disk=await statfs(files)
@@ -55,7 +55,7 @@ export async function references(id:string){
 export async function upload(file:Express.Multer.File|undefined,who:Actor){
  if(!file)throw new BadRequestException('请选择文件')
  const id=randomUUID()
- let stored=false
+ let stored=false,prepared=false
  try{
   const mime=await detect(file.path)
   if(mime!==file.mimetype)throw new BadRequestException('文件格式与内容不符')
@@ -63,6 +63,8 @@ export async function upload(file:Express.Multer.File|undefined,who:Actor){
   if(kind==='image'&&file.size>12*1024*1024)throw new BadRequestException('图片不能超过 12 MB')
   const name=Buffer.from(file.originalname,'latin1').toString('utf8').trim().slice(0,220)||kind
   const hash=await hashFile(file.path)
+  const dimensions=kind==='image'?await prepareImage(id,mime,file.path):undefined
+  prepared=!!dimensions
   return await transaction(async db=>{
    // Two simultaneous uploads of identical bytes must return the same UUID.
    await db.query('SELECT pg_advisory_xact_lock(763212,hashtext($1))',[hash])
@@ -77,14 +79,17 @@ export async function upload(file:Express.Multer.File|undefined,who:Actor){
    }
    await storage.put(id,file.path)
    stored=true
-   await db.query('INSERT INTO media(id,name,mime,bytes,sha256) VALUES ($1,$2,$3,$4,$5)',[id,name,mime,file.size,hash])
+   await db.query('INSERT INTO media(id,name,mime,bytes,sha256,width,height) VALUES ($1,$2,$3,$4,$5,$6,$7)',[id,name,mime,file.size,hash,dimensions?.width,dimensions?.height])
    await audit(db,who,'media','上传素材',name)
    return {id,name,kind,src:'/api/files/'+id}
   })
  }catch(error){
   if(stored)await storage.remove(id)
+  stored=false
   throw error
- }finally{if(!stored)await rm(file.path,{force:true})}
+ }finally{
+  if(!stored)await Promise.all([rm(file.path,{force:true}),prepared&&removePreview(id)])
+ }
 }
 
 // Committed removals are retried after restart if the filesystem was busy.

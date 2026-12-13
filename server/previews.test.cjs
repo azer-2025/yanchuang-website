@@ -1,0 +1,41 @@
+// Run after npm run build:server. Requires the same FFmpeg as the server.
+const assert=require('node:assert/strict')
+const {test}=require('node:test')
+const {execFileSync}=require('node:child_process')
+const {mkdtempSync,readFileSync,writeFileSync,readdirSync,rmSync}=require('node:fs')
+const {tmpdir}=require('node:os')
+const {join,resolve,dirname,basename}=require('node:path')
+const {randomUUID}=require('node:crypto')
+
+test('PNG, JPEG and WebP uploads preserve bytes, bound dimensions and clean cache',async t=>{
+ const root=mkdtempSync(join(tmpdir(),'yc-image-'))
+ t.after(()=>{
+  assert.ok(dirname(root)===resolve(tmpdir())&&/^yc-image-[a-zA-Z0-9]{6}$/.test(basename(root)))
+  rmSync(root,{recursive:true,force:true})
+ })
+ for(const key of Object.keys(process.env))if(key.startsWith('YC_')&&key!=='YC_FFMPEG')delete process.env[key]
+ Object.assign(process.env,{YC_ENV:'development',YC_DATA_DIR:root,YC_UPLOAD_DIR:join(root,'uploads'),YC_DB_MODE:'embedded'})
+ writeFileSync(join(root,'app.key'),randomUUID())
+ const {prepareImage,cachedPreview,removePreview}=require('./dist/server/previews')
+ const {files,config}=require('./dist/server/store')
+ for(const [mime,ext,w,h,tw,th] of [['png','png',1200,600,640,320],['jpeg','jpg',400,800,240,480],['webp','webp',64,32,64,32]]){
+  const id=randomUUID(),input=join(files,'test.'+ext)
+  const ff=(...args)=>execFileSync(config.ffmpeg,['-nostdin','-v','error',...args],{windowsHide:true,timeout:15000})
+  ff('-f','lavfi','-i','color=blue:s='+w+'x'+h,'-frames:v','1',input)
+  const original=readFileSync(input)
+  assert.deepEqual(await prepareImage(id,'image/'+mime,input),{width:w,height:h})
+  assert.deepEqual(readFileSync(input),original)
+  const output=await cachedPreview(id)
+  assert.equal(readFileSync(output).toString('ascii',8,12),'WEBP')
+  const png=ff('-i',output,'-frames:v','1','-c:v','png','-f','image2pipe','pipe:1')
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[tw,th])
+  await removePreview(id)
+  assert.equal(await cachedPreview(id),undefined)
+ }
+ const partial=join(files,'incomplete.png')
+ writeFileSync(partial,readFileSync(join(files,'test.png')).subarray(0,8))
+ await assert.rejects(prepareImage(randomUUID(),'image/png',partial),{status:400})
+ config.ffmpeg=join(root,'unavailable')
+ await assert.rejects(prepareImage(randomUUID(),'image/png',partial),{status:503})
+ assert.deepEqual(readdirSync(join(files,'previews')),[])
+})
