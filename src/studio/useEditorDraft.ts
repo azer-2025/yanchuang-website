@@ -68,5 +68,5 @@ export function useEditorDraft(value:Case,id?:string,version?:number){
   remove()
  }
 
- return {loading,status,recovery,remove,saved,accept:()=>offer(null)}
+ return {version:base.version,loading,status,recovery,remove,saved,accept:()=>offer(null)}
 }

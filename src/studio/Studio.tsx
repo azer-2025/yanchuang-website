@@ -11,6 +11,7 @@ import {businessZones} from '../prototype/business'
 import {api,ApiError,notify,readable,type Snapshot} from './api'
 import {Account,Configuration} from './Forms'
 import {MediaGrid} from './Media'
+import {clearEditorDrafts} from './editorDraft'
 import {Editor} from './Editor'
 import {useIndicator,usePageMotion} from './motion'
 import {useConfirmation} from './Confirm'
@@ -76,7 +77,7 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
  const counts=[['全部',total],['已发布',published],['草稿',draft],['推荐',featured]] as const
  const current=pages.find(([key])=>key===tab)||pages[0]
  const {ask,modal}=useConfirmation()
- const discard=()=>ask('退出编辑？','尚未保存的内容将会丢失。','放弃编辑')
+ const discard=()=>ask('退出编辑？','未提交到服务器的内容仅在本地自动保存成功后可恢复。','退出编辑')
  const {target,view,move}=usePageMotion(tab,pages.map(p=>p[0]))
  const nav=useIndicator(target)
  const segments=useIndicator<HTMLDivElement>(tab+'-'+mode+'-'+!!editing)
@@ -150,13 +151,14 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
    return {...snap,revision:result.revision,data:{...result.settings,cases}}
   })
  }
- function saveProject(item:Case,remove=false){
+ function saveProject(item:Case,remove=false,onSaved?:()=>void,baseVersion?:number){
   return commit(async()=>{
    const create=editing==='new'
    const path='admin/projects'+(create?'':'/'+encodeURIComponent(item.id))
-   const version=snap.versions?.[item.id]
+   const version=onSaved?baseVersion:snap.versions?.[item.id]
    const body=remove?{version}:create?{project:item}:{version,project:item}
    const result=await api<{revision:number,project:Case|null,version:number}>(path,body,remove?'DELETE':create?'POST':'PUT')
+   onSaved?.()
    return {...snap,revision:result.revision}
   })
  }
@@ -208,7 +210,7 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
    </div>
    {err&&<p role="alert">{err}</p>}
    <fieldset key={tab} disabled={saving}>
-   {editing?<Editor item={editing==='new'?undefined:editing} db={db} close={async()=>{if(await discard())move('cases',-1,()=>edit(undefined))}} submit={c=>saveProject(c)}/>:
+   {editing?<Editor version={editing==='new'?undefined:snap.versions?.[editing.id]} item={editing==='new'?undefined:editing} db={db} close={async()=>{if(await discard())move('cases',-1,()=>edit(undefined))}} submit={(c,onSaved,baseVersion)=>saveProject(c,false,onSaved,baseVersion)}/>:
     overview?<>
      <section className="yc-stats">{counts.map(([label,n])=><button key={label} onClick={()=>open('cases',label)}><span>{label==='全部'?'全部项目':label==='推荐'?'首页推荐':label}<ChevronRight/></span><strong>{pending?'…':n}</strong></button>)}</section>
      <div className="yc-board">{list}<section className="yc-dist"><h2>专业分布</h2><p>按已发布项目统计</p>{zones.map(z=>{
@@ -231,7 +233,7 @@ export default function Studio(){
  }
  useEffect(()=>{
   document.title='研创亦行 · 管理中心'
-  const expired=()=>set(null)
+  const expired=()=>{clearEditorDrafts();set(null)}
   window.addEventListener('yc-expired',expired)
   load()
   return ()=>window.removeEventListener('yc-expired',expired)
@@ -244,5 +246,5 @@ export default function Studio(){
   return ()=>{clearInterval(timer);window.removeEventListener('focus',check)}
  },[snap])
  return <div className="yc">{problem?<div className="yc-empty">{problem}<button onClick={()=>location.reload()}>重试</button></div>:snap===undefined?null:
-  snap?<Workspace snap={snap} refresh={set} logout={async()=>{try{await api('logout',{});set(null)}catch(e){report(readable(e))}}}/>:<Login done={load}/>}</div>
+  snap?<Workspace snap={snap} refresh={set} logout={async()=>{try{await api('logout',{});window.dispatchEvent(new Event('yc-expired'))}catch(e){report(readable(e))}}}/>:<Login done={load}/>}</div>
 }

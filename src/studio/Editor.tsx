@@ -7,7 +7,7 @@ import {Picker} from './Media'
 import {businessZones} from '../prototype/business'
 import {Field} from './Forms'
 const kinds={heading:'标题',text:'正文',list:'列表',image:'图片',video:'视频'}
-export function Editor({db,item,version,close,submit}:{db:Database;item?:Case;version?:number;close:()=>void;submit:(c:Case,onSaved:()=>void)=>void}){
+export function Editor({db,item,version,close,submit}:{db:Database;item?:Case;version?:number;close:()=>void;submit:(c:Case,onSaved:()=>void,baseVersion?:number)=>void}){
  const [c,set]=useState<Case>(()=>item||{
   id:uid(),title:'',zone:'software',category:'',summary:'',stack:'',major:'',tags:'',features:'',
   featured:false,status:'draft',visual:'system',blocks:[],updated:'',
@@ -28,7 +28,7 @@ export function Editor({db,item,version,close,submit}:{db:Database;item?:Case;ve
   if(status==='published'&&(!c.category||!c.summary.trim()||!c.major.trim()))return warn('发布前请填写分类、专业和项目简介。')
   if(status==='published'&&c.blocks.some(b=>['video','image'].includes(b.type)&&!b.media?.src))return warn('请上传缺失的媒体文件，或删除空白媒体模块。')
   warn('')
-  submit({...c,status,updated:new Date().toISOString()},draft.saved)
+  submit({...c,status,updated:new Date().toISOString()},draft.saved,draft.version)
  }
  if(draft.loading)return <p role="status">{draft.status}</p>
  if(recovery)return <section>
