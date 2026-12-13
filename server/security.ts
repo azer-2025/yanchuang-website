@@ -31,9 +31,11 @@ export class AdminOnly{
   const req=http.getRequest<Request>()
   const user=await identity(req)
   if(!user)throw unauthorized()
+  // The session is valid even when this operation is forbidden. This marker is
+  // solely for failure attribution, never for granting permission.
+  http.getResponse<Response>().locals.auditPrincipal={name:user.name,role:user.role}
   if(user.role!=='owner'&&!(user.role==='analyst'&&req.method==='GET'&&
     ['/api/admin/session','/api/admin/analytics'].includes(req.path)))throw new ForbiddenException('此账号仅可查看经营统计')
-  http.getResponse().locals.authenticated=true
   return true
  }
 }

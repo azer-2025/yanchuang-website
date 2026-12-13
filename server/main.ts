@@ -12,7 +12,8 @@ import {FileInterceptor,NestExpressApplication} from '@nestjs/platform-express'
 import type {Request,Response,NextFunction} from 'express'
 import {InquiryPublicApi,InquiryAdminApi} from './inquiries'
 import {AdminOnly,AuthApi,SecurityApi,startCleanup,authorized} from './security'
-import {actor,audit} from './audit'
+import {actor} from './audit'
+import {failureAudit} from './failureAudit'
 import {z} from 'zod'
 import {init,pool,read,save,files,config,storage} from './store'
 import {parse,snapshot} from './content'
@@ -96,6 +97,7 @@ class AdminApi{
 }
 @Module({controllers:[InquiryPublicApi,InquiryAdminApi,PublicApi,AdminApi,AuthApi,SecurityApi,HealthController]})
 class AppModule{}
+const watchFailure=failureAudit(pool)
 async function main(){
  await init()
  await initAnalytics()
@@ -112,15 +114,7 @@ async function main(){
      (!readOnly&&req.headers['x-yc-client']!=='studio')){
    res.status(403).json({message:'请求来源不受信任'});return
   }
-  res.once('finish',()=>{
-   if(!res.locals.authenticated||res.statusCode<400||readOnly)return
-   const action=req.path.split('/')[3]
-   const category=action==='media'?'media':action==='restore'||action==='backups'?'backup':['projects','settings','content'].includes(action)?'content':'auth'
-   if(action==='password'&&[403,429].includes(res.statusCode))return
-   const names:Record<string,string>={projects:'项目变更',settings:'保存设置',content:'保存内容',media:'素材操作',restore:'恢复数据',backups:'手动备份',password:'修改密码',revoke:'撤销会话'}
-   if(action&&Object.hasOwn(names,action))void audit(pool,actor(req),category,names[action]+'失败','HTTP '+res.statusCode,false)
-    .catch(()=>console.error('写入失败记录时出错'))
-  })
+  if(!readOnly)watchFailure(req,res)
   next()
  })
  if(config.production)app.use(publicSite)

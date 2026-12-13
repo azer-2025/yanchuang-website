@@ -1,6 +1,7 @@
 // Only called inside scripts/regression.cjs against an empty temporary PostgreSQL cluster.
 const assert=require('node:assert/strict')
 const {randomBytes,createHash}=require('node:crypto')
+const {setTimeout:delay}=require('node:timers/promises')
 const {dirname,basename,resolve}=require('node:path')
 const random=()=>randomBytes(32).toString('hex')
 
@@ -28,6 +29,26 @@ module.exports=async function prepareRoles(cfg){
   }
   const manage=(change,status=201)=>request(owner,'admin/accounts',status,change)
   const login=(value,status=201)=>request(null,'login',status,{username:name,password:value})
+  const checkFailureLog=async()=>{
+   // Writes are dispatched after the HTTP response. Fetch both pages once all
+   // expected events are visible, without relying on their completion order.
+   const page=n=>request(owner,'admin/events?filter=failed&page='+n,200)
+   let first=await page(1)
+   for(let i=0;i<50&&first.total<11;i++){await delay(40);first=await page(1)}
+   assert.equal(first.total,11)
+   assert.equal(first.failures,5) // two owner account errors, three analyst auth denials
+   const rows=[...first.rows,...(await page(2)).rows]
+   assert.equal(rows.length,11)
+   const count=(account,category,action,detail)=>rows.filter(e=>!e.ok&&e.account===account&&
+    e.category===category&&e.action===action&&e.detail===detail).length
+   assert.equal(count('admin','auth','账号管理失败','HTTP 400 · 管理员'),2)
+   assert.equal(count('admin','content','咨询跟进失败','HTTP 409 · 管理员'),1)
+   assert.equal(count(name,'auth','账号管理失败','HTTP 403 · 统计员'),1)
+   assert.equal(count(name,'content','咨询跟进失败','HTTP 403 · 统计员'),1)
+   assert.equal(rows.filter(e=>e.account===name&&e.detail==='HTTP 403 · 统计员').length,8)
+   const serialized=JSON.stringify(rows)
+   for(const secret of [password,next,owner,'fixture_contact'])assert.ok(!serialized.includes(secret))
+  }
   assert.equal((await request(owner,'admin/session',200)).role,'owner')
   await request(null,'admin/draft-key',401)
   const key=await request(owner,'admin/draft-key',200)
@@ -39,8 +60,10 @@ module.exports=async function prepareRoles(cfg){
   await request(null,'admin/inquiries',401)
   assert.deepEqual(await request(owner,'admin/inquiries',200),{items:[],more:false,enabled:false})
   await request(null,'admin/accounts',401,{action:'create',name,password})
+  await request(null,'admin/inquiries/1',401,{from:'new',status:'closed'},'PATCH')
   await manage({action:'disable',name:'admin'},400)
   await manage({action:'create',name,password,role:'owner'},400)
+  await request(owner,'admin/inquiries/1?note=fixture_contact',409,{from:'new',status:'closed'},'PATCH')
   await manage({action:'create',name,password})
   const list=await request(owner,'admin/accounts',200)
   assert.equal(list.length,2)
@@ -55,6 +78,8 @@ module.exports=async function prepareRoles(cfg){
   await request(staff,'admin/inquiries/1',403,{from:'new',status:'closed'},'PATCH')
   await manage({action:'reset',name,password:next})
   await request(staff,'admin/session',401)
+  await request(staff,'admin/accounts',401,{action:'disable',name})
+  await checkFailureLog()
   await login(password,401)
   const second=await login(next)
   await request(second,'logout',201,{})
@@ -66,6 +91,6 @@ module.exports=async function prepareRoles(cfg){
   assert.equal((await request(owner,'admin/session',200)).role,'owner')
   await request(owner,'logout',201,{})
   await request(owner,'admin/draft-key',401)
-  console.log('PASS legacy owner, report-only access, account lifecycle and session invalidation')
+  console.log('PASS legacy owner, report-only access, redacted failure audit, account lifecycle and session invalidation')
  }
 }
