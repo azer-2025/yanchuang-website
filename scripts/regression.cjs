@@ -62,6 +62,7 @@ async function main(){
   postgres('start')
   api=spawn(node,['server/dist/server/main.js'],{stdio:'inherit',windowsHide:true})
   await ready(api,'http://127.0.0.1:'+apiPort)
+  if(process.argv.includes('--catalog-capacity'))return await require('./catalog-capacity.cjs')(root,api)
   run('scripts/monitor.cjs')
   const {preview}=await import('vite')
   web=await preview()
