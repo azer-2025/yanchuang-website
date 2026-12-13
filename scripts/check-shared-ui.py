@@ -17,10 +17,11 @@ def run(playwright, origin):
 
         def route_admin(route):
             request = route.request
+            path = urlsplit(request.url)
             if request.method not in ("GET", "HEAD"):
                 writes.append(request.method)
                 route.abort()
-            elif urlsplit(request.url).path == "/api/admin/projects":
+            elif path.path == "/api/admin/projects":
                 query = parse_qs(urlsplit(request.url).query)
                 assert query.get("limit") == ["8"], query
                 queries.append(query)
@@ -68,9 +69,20 @@ def run(playwright, origin):
         expect(dialog).to_have_count(0)
         rows = page.locator(".yc-row")
         expect(rows).to_have_count(8)
+        checkbox = page.get_by_role("checkbox", name="选择项目：测试项目1", exact=True)
+        checkbox.check()
+        withdrawal = page.get_by_role("button", name="批量撤下", exact=True)
+        withdrawal.click()
+        bulk_dialog = page.get_by_role("dialog", name="确认撤下 1 个项目？")
+        expect(bulk_dialog).to_be_visible()
+        bulk_dialog.get_by_role("button", name="取消", exact=True).click()
+        expect(bulk_dialog).to_have_count(0)
+        expect(checkbox).to_be_checked()
         page.get_by_role("button", name="下一页").click()
         expect(rows).to_have_count(1)
         expect(rows.first).to_contain_text("测试项目9")
+        expect(withdrawal).to_be_disabled()
+        expect(page.get_by_role("checkbox", name="选择项目：测试项目9", exact=True)).not_to_be_checked()
         assert queries[-1]["page"] == ["2"]
         search = page.get_by_placeholder("搜索项目、专业或技术")
         search.fill("测试项目1")
