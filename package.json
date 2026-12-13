@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node scripts/local.cjs",
     "build": "tsc -b && vite build",
+    "build:verify": "node scripts/build-release.mjs --verify",
+    "build:release": "node scripts/build-release.mjs --release",
     "preview": "vite preview",
     "build:server": "node server/node_modules/typescript/bin/tsc -p server",
     "start:prod": "node server/production.cjs",

@@ -8,10 +8,7 @@ Windows x64，Node.js 22（建议 22.20 或更高补丁版本）、pnpm 10、Pyt
 pnpm install --frozen-lockfile
 npm ci --prefix server
 python -m pip install playwright==1.64.1
-pnpm test
-pnpm build:server
-pnpm build
-pnpm test:build
+pnpm build:verify
 pnpm test:integration
 ```
 

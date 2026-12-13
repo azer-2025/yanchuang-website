@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync, readdirSync, statSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {releaseAssets, noticesFile, notices} from './release-assets.mjs'
+import {releaseAssets, noticesFile, notices, isBundle} from './release-assets.mjs'
 
 const args = process.argv.slice(2)
 const dirs = args.filter(arg => !arg.startsWith('--'))
@@ -20,9 +20,8 @@ const list = dir => readdirSync(dir, {recursive:true, withFileTypes:true})
 const sha = file => createHash('sha256').update(readFileSync(file)).digest('hex')
 const paths = list(dist)
 const expected = new Set([...releaseAssets, noticesFile, 'index.html'])
-const bundle = /^assets\/[\w.-]+-[\w-]{8}\.(js|css|svg|webp)$/
 for (const path of paths) {
-  assert(expected.has(path) || bundle.test(path), 'Unexpected release file: ' + path)
+  assert(expected.has(path) || isBundle(path), 'Unexpected release file: ' + path)
   assert(!/\.(md|html?)$/i.test(path) || path === 'index.html', path)
 }
 for (const path of expected) assert(paths.includes(path), 'Missing: ' + path)

@@ -31,6 +31,7 @@ export const releaseAssets = [
     portrait-dive.mp4 portrait-surface.mp4 portrait-underwater.mp4`),
 ]
 
+export const isBundle = path => /^assets\/[\w.-]+-[\w-]{8}\.(js|css|svg|webp)$/.test(path)
 export const noticesFile = 'licenses/third-party.txt'
 export function notices() {
   const require = createRequire(import.meta.url)

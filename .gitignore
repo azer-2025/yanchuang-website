@@ -1,5 +1,6 @@
 node_modules/
 dist/
+/release/
 .pnpm-store/
 .prototype-tools/
 .signal-cleanup-build-check/

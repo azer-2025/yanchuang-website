@@ -29,10 +29,7 @@ jobs:
       - run: npm ci --prefix server
       - run: python -m pip install playwright==1.64.1
       # The hosted Windows image includes stable Chrome (channel="chrome").
-      - run: pnpm test
-      - run: pnpm build:server
-      - run: pnpm build
-      - run: pnpm test:build
+      - run: pnpm build:verify
       - run: pnpm test:integration
       - run: node --test scripts/monitor.test.cjs scripts/editor-draft.test.mjs scripts/check-contact.mjs server/previews.test.cjs
       - run: python scripts/check-public-pagination.py

@@ -4,6 +4,7 @@ import {copyReleaseAssets} from './scripts/release-assets.mjs'
 
 export default defineConfig(({command})=>{
  if(command==='build')return {
+  envDir:false,
   build:{copyPublicDir:false},
   plugins:[{
    name:'copy-release-assets',
