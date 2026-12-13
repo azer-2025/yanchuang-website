@@ -1,15 +1,16 @@
 import {serveAsset} from './staticAssets'
+import {publicBody,type PublicDetail,type PublicList} from './publicBody'
 import {resolve} from 'node:path'
 import type {Request,Response,NextFunction} from 'express'
 import {businessZones} from '../src/prototype/business'
-import {publicRoute,pageHead,escapeMarkup,type PublishedSummary} from '../src/publicHead'
+import {publicRoute,pageHead,escapeMarkup} from '../src/publicHead'
 
 // Only the production Nest entry serves dist; Vite handles development.
 export const root=resolve(__dirname,'../../../dist')
 const marker=/<meta name="yc-seo-start"[^>]*>[\s\S]*?<meta name="yc-seo-end"[^>]*>/
 const assets=/^\/(?:(?:assets|media|demo|fonts|ocean|licenses)\/[\w./-]+\.(?:css|js|woff2?|svg|webp|avif|png|jpe?g|gif|mp4|webm|txt)|favicon\.svg)$/
-export function createPublicSite(origin:string,template:string,ids:()=>Promise<string[]>,find:(id:string)=>Promise<PublishedSummary|undefined>){
- if(!marker.test(template))throw Error('请重新构建前端 dist/index.html')
+export function createPublicSite(origin:string,template:string,ids:()=>Promise<string[]>,find:(id:string)=>Promise<PublicDetail|undefined>,list:PublicList=async()=>[]){
+ if(!marker.test(template)||!template.includes('<div id="root"></div>'))throw Error('请重新构建前端 dist/index.html')
  return async function serve(req:Request,res:Response,next:NextFunction){
   const path=req.path
   if(!['GET','HEAD'].includes(req.method)||/^\/api(?:\/|$)/.test(path))return next()
@@ -33,7 +34,9 @@ export function createPublicSite(origin:string,template:string,ids:()=>Promise<s
    const project=route.detail?await find(route.detail):undefined
    const head=pageHead(route,origin,project)
    if(head.status!==200||route.admin)res.set('X-Robots-Tag','noindex, nofollow')
-   res.status(head.status).type('html').send(template.replace(marker,()=>'<meta name="yc-origin" content="'+escapeMarkup(origin)+'">'+head.html))
+   const body=await publicBody(route,head,project,list)
+   const document=template.replace('<div id="root"></div>',()=>'<div id="root">'+body+'</div>')
+   res.status(head.status).type('html').send(document.replace(marker,()=>'<meta name="yc-origin" content="'+escapeMarkup(origin)+'">'+head.html))
   }catch(error){next(error)}
  }
 }

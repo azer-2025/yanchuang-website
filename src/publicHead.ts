@@ -55,5 +55,5 @@ export function pageHead(route:ReturnType<typeof publicRoute>,origin:string,proj
   const data={'@context':'https://schema.org','@type':schema,name:title,description:desc,url,image,inLanguage:'zh-CN',publisher:{'@type':'Organization',name:brand,url:origin+'/'}}
   tags.push('<script data-seo type="application/ld+json">'+JSON.stringify(data).replaceAll('<','\\u003c')+'</script>')
  }
- return {status,html:tags.join('\n')}
+ return {status,name,description,html:tags.join('\n')}
 }
