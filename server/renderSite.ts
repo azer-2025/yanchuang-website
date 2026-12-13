@@ -1,3 +1,4 @@
+import {serveAsset} from './staticAssets'
 import {resolve} from 'node:path'
 import type {Request,Response,NextFunction} from 'express'
 import {businessZones} from '../src/prototype/business'
@@ -23,8 +24,8 @@ export function createPublicSite(origin:string,template:string,ids:()=>Promise<s
     res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(p=>'<url><loc>'+escapeMarkup(origin+p)+'</loc></url>').join('\n')+'</urlset>')
     return
    }
-   if(assets.test(path)&&!path.includes('..')){
-    res.sendFile(path.slice(1),{root,dotfiles:'deny'},error=>{if(error&&!res.headersSent)res.status(404).end()})
+   if(assets.test(path)&&!path.includes('..')&&!path.includes('/.')){
+    await serveAsset(req,res,root,path)
     return
    }
    const route=publicRoute(path,req.query.view==='all')
