@@ -1,3 +1,4 @@
+import {ApiError} from '../request'
 import {strToU8,unzipSync,zipSync} from 'fflate'
 import type {Case,Category} from '../prototype/model'
 
@@ -9,7 +10,8 @@ const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const rels='http://schemas.openxmlformats.org/package/2006/relationships'
 const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.'
 const MB=1024*1024
-function reject(reason='文件格式不受支持，请使用下载的 .xlsx 模板。'):never{throw new Error(reason)}
+class WorkbookError extends ApiError{constructor(message:string){super(message,400)}}
+function reject(reason='文件格式不受支持，请使用下载的 .xlsx 模板。'):never{throw new WorkbookError(reason)}
 
 // Use explicit text cells for every value, including strings starting with “=”.
 // Excel also interprets literals such as _x0041_ unless their underscore is quoted.
@@ -136,7 +138,7 @@ export async function readProjects(file:File){
  const raw=new Uint8Array(await file.arrayBuffer())
  try{return decode(raw)}
  catch(error){
-  if(error instanceof Error&&/[\u4e00-\u9fff]/.test(error.message))throw error
+  if(error instanceof WorkbookError)throw error
   reject()
  }
 }

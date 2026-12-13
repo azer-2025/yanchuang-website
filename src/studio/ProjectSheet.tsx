@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {api,readable,type Snapshot} from './api'
+import {api,ApiError,readable,type Snapshot} from './api'
 import {useConfirmation} from './Confirm'
 import type {SheetRow} from './projectWorkbook'
 import type {Case} from '../prototype/model'
@@ -34,7 +34,7 @@ export function ProjectSheet({snap,commit,pending}:Props){
    const {downloadProjects}=await import('./projectWorkbook')
    if(signal.aborted)return
    if(template)return downloadProjects(categories)
-   if(snap.total>500)throw Error('单次最多导出 500 个项目，请缩小筛选范围。')
+   if(snap.total>500)throw new ApiError('单次最多导出 500 个项目，请缩小筛选范围。',400)
    const query=new URLSearchParams(snap.listKey.split('?')[1])
    query.set('limit','25')
    const projects:Case[]=[]
@@ -42,12 +42,12 @@ export function ProjectSheet({snap,commit,pending}:Props){
    for(let n=1;n<=Math.ceil(snap.total/25);n++){
     query.set('page',String(n))
     const page=await api<Snapshot&{page:number;total:number}>('admin/projects?'+query,undefined,'GET',signal)
-    if(page.revision!==snap.revision||page.page!==n||page.total!==snap.total)throw Error('项目已变化，请刷新后重新导出。')
-    if((size+=JSON.stringify(page.data.cases).length)>4*1024*1024)throw Error('导出内容过大，请缩小筛选范围。')
+    if(page.revision!==snap.revision||page.page!==n||page.total!==snap.total)throw new ApiError('项目已变化，请刷新后重新导出。',400)
+    if((size+=JSON.stringify(page.data.cases).length)>4*1024*1024)throw new ApiError('导出内容过大，请缩小筛选范围。',400)
     projects.push(...page.data.cases)
    }
    if(projects.length!==snap.total||new Set(projects.map(p=>p.id)).size!==snap.total)
-    throw Error('项目清单不完整，请刷新后重试。')
+    throw new ApiError('项目清单不完整，请刷新后重试。',400)
    if(!signal.aborted)downloadProjects(categories,projects)
   })
  }

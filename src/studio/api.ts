@@ -17,7 +17,9 @@ const known=new Set([
  '不能移除仍有项目使用的分类','发布前请补全分类、专业、简介及媒体文件','请勿重复选择项目','该项目编号已存在',
  '该项目已被其他窗口修改，请刷新后核对再保存。','记录已变更或过期，请刷新'
 ])
+const sheetRowError=/^第 [0-9]{1,5} 行：(?:项目标题重复|已有同名项目，未导入原表。|分类编号不存在，请参考模板的「分类」工作表。)$/
 function message(path:string,read:boolean,status:number,detail:unknown){
+ if(path==='admin/projects/import'&&status===400&&typeof detail==='string'&&sheetRowError.test(detail))return detail
  if((status===400||status===409)&&typeof detail==='string'&&known.has(detail))return detail
  if(status===401)return path==='login'?'账号或密码错误。':'登录已过期，请重新登录。'
  if(status===403)return path==='admin/password'?'请检查当前密码及操作权限。':'没有权限执行此操作，请核对账号和访问地址。'
