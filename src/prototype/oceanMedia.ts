@@ -1,8 +1,5 @@
 // Source and edit information are in public/media/ocean/ASSETS.md.
 export const oceanMedia = {
-  film: '/media/ocean/douyin-ocean-plate-clarity.mp4',
-  surfaceMotion: '/media/ocean/reference-surface-clarity.mp4',
-  underwaterMotion: '/media/ocean/reference-underwater-clarity.mp4',
   surfacePoster: '/media/ocean/douyin-ocean-plate-surface-clarity.webp',
   underwaterPoster: '/media/ocean/douyin-ocean-plate-underwater-clarity.webp',
   referenceFilm: '/media/ocean/douyin-reference-clarity.mp4',
@@ -24,3 +21,15 @@ export function oceanFilmTime(progress: number) {
   const depth = Math.max(0, Math.min(1, (progress - .2) / .6));
   return start + depth * (end - start);
 }
+
+export function oceanClips(portrait: boolean) {
+  const prefix = portrait ? '/media/ocean/web/portrait-' : '/media/ocean/web/wide-';
+  return {
+    surface: prefix + 'surface.mp4',
+    dive: prefix + 'dive.mp4',
+    underwater: prefix + 'underwater.mp4',
+  };
+}
+
+// Text and waterline use the master timeline. The scrub clip starts at 4.10s.
+export const oceanSeekTime = (progress: number) => oceanFilmTime(progress) - oceanMedia.diveRange[0];

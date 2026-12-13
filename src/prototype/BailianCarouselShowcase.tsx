@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import type {Case, Database} from './model';
 import {ArrowUpRight} from 'lucide-react';
 import {HomeHeading} from './HomeHeading';
@@ -25,7 +25,21 @@ export function BailianCarouselShowcase({cases, db: _db}: {cases: Case[]; db: Da
   const [selected, setActive] = useState(0);
   const active = selected < cases.length ? selected : 0;
 
-  if (!cases.length) {
+  const track = useRef<HTMLDivElement>(null);
+  const empty = !cases.length;
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      el.dataset.loadSamples = 'true';
+      observer.disconnect();
+    }, {rootMargin: '600px 0px'});
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [empty]);
+
+  if (empty) {
     return (
       <section className="ap-section home-section" id="service-cases">
         <div className="ap-container">
@@ -51,7 +65,7 @@ export function BailianCarouselShowcase({cases, db: _db}: {cases: Case[]; db: Da
         </div>
       </div>
 
-      <div className="mf-track-viewport" data-cd-reveal="" style={{['--cd-delay' as string]: '60ms'}}>
+      <div ref={track} className="mf-track-viewport" data-cd-reveal="" style={{['--cd-delay' as string]: '60ms'}}>
         <div className="mf-side-mask mf-mask-left" aria-hidden="true" />
         <div className="mf-side-mask mf-mask-right" aria-hidden="true" />
 

@@ -97,11 +97,14 @@ export function PrototypeApp({db}:{db:Database}){
  },[]);
  useEffect(()=>{
   if(handledAnchor.current===href){handledAnchor.current=null;return;}
-  if(!location.hash)return;let timer:ReturnType<typeof setTimeout>;
+  if(!location.hash)return;
+  // Resolve home deep links before the hero starts fetching clips for the wrong viewport.
+  if(oceanHome && fragmentTarget(location.hash)){scrollToAnchor(location.hash);return;}
+  let timer:ReturnType<typeof setTimeout>;
   const locate=()=>{timer=setTimeout(()=>scrollToAnchor(location.hash),100)};
   if(document.readyState==='complete')locate();else window.addEventListener('load',locate,{once:true});
   return()=>{clearTimeout(timer);window.removeEventListener('load',locate)};
- },[href]);
+ },[href,oceanHome]);
  useEffect(()=>{if(legacyAbout)visitPage('/#about',true);},[legacyAbout]);
  const detail=/^\/cases\/[\w-]+$/.test(path)?db.cases.find(c=>'/cases/'+c.id===path&&c.status==='published'):undefined;
  const zoneId=path.split('/')[2];let page;

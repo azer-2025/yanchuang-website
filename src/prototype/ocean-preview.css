@@ -37,7 +37,7 @@
   visibility: hidden;
 }
 
-.ocean-reference-view[data-phase=underwater] .ocean-reference-underwater,
+.ocean-reference-view[data-water=true] .ocean-reference-underwater[src],
 .ocean-reference-media > video[data-ocean-layer=current] {
   visibility: visible;
 }

@@ -100,7 +100,7 @@ function Assembly({active}:{active:boolean}) {
   return <>
     <div className="drive-scene">
       <canvas ref={canvas} className="gear-model" aria-label="行星减速器，拖动旋转视角" />
-      {!ready && <img className="gear-poster" src="/media/mechanical-tear/drive-assembly.webp" alt="机械传动组件" />}
+      {!ready && <img loading="lazy" decoding="async" className="gear-poster" src="/media/mechanical-tear/drive-assembly.webp" alt="机械传动组件" />}
       {ready && <div className="drive-view">
         <Move3d/>拖动旋转
         <button type="button" aria-label="复位视角" title="复位视角" onClick={()=>rig.current?.reset()}><RotateCcw/></button>

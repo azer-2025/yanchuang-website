@@ -1,10 +1,22 @@
 # 海洋预览
 
 - 海面、穿浪和水下均取自用户确认过的[参考影片](https://violetta.pro/legacy-ocean/media/reference.mp4)。`douyin-ocean-plate.mp4` 是 2560 × 1440、30 fps 的修复底片，局部补齐原录屏中标题和控件遮住的位置。
-- 页面使用 `douyin-ocean-plate-clarity.mp4`。清晰版在亮度通道增强已有的浪纹和反光细节，按局部明暗约束增强量，保留 BT.709 色彩参数及原片分辨率、帧率和顺序。
-- `reference-surface-clarity.mp4` 与 `reference-underwater-clarity.mp4` 以流复制方式截取清晰版底片的 0.00–4.10 秒和 10.80–15.00 秒。滚动在同一底片的 4.10–10.80 秒之间定位。停留播放时会在各段结束后回到片头。
+- 网页视频的母版为 `douyin-ocean-plate-clarity.mp4`。清晰版在亮度通道增强已有的浪纹和反光细节，按局部明暗约束增强量，保留 BT.709 色彩参数及原片分辨率、帧率和顺序。
+- 旧海面、水下剪辑 `reference-surface-clarity.mp4` 和 `reference-underwater-clarity.mp4` 留在本地存档，网页使用下方的分段版本。
 - “Watch the film” 使用同期制作的 `douyin-reference-clarity.mp4`，保留录屏中的界面并直接复制原音轨。减少动态效果时显示从清晰版导出的 WebP 封面。
 - 首屏的 [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) 使用本地 Latin 字体文件，许可见 `dm-sans-OFL.txt`。
+
+## 首页加载策略
+
+- 横屏使用 `web/wide-*.mp4`（1920 × 1080），竖屏使用 `web/portrait-*.mp4`（960 × 960，按原 CSS 的横向 72% 位置裁切）。均为 H.264、30 fps，无声，索引前置。
+- 海面循环从原片第 0 帧开始，共 123 帧。滚动穿浪从第 123 帧开始，共 202 帧，每 6 帧一个关键帧，首尾对应原片 4.10 和 10.80 秒。水下循环从第 324 帧开始，共 128 帧，与穿浪结尾共享一帧。帧编号从 0 起算。
+- 首页静止时只请求海面视频，滚动时再准备相邻片段。离开可视区域后暂停。开启减少动态效果时使用静态图。关于我们区域的玻璃球使用同样的动静切换方式。
+- 修改母版后，可在项目根目录执行 `node scripts/encode-ocean.cjs` 重新生成六段视频和玻璃球封面。需要 FFmpeg，启用 libx264、libvpx 和 libwebp。日常构建使用仓库内的成品，无需转码。
+- 执行 `node scripts/check-ocean-v1.mjs` 验证时间映射、视频索引和文件大小。执行 `pnpm build` 生成发布目录。生产构建不复制 `vite.config.ts` 中列出的六个历史视频和母版，参考影片及在用资源保留。
+
+### 可选的浏览器回归检查
+
+安装有 Python Playwright 和 Chrome 的电脑可在站点启动后运行 `python scripts/check-home-loading.py http://127.0.0.1:5173`，也可传入生产构建的本地预览地址。检查使用全新浏览器上下文，等待首页出现后停留五秒，统计 Chrome 返回的解码后响应体字节数。此值不等同于压缩后的网络流量。脚本还会滚动首页，检查穿浪、返回、玻璃球和减少动态效果。
 
 # 重绘底图存档
 

@@ -18,9 +18,15 @@ export function BenefitsSection({company}: {company: Database['company']}) {
     if (!root || !video) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let videoVisible = false;
+    let nearby = false;
 
     const syncPlayback = () => {
-      if (videoVisible && !document.hidden && !motion.matches) {
+      const animated = !document.hidden && !motion.matches;
+      if ((nearby || videoVisible) && animated && !video.hasAttribute('src')) {
+        video.preload = 'auto';
+        video.src = orbVideo;
+      }
+      if (videoVisible && animated) {
         // Keep the original video frame visible if autoplay is blocked.
         void video.play().catch(() => undefined);
       } else {
@@ -28,11 +34,18 @@ export function BenefitsSection({company}: {company: Database['company']}) {
       }
     };
 
+    const preloadObserver = new IntersectionObserver(([entry]) => {
+      nearby = entry.isIntersecting;
+      if (nearby) video.poster = '/media/about/glass-orb.webp';
+      syncPlayback();
+    }, {rootMargin: '400px 0px'});
+
     const videoObserver = new IntersectionObserver(([entry]) => {
       videoVisible = entry.isIntersecting;
       syncPlayback();
     }, {threshold: 0.05});
 
+    preloadObserver.observe(video);
     videoObserver.observe(video);
     syncPlayback();
     video.addEventListener('loadeddata', syncPlayback);
@@ -40,6 +53,7 @@ export function BenefitsSection({company}: {company: Database['company']}) {
     document.addEventListener('visibilitychange', syncPlayback);
 
     return () => {
+      preloadObserver.disconnect();
       videoObserver.disconnect();
       video.removeEventListener('loadeddata', syncPlayback);
       motion.removeEventListener('change', syncPlayback);
@@ -77,14 +91,11 @@ export function BenefitsSection({company}: {company: Database['company']}) {
             ref={videoRef}
             className="liquid-glass-orb relative z-10 h-full w-full scale-125 object-cover"
             style={{filter: `url(#${orbPaletteId})`}}
-            autoPlay
             loop
             muted
             playsInline
-            preload="metadata"
-          >
-            <source src={orbVideo} type="video/webm"/>
-          </video>
+            preload="none"
+          />
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {oceanFilmTime, oceanMedia, oceanPhase, oceanProgress} from './oceanMedia';
+import {oceanClips, oceanFilmTime, oceanMedia, oceanPhase, oceanProgress, oceanSeekTime} from './oceanMedia';
 import {OceanReferenceControls} from './OceanReferenceControls';
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
@@ -8,6 +8,7 @@ const seekTolerance = 1 / 60;
 export function OceanScene({title,subtitle}:{title?:string;subtitle?:string}={}) {
   const section = useRef<HTMLElement>(null);
   const scene = useRef<HTMLDivElement>(null);
+  const underwaterPoster = useRef<HTMLImageElement>(null);
   const surfaceVideo = useRef<HTMLVideoElement>(null);
   const diveVideo = useRef<HTMLVideoElement>(null);
   const underwaterVideo = useRef<HTMLVideoElement>(null);
@@ -29,15 +30,17 @@ export function OceanScene({title,subtitle}:{title?:string;subtitle?:string}={})
     if (!opening || !view || !surface || !dive || !underwater) return;
 
     const preference = matchMedia(reducedMotionQuery);
-    const bounds = view.getBoundingClientRect();
+    const orientation = matchMedia('(orientation: portrait)');
+    let sources = oceanClips(orientation.matches);
     const clips = {surface, dive, underwater};
     const videos = Object.values(clips);
     const pendingPlay = new Set<HTMLVideoElement>();
-    let visible = bounds.bottom > 0 && bounds.top < innerHeight;
+    let visible = false;
     let disposed = false;
     let frame = 0;
     let start = 0;
     let distance = 1;
+    let end = 0;
     let progress = 0;
     let current: HTMLVideoElement | undefined;
 
@@ -66,7 +69,18 @@ export function OceanScene({title,subtitle}:{title?:string;subtitle?:string}={})
       }).finally(() => pendingPlay.delete(clip));
     };
 
+    const prepare = (phase: keyof typeof clips) => {
+      const clip = clips[phase];
+      if (!clip.hasAttribute('src')) {
+        clip.preload = 'auto';
+        clip.src = sources[phase];
+      }
+    };
     const updateMedia = () => {
+      const poster = underwaterPoster.current;
+      if (visible && progress > 0 && poster && !poster.hasAttribute('src')) {
+        poster.src = oceanMedia.underwaterPoster;
+      }
       if (suspended()) {
         pauseExcept();
         if (preference.matches) show();
@@ -75,10 +89,20 @@ export function OceanScene({title,subtitle}:{title?:string;subtitle?:string}={})
 
       const phase = oceanPhase(progress);
       const clip = clips[phase];
+      prepare(phase);
+      // Use the lead-in before each cut to buffer the next clip, in either direction.
+      if (phase === 'surface' && progress > 0) prepare('dive');
+      if (phase === 'underwater' && progress < .86) prepare('dive');
       if (phase === 'dive') {
+        if (progress >= .5) prepare('underwater');
+        else prepare('surface');
         pauseExcept();
-        if (dive.error || !Number.isFinite(dive.duration) || dive.seeking) return;
-        const target = oceanFilmTime(progress);
+        if (dive.error || !Number.isFinite(dive.duration)) {
+          show();
+          return;
+        }
+        if (dive.seeking) return;
+        const target = oceanSeekTime(progress);
         if (Math.abs(dive.currentTime - target) >= seekTolerance) {
           dive.currentTime = target;
           return;
@@ -91,27 +115,35 @@ export function OceanScene({title,subtitle}:{title?:string;subtitle?:string}={})
       if (frameReady(clip)) {
         show(clip);
         if (!userPaused.current) play(clip);
+      } else if (clip.error || current !== clip) {
+        // Never leave the opposite phase over the poster while buffering.
+        show();
       }
     };
     sync.current = updateMedia;
 
     const draw = () => {
       frame = 0;
+      if (!visible || scrollY >= end) {
+        pauseExcept();
+        return;
+      }
       progress = oceanProgress(scrollY, start, distance);
       const next = oceanPhase(progress);
       const sourceTime = oceanFilmTime(progress);
       const hasDive = !preference.matches && !dive.error && dive.readyState >= HTMLMediaElement.HAVE_METADATA;
-      view.dataset.water = String(next === 'underwater' || (hasDive && sourceTime >= 7.85));
+      view.dataset.water = String(sourceTime >= 7.85);
       const copyOpacity = Math.min(1, Math.max(0, (7.85 - sourceTime) / 1.15, (sourceTime - 8.1) / 1.5));
       view.style.setProperty('--ocean-copy-visibility', String(hasDive ? copyOpacity : 1));
       setPhase(next);
       updateMedia();
     };
     const queue = () => {
-      if (!frame) frame = requestAnimationFrame(draw);
+      if (visible && !frame) frame = requestAnimationFrame(draw);
     };
     const measure = () => {
       start = opening.getBoundingClientRect().top + scrollY;
+      end = start + opening.offsetHeight;
       distance = opening.offsetHeight - view.offsetHeight;
       queue();
     };
@@ -129,9 +161,21 @@ export function OceanScene({title,subtitle}:{title?:string;subtitle?:string}={})
       measure();
     };
 
+    const changeOrientation = () => {
+      sources = oceanClips(orientation.matches);
+      show();
+      pauseExcept();
+      for (const clip of videos) {
+        if (!clip.hasAttribute('src')) continue;
+        clip.removeAttribute('src');
+        clip.load();
+      }
+      onMediaChange();
+    };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      updateMedia();
+      if (visible) queue();
+      else pauseExcept();
     });
     const resizeObserver = new ResizeObserver(measure);
     observer.observe(view);
@@ -141,6 +185,7 @@ export function OceanScene({title,subtitle}:{title?:string;subtitle?:string}={})
       clip.addEventListener('error', onMediaChange);
     }
     dive.addEventListener('seeked', onSeeked);
+    orientation.addEventListener('change', changeOrientation);
     preference.addEventListener('change', changePreference);
     document.addEventListener('visibilitychange', updateMedia);
     addEventListener('scroll', queue, {passive: true});
@@ -158,6 +203,7 @@ export function OceanScene({title,subtitle}:{title?:string;subtitle?:string}={})
         clip.removeEventListener('error', onMediaChange);
       }
       dive.removeEventListener('seeked', onSeeked);
+      orientation.removeEventListener('change', changeOrientation);
       preference.removeEventListener('change', changePreference);
       document.removeEventListener('visibilitychange', updateMedia);
       removeEventListener('scroll', queue);
@@ -191,21 +237,20 @@ export function OceanScene({title,subtitle}:{title?:string;subtitle?:string}={})
     sync.current();
   };
 
-  const preload = reduced ? 'none' : 'auto';
   return <section className="ocean-reference" id="home-intro" ref={section} aria-labelledby="reference-title">
     <div className="ocean-reference-view" ref={scene} data-phase={phase}>
       <div className="ocean-reference-frame">
         <div className="ocean-reference-media" aria-hidden="true">
           <img className="ocean-reference-surface" src={oceanMedia.surfacePoster}
             width={oceanMedia.width} height={oceanMedia.height} fetchPriority="high" alt=""/>
-          <img className="ocean-reference-underwater" src={oceanMedia.underwaterPoster}
+          <img className="ocean-reference-underwater" ref={underwaterPoster}
             width={oceanMedia.width} height={oceanMedia.height} alt=""/>
           <video ref={surfaceVideo} className="ocean-reference-surface-video"
-            src={oceanMedia.surfaceMotion} preload={preload} muted playsInline loop/>
+            preload="none" muted playsInline loop/>
           <video ref={diveVideo} className="ocean-reference-dive-video"
-            src={oceanMedia.film} preload={preload} muted playsInline/>
+            preload="none" muted playsInline/>
           <video ref={underwaterVideo} className="ocean-reference-underwater-video"
-            src={oceanMedia.underwaterMotion} preload={preload} muted playsInline loop/>
+            preload="none" muted playsInline loop/>
         </div>
       </div>
       <OceanReferenceControls title={title} subtitle={subtitle}

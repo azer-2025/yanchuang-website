@@ -45,6 +45,7 @@
   position:absolute; left:50%; transform:translateX(-50%); bottom:var(--pad); display:flex; gap:10px;
   white-space:nowrap; z-index:2;
 }
+.blc-section .mf-track-viewport:not([data-load-samples]) .demo-photo { background-image:none; }
 .demo-photo {
   width:100%; height:100%; display:block; background-image:url(/media/case-samples.webp);
   background-repeat:no-repeat; background-size:300% 200%;

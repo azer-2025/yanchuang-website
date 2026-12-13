@@ -59,7 +59,7 @@ export function ShipcraftFooter({contact}: {contact: Database['contact']}) {
               </filter>
             </defs>
           </svg>
-          <img className="contact-editor" width="912" height="700" alt="蓝色高光的代码编辑器插画"
+          <img loading="lazy" decoding="async" className="contact-editor" width="912" height="700" alt="蓝色高光的代码编辑器插画"
             style={{filter: `url(#${editorPalette}) drop-shadow(0 12px 30px rgb(2 70 232 / 18%))`}}
             src="/media/shipcraft/editor.png" />
         </div>
@@ -79,7 +79,7 @@ export function ShipcraftFooter({contact}: {contact: Database['contact']}) {
           </nav>
           <div><h3>咨询前可以准备</h3><p>学校与专业</p><p>题目与任务书</p><p>进度与时间</p></div>
           <figure className="contact-code" id="footer-contact">
-            <img width="144" height="144" alt={showWechat ? '微信咨询二维码' : '网页二维码'}
+            <img loading="lazy" decoding="async" width="144" height="144" alt={showWechat ? '微信咨询二维码' : '网页二维码'}
               src={showWechat ? image : website} onError={showWechat ? () => setFailed(image) : undefined} />
             <figcaption>
               <strong>{showWechat ? '微信扫码咨询' : '网页二维码'}</strong>
