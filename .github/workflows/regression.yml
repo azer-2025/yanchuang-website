@@ -31,6 +31,7 @@ jobs:
       # The hosted Windows image includes stable Chrome (channel="chrome").
       - run: pnpm build:verify
       - run: python -B scripts/test_staging_public.py -v
+      - run: python -B scripts/check-route-smooth.py
       - run: node --test server/initial.test.cjs server/backupCadence.test.cjs server/health.test.cjs server/proxy.test.cjs server/failureAudit.test.cjs server/database.test.cjs server/commitOutcome.test.cjs
       - run: node -e "require('node:assert/strict').equal(require('./scripts/check-launch-evidence.cjs').builtFiles().draft,false)"
       - run: pnpm test:integration
