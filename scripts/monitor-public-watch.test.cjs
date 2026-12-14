@@ -137,3 +137,139 @@ test('a state commit failure cannot publish a phantom alert or leak its error',a
  assert.equal(fs.existsSync(file+'.next'),false)
  assert.equal((await tick('--sample',false)).event,'sample')
 })
+
+const stage={YC_PUBLIC_ALERT_URL:'https://relay.example.invalid/incident',YC_PUBLIC_ALERT_ENV:'staging'}
+const credentials={...stage,YC_PUBLIC_ALERT_TOKEN:'synthetic-'.repeat(3)}
+async function openIncident(tick){
+ for(const mode of ['--start','--sample','--sample'])await tick(mode,false,30000,stage)
+}
+
+test('delivery is explicit, tied to the same destination and cannot drop or leak events',async t=>{
+ const {tick,file}=setup(t)
+ const post=t.mock.method(https,'request',()=>{throw Error('unexpected request')})
+ await tick('--start',false)
+ assert.deepEqual(await tick('--deliver',true,0,credentials),failed)
+ await tick('--sample',false,30000,stage) // Upgrade a closed legacy state.
+ await tick('--sample',false,30000,stage)
+ const before=fs.readFileSync(file,'utf8')
+ assert.equal(JSON.parse(before).pending.length,1)
+ for(const env of [{},stage,{...credentials,YC_PUBLIC_ALERT_ENV:'production'},
+   {...credentials,YC_PUBLIC_ALERT_URL:'https://other.example.invalid'},
+   {...credentials,YC_PUBLIC_ALERT_URL:'http://relay.example.invalid'},
+   {...credentials,YC_PUBLIC_ALERT_URL:stage.YC_PUBLIC_ALERT_URL+'?hidden-data'}]){
+  assert.deepEqual(await tick('--deliver',true,0,env),failed)
+ }
+ assert.deepEqual(await tick('--sample',true),failed)
+ assert.equal(fs.readFileSync(file,'utf8'),before)
+ assert.doesNotMatch(before,/relay\.|stage\.|synthetic-|hidden-data/)
+ assert.equal((await tick('--dry-run',true,0,credentials)).dryRun,true)
+ assert.equal(post.mock.callCount(),0)
+})
+
+test('heartbeat detects an absent delivery worker without exposing credentials or faking site status',async t=>{
+ const {tick,file,calls}=setup(t)
+ await openIncident(tick)
+ for(let i=0;i<5;i++)await tick('--sample',false,30000,stage)
+ const before=fs.readFileSync(file,'utf8')
+ assert.deepEqual(await tick('--heartbeat',true,0),{event:'delivery_stalled',route:'monitor',pending:1})
+ assert.deepEqual(await tick('--heartbeat',true,120001),{event:'monitor_silent',route:'monitor'})
+ assert.equal(calls.mock.callCount(),16)
+ assert.equal(fs.readFileSync(file,'utf8'),before)
+})
+
+test('queue never silently drops a change on saturation or corruption',async t=>{
+ const {tick,file}=setup(t)
+ await openIncident(tick)
+ const sample=ok=>tick('--sample',ok,30000,stage)
+ for(let i=1;i<64;i++){
+  const ok=i%2===1
+  for(let j=0;j<(ok?2:3);j++)await sample(ok)
+ }
+ const before=fs.readFileSync(file,'utf8')
+ const data=JSON.parse(before)
+ assert.equal(data.pending.length,64)
+ assert.deepEqual(await sample(false),{...failed,reason:'queue_full'})
+ assert.equal(fs.readFileSync(file,'utf8'),before)
+ data.pending.reverse()
+ fs.writeFileSync(file,JSON.stringify(data))
+ assert.deepEqual(await tick('--deliver',true,0,credentials),failed)
+ assert.deepEqual(await sample(true),failed)
+})
+
+test('site transitions are persisted FIFO; TLS receiver must accept each stable key, even after a lost acknowledgment',async t=>{
+ const {tick,file,env,calls}=setup(t)
+ const folder=env.YC_PUBLIC_WATCH_DIR
+ const cfg=path.join(folder,'test.cnf'),key=path.join(folder,'test.key'),cert=path.join(folder,'test.crt')
+ const host='relay.example.invalid'
+ fs.writeFileSync(cfg,'[req]\nprompt=no\ndistinguished_name=dn\nx509_extensions=ext\n[dn]\nCN='+host+
+  '\n[ext]\nsubjectAltName=DNS:'+host+'\nextendedKeyUsage=serverAuth\n')
+ const gen=spawnSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-sha256',
+  '-config',cfg,'-keyout',key,'-out',cert],{windowsHide:true,timeout:30000,stdio:'pipe'})
+ let tls
+ try{
+  assert.equal(gen.status,0,'OpenSSL is required for the local TLS receiver')
+  tls={key:fs.readFileSync(key),cert:fs.readFileSync(cert)}
+ }finally{
+  for(const f of [cfg,key,cert])if(fs.existsSync(f))fs.unlinkSync(f)
+ }
+ let reply='error'
+ const receipts=[],accepted=new Set()
+ const server=https.createServer(tls,async(req,res)=>{
+  let body=''
+  for await(const chunk of req)body+=chunk
+  const message=JSON.parse(body)
+  assert.equal(req.method,'POST')
+  assert.equal(req.url,'/incident')
+  assert.equal(req.headers.authorization,'Bearer '+credentials.YC_PUBLIC_ALERT_TOKEN)
+  assert.equal(req.headers['idempotency-key'],message.id)
+  assert.deepEqual(Object.keys(message).sort(),['environment','event','id','service','time'])
+  assert.equal(message.environment,'staging')
+  assert.equal(message.service,'yanchuang')
+  assert.doesNotMatch(body,/stage\.|relay\.|synthetic-|hidden-data/)
+  assert.match(message.id,/^[0-9a-f]{64}$/)
+  receipts.push(message)
+  if(reply==='error')return res.writeHead(503).end('hidden-data')
+  if(reply==='redirect')return res.writeHead(302,{Location:'/ignored'}).end()
+  if(reply==='wrong')return res.writeHead(204,{'Idempotency-Key':'unrelated'}).end()
+  if(reply==='timeout')return
+  accepted.add(message.id)
+  if(reply==='lost')return res.destroy()
+  res.writeHead(204,{'Idempotency-Key':message.id}).end()
+ })
+ await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve))
+ t.after(()=>server.close())
+ const request=https.request
+ // Override the test connection target and CA only; certificate and host checks stay enabled.
+ t.mock.method(https,'request',(url,options,callback)=>{
+  assert.equal(url.href,stage.YC_PUBLIC_ALERT_URL)
+  assert.equal(options.rejectUnauthorized,true)
+  assert.equal(options.minVersion,'TLSv1.2')
+  return request({...options,hostname:'127.0.0.1',port:server.address().port,
+   path:url.pathname,ca:tls.cert,servername:host},callback)
+ })
+ const deliver=()=>tick('--deliver',true,0,credentials)
+ await openIncident(tick)
+ await tick('--sample',true,30000,stage)
+ await tick('--sample',true,30000,stage)
+ const initial=fs.readFileSync(file,'utf8')
+ assert.equal(receipts.length,0)
+ for(reply of ['error','redirect','wrong','timeout','lost']){
+  assert.deepEqual(await deliver(),{...failed,reason:'delivery',pending:2})
+  assert.equal(fs.readFileSync(file,'utf8'),initial)
+ }
+ reply='ok'
+ const rename=t.mock.method(fs,'renameSync',()=>{throw Error('hidden-data')})
+ assert.deepEqual(await deliver(),failed)
+ rename.mock.restore()
+ assert.equal(fs.readFileSync(file,'utf8'),initial)
+ assert.deepEqual(await deliver(),{event:'delivery_accepted',route:'none',siteEvent:'alert',pending:1})
+ assert.deepEqual(await deliver(),{event:'delivery_accepted',route:'none',siteEvent:'recovery',pending:0})
+ assert.deepEqual(await deliver(),{event:'delivery_idle',route:'none'})
+ assert.equal(calls.mock.callCount(),10)
+ assert.equal(receipts.length,8)
+ assert.equal(accepted.size,2)
+ for(const message of receipts.slice(0,-1))assert.deepEqual(message,receipts[0])
+ assert.equal(receipts[0].event,'alert')
+ assert.equal(receipts.at(-1).event,'recovery')
+ assert.equal((await tick('--heartbeat',true,120001)).event,'monitor_silent')
+})
