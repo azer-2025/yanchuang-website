@@ -10,12 +10,14 @@
   position: absolute;
   z-index: 1;
   inset: clamp(15px, 2.1cqi, 27px) auto auto clamp(16px, 2.4cqi, 30px);
-  color: #f6f9ff;
+  color: #000;
+  background: #edf5ff;
+  box-shadow: 0 0 0 .2em #edf5ff;
+  border-radius: .1em;
   font-size: clamp(17px, 1.95cqi, 25px);
   font-weight: 650;
   letter-spacing: -.035em;
   line-height: 1.15;
-  text-shadow: 0 2px 9px #12273e;
   pointer-events: none;
 }
 
