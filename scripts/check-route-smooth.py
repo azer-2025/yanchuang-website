@@ -136,6 +136,8 @@ async def exercise(browser, db, mobile, reduced, direct):
                 await page.go_back()
                 await expect(page).to_have_url(ORIGIN + LIBRARY)
                 await expect(page.locator(".kr-card").first).to_be_visible()
+                restored = await page.evaluate("scrollY")
+                assert abs(scroll - restored) < 2, (label, "library location lost", scroll, restored)
                 await again()
                 await home()
         stats = await page.evaluate("window.routeStats")
