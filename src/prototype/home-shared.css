@@ -1,0 +1,109 @@
+@import "../site-theme.css";
+
+.home-experience {
+  --home-anchor: calc(var(--home-nav-clearance, 100px) + 12px);
+  --home-space: clamp(calc(var(--home-anchor) / 2), 4.3vw, 80px);
+  --ap-ink: var(--home-ink);
+  --ap-muted: var(--home-muted);
+  --ap-stone: var(--home-wash);
+  font-family: var(--site-font-body);
+  background: var(--home-page);
+  color: var(--home-ink);
+}
+
+.home-experience[data-dark="true"] {
+  --home-ink: #f5f8ff;
+  --home-muted: #bcc8dd;
+  --home-accent: #8bb7ff;
+  --home-page: #0e1420;
+  --home-card: #182232;
+  --home-line: #334056;
+  --home-wash: #141e2e;
+}
+
+.home-experience .home-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  color: white;
+  background: var(--home-blue);
+  box-shadow: inset 0 1px 0 #ffffff40, 0 9px 22px -10px #0246e880;
+  text-decoration: none;
+  font: 600 14px/1.35 var(--site-font-body);
+  white-space: nowrap;
+  transition: transform .18s, background .18s;
+}
+.home-experience .home-action-secondary {
+  color: var(--home-ink);
+  background: var(--home-card);
+  border: 1px solid var(--home-line);
+  box-shadow: none;
+}
+.home-experience .home-action:hover { background: #003fd4; transform: translateY(-1px); }
+.home-experience .home-action-secondary:hover { color: var(--home-accent); background: var(--home-wash); }
+.home-experience .home-action:active { transform: scale(.97); }
+.home-experience .home-action:focus-visible { outline: 3px solid #6399ff; outline-offset: 3px; }
+
+.home-experience .home-section {
+  padding-block: var(--home-space);
+}
+/* Keep the first line below the floating nav, including when entering via a hash. */
+html:has(.home-experience) {
+  --home-nav-clearance: 100px;
+  scroll-padding-top: var(--home-nav-clearance);
+  /* The SPA animates explicit anchor jumps; native history restoration must not keep scrolling into the next page. */
+  scroll-behavior: auto;
+}
+.home-experience #service-assurance { scroll-margin-top: 12px; }
+.home-experience :is(#directions, #service-process, #about, #contact).home-section {
+  scroll-margin-top: calc(12px - var(--home-space));
+}
+.home-experience #service-cases.home-section {
+  padding-top: var(--home-anchor);
+  scroll-margin-top: calc(-1 * var(--home-nav-clearance));
+}
+.home-experience .home-heading { min-width: 0; }
+.home-experience .home-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 13px;
+  color: var(--home-accent);
+  font-size: clamp(14px, 1.1vw, 17px);
+  font-weight: 600;
+  letter-spacing: .035em;
+}
+.home-experience .home-heading h2 {
+  margin: 0;
+  color: var(--home-ink);
+  font: 700 clamp(30px, 3.6vw, 56px)/1.18 var(--site-font-heading);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.home-experience .home-heading p, .home-experience .site-section-copy {
+  color: var(--home-muted);
+  font-size: clamp(16px, 1.28vw, 19px);
+  line-height: 1.75;
+  margin: 14px 0 0;
+  text-wrap: pretty;
+}
+.home-experience .home-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: clamp(24px, 2.7vw, 42px);
+}
+.home-experience .home-section-head .home-heading { max-width: 850px; }
+@media (max-width: 760px) {
+  .home-experience .home-section-head { flex-direction: column; align-items: flex-start; }
+  .home-experience .home-label { margin-bottom: 10px; }
+  .home-experience .home-heading p, .home-experience .site-section-copy { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-experience .home-action { transition: none; }
+}

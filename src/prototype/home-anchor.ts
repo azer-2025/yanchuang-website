@@ -7,7 +7,7 @@ export function fragmentTarget(hash: string) {
   }
 }
 
-function focusHeading(target: HTMLElement) {
+export function focusHeading(target: HTMLElement) {
   const heading = target.querySelector<HTMLElement>('h1, h2, h3') ?? target;
   if (!heading.hasAttribute('tabindex')) {
     heading.setAttribute('tabindex', '-1');

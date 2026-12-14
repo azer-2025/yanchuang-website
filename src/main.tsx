@@ -12,7 +12,7 @@ const isStudio=publicRoute(location.pathname).admin
 type PublicContent={snapshot:Snapshot;Website:typeof import('./prototype/App').PrototypeApp;stale:boolean}
 const reload=()=>location.reload()
 
-if(!isStudio&&(location.pathname==='/'||location.pathname==='/ocean-preview')&&!location.hash){
+if(!isStudio&&(location.pathname==='/'||location.pathname==='/ocean-preview')&&(!location.hash||location.hash==='#home-intro')){
  preload(oceanMedia.surfacePoster,{as:'image',fetchPriority:'high'})
 }
 

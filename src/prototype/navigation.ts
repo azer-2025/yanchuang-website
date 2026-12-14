@@ -1,7 +1,7 @@
 // Only verified entries created by this SPA are eligible for browser-history return.
 const storageKey='yanchuang-navigation-v2';
 const markerKey='yanchuangNavigation';
-type Entry={id:string;url:string};
+type Entry={id:string;url:string;scrollTop?:number};
 type Trail={token:string;entries:Entry[];cursor:number};
 let memory:Trail|undefined;
 export const currentLocation=()=>location.pathname+location.search+location.hash;
@@ -30,6 +30,11 @@ function verified():Trail|undefined{
  if(!entry||entry.id!==mark.id||entry.url!==currentLocation())return;
  trail.cursor=mark.index;return trail;
 }
+export function savedScrollTop(){
+ const trail=verified();
+ const top=trail?.entries[trail.cursor].scrollTop;
+ return typeof top==='number'&&Number.isFinite(top)?top:undefined;
+}
 export function initializeNavigation(){
  const existing=verified();if(existing){persist(existing);return;}
  const trail:Trail={token:crypto.randomUUID(),entries:[{id:crypto.randomUUID(),url:currentLocation()}],cursor:0};
@@ -42,8 +47,9 @@ export function visitPage(target:string,replace=false){
  const next=url.pathname+url.search+url.hash;
  if(replace||url.pathname===location.pathname&&url.search===location.search){
   // Section anchors update the current page rather than becoming false back targets.
-  trail.entries[trail.cursor].url=next;persist(trail);history.replaceState(state(trail),'',next);
+  trail.entries[trail.cursor]={id:trail.entries[trail.cursor].id,url:next};persist(trail);history.replaceState(state(trail),'',next);
  }else{
+  trail.entries[trail.cursor].scrollTop=window.scrollY;
   trail.entries=trail.entries.slice(0,trail.cursor+1);trail.entries.push({id:crypto.randomUUID(),url:next});trail.cursor++;
   persist(trail);history.pushState(state(trail),'',next);
  }

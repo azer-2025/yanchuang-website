@@ -1,7 +1,9 @@
 import {currentLocation,initializeNavigation,syncNavigation,visitPage} from './navigation';
 import {pageHead,publicRoute} from '../publicHead';
 import {usePublicAnalytics} from '../analytics';
-import {lazy,Suspense,useState,useEffect,useRef,type ComponentType,type RefObject} from 'react';
+import {lazy,Suspense,useState,useEffect,useLayoutEffect,useRef,useTransition,type ComponentType,type RefObject} from 'react';
+import {preload} from 'react-dom';
+import {oceanMedia} from './oceanMedia';
 import type {Database,Case} from './model';
 import {ApiError} from '../studio/api';
 import {loadPublicProject} from '../publicApi';
@@ -9,7 +11,7 @@ import {SiteBoundary,SiteFallbackNotice,SiteLoading,SiteStatus} from '../siteSta
 
 import {caseTransition} from './caseTransition';
 import {SiteNav,Contact} from './Public';
-import {fragmentTarget,glideToHomeAnchor} from './home-anchor';
+import {focusHeading,fragmentTarget,glideToHomeAnchor} from './home-anchor';
 import './prototype.css';
 
 // A rejected dynamic import is cached. Reload the document to get the current
@@ -73,25 +75,41 @@ function scrollToAnchor(hash: string) {
  fragmentTarget(hash)?.scrollIntoView({behavior:'instant'});
 }
 
-// Run only after Suspense commits the target DOM, even on a slow first visit.
-function RouteAnchor({href,oceanHome,handledAnchor}:{href:string;oceanHome:boolean;handledAnchor:RefObject<string|null>}){
- useEffect(()=>{
-  if(handledAnchor.current===href){handledAnchor.current=null;return;}
-  if(!location.hash)return;
+type ScrollIntent={href:string;mode:'glide'|'keyboard'|'pointer'};
+
+// Scroll only the committed route. A pending lazy import must not move the outgoing page.
+function RouteAnchor({href,oceanHome,intent}:{href:string;oceanHome:boolean;intent:RefObject<ScrollIntent|null>}){
+ useLayoutEffect(()=>{
+  if(href!==currentLocation())return;
+  const mode=intent.current?.href===href?intent.current.mode:null;
+  intent.current=null;
+  if(mode==='glide')return;
+  const hash=location.hash;
+  if(!hash){
+   if(mode)window.scrollTo({top:0,behavior:'instant'});
+   return;
+  }
   // Resolve home deep links before the hero starts fetching clips for the wrong viewport.
-  if(oceanHome && fragmentTarget(location.hash)){scrollToAnchor(location.hash);return;}
+  const target=fragmentTarget(hash);
+  if(oceanHome&&target){
+   target.scrollIntoView({behavior:'instant'});
+   if(mode==='keyboard')focusHeading(target);
+   return;
+  }
   let timer:ReturnType<typeof setTimeout>;
-  const locate=()=>{timer=setTimeout(()=>scrollToAnchor(location.hash),100)};
+  const locate=()=>{timer=setTimeout(()=>{if(href===currentLocation())scrollToAnchor(hash)},100)};
   if(document.readyState==='complete')locate();else window.addEventListener('load',locate,{once:true});
   return()=>{clearTimeout(timer);window.removeEventListener('load',locate)};
- },[href,oceanHome,handledAnchor]);
+ },[href,oceanHome,intent]);
  return null
 }
 
 export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailNotice?:boolean}){
- const [href,setHref]=useState(currentLocation),[transitioning,setTransitioning]=useState(false);
- const handledAnchor=useRef<string|null>(null);
- const transitionTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const [href,setHref]=useState(currentLocation);
+ const [pending,startTransition]=useTransition();
+ const intent=useRef<ScrollIntent|null>(null);
+ const displayed=useRef(href);
+ useLayoutEffect(()=>{displayed.current=href},[href]);
  const route=new URL(location.origin+href);
  const {path,legacyAbout,library,detail,zone}=publicRoute(route.pathname,route.searchParams.get('view')==='all'||route.hash==='#case-results');
 
@@ -107,7 +125,7 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
   let stopGlide:(()=>void)|undefined;
   const changed=()=>{stopGlide?.();stopGlide=undefined;setHref(currentLocation())};
   const pop=()=>{
-   handledAnchor.current=null;
+   intent.current=null;
    syncNavigation();
    const top=history.state?.caseReturnY;
    if(document.querySelector('.kr-preview[data-editor=false]')&&typeof top==='number'){
@@ -115,60 +133,64 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
      changed();
      history.scrollRestoration='auto';
     },top);
-   }else changed();
+   }else startTransition(changed);
   };
   const click=(e:MouseEvent)=>{
    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
    const a=e.target instanceof Element?e.target.closest('a'):null;if(!a||a.target||a.hasAttribute('download'))return;
-   const url=new URL(a.href);if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol))return;
+   // During a slow transition, relative links still belong to the visible page.
+   const url=new URL(a.getAttribute('href')||'',location.origin+displayed.current);
+   if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol))return;
    if(/^\/admin(?:\/|$)/.test(url.pathname)||url.pathname.startsWith('//'))return;
    e.preventDefault();if(!window.dispatchEvent(new Event('prototype-navigate',{cancelable:true})))return;
    const next=url.pathname+url.search+url.hash;
-   const sameAnchor=next===currentLocation();
+   const same=next===currentLocation()&&next===displayed.current;
    const canGlide=url.pathname==='/'||url.pathname==='/ocean-preview';
-   const homeAnchor=canGlide&&url.pathname===location.pathname&&url.search===location.search?fragmentTarget(url.hash):null;
-   handledAnchor.current=homeAnchor&&!sameAnchor?next:null;
+   const homeAnchor=canGlide&&displayed.current.split('#')[0]===url.pathname+url.search?fragmentTarget(url.hash):null;
+   intent.current=same?null:{href:next,mode:homeAnchor?'glide':e.detail===0?'keyboard':'pointer'};
    if(homeAnchor){
     visitPage(next);
     stopGlide=glideToHomeAnchor(homeAnchor,e.detail===0);
     return;
    }
-   const isRouteSwitch=url.pathname!==location.pathname||url.search!==location.search;
-   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-   if(isRouteSwitch&&!reducedMotion&&!url.pathname.startsWith('/admin')){
-    clearTimeout(transitionTimer.current);
-    setTransitioning(true);
-    transitionTimer.current=setTimeout(()=>{
-     visitPage(next);
-     if(!url.hash)window.scrollTo({top:0,behavior:'instant'});
-     requestAnimationFrame(()=>setTransitioning(false));
-    },180);
+   if(!same){
+    if(canGlide&&(!url.hash||url.hash==='#home-intro')){
+     preload(oceanMedia.surfacePoster,{as:'image',fetchPriority:'high'});
+    }
+    startTransition(()=>visitPage(next));
     return;
    }
-   visitPage(next);
-   if(!url.hash)window.scrollTo({top:0,behavior:'instant'});
-   else if(sameAnchor)scrollToAnchor(url.hash);
+   if(url.hash)scrollToAnchor(url.hash);
+   else window.scrollTo({top:0,behavior:'instant'});
   };
   window.addEventListener('popstate',pop);window.addEventListener('prototype-location-change',changed);document.addEventListener('click',click);
-  return()=>{clearTimeout(transitionTimer.current);stopGlide?.();window.removeEventListener('popstate',pop);window.removeEventListener('prototype-location-change',changed);document.removeEventListener('click',click)};
- },[]);
+  return()=>{stopGlide?.();window.removeEventListener('popstate',pop);window.removeEventListener('prototype-location-change',changed);document.removeEventListener('click',click)};
+ },[startTransition]);
  useEffect(()=>{if(legacyAbout)visitPage('/#about',true);},[legacyAbout]);
  let page;
  const guide=!!zone;
  if(oceanHome)page=<OceanHome db={db}/>;
  else if(obol&&ObolHome)page=<ObolHome db={db}/>;
- else if(library)page=<ProjectLibrary db={db}/>;
+ else if(library)page=<ProjectLibrary db={db} search={route.search}/>;
  else if(archive)page=<CaseArchive db={db}/>;
  else if(path==='/other'||zone)page=<CasesPage key={guide?"guide":path} db={db} zone={zone?.id}/>;
  else if(detail)page=<PublishedDetail key={detail} id={detail} db={db} showNotice={showDetailNotice}/>;
  else page=<SiteStatus kind="not-found" scope="section" title="没有找到这个页面"/>;
  const pageClass=obol?' obol-site':oceanHome?' home-v05 ocean-preview ocean-site':'';
- return <div className={'prototype-app'+pageClass}>{!detail&&!guide&&!library&&!archive&&!oceanHome&&(obol&&ObolNav?<Suspense fallback={null}><ObolNav/></Suspense>:<SiteNav path={path} db={db}/>)}<main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage"><SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>
+ return <div className={'prototype-app'+pageClass}>
+  {!detail&&!guide&&!library&&!archive&&!oceanHome&&(obol&&ObolNav?<Suspense fallback={null}><ObolNav/></Suspense>:<SiteNav path={path} db={db}/>)}
+  {pending&&<div className="sea-route-progress" role="progressbar" aria-label="正在加载页面"/>}
+  {/* Keep the boundary mounted across route keys so React can retain the previous screen. */}
   <Suspense fallback={<SiteLoading scope="section"/>}>
-   {page}
-   <RouteAnchor href={href} oceanHome={oceanHome} handledAnchor={handledAnchor}/>
+   <main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage">
+    <SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>
+     {page}
+     <RouteAnchor href={href} oceanHome={oceanHome} intent={intent}/>
+    </SiteBoundary>
+   </main>
   </Suspense>
- </SiteBoundary></main>{!detail&&!guide&&!library&&!archive&&!obol&&!oceanHome&&<Contact db={db}/>}<div className="sea-page-curtain" data-active={transitioning} aria-hidden="true"/></div>
+  {!detail&&!guide&&!library&&!archive&&!obol&&!oceanHome&&<Contact db={db}/>}
+ </div>
 }
 
 
@@ -192,3 +214,5 @@ import './direction-explorer.css';
 import './home-surfaces.css';
 import './guide-v2.css';
 import './ocean-preview.css';
+// Guides and the project library use this theme even when OceanHome has never loaded.
+import './home-shared.css';

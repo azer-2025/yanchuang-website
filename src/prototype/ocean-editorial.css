@@ -963,26 +963,6 @@ body:has(.ocean-site),
 .ocean-site .cd-qr-caption strong { font-size: 14px; color: #14151c; }
 .ocean-site .cd-qr-caption span { font-size: 12px; color: #6b707c; max-width: 18em; }
 
-/* Page Transition Curtain */
-.sea-page-curtain {
-  position: fixed;
-  inset: 0;
-  z-index: 999;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(120% 90% at 50% 45%, rgba(255, 255, 255, 0.96), rgba(29, 29, 31, 0.88));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: opacity 0.28s var(--cd-expo);
-}
-.sea-page-curtain[data-active="true"] { opacity: 1; }
-
-@keyframes seaPageEnter {
-  from { opacity: 0.01; }
-  to { opacity: 1; }
-}
-.sea-route-stage { animation: seaPageEnter 0.34s var(--cd-expo); }
-
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .ocean-site .ap-service-tray,

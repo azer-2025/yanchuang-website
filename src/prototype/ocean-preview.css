@@ -11,6 +11,11 @@
   background: #082338;
 }
 
+/* Surface copy stays legible even before the first poster decodes. */
+.ocean-reference-view:not([data-water=true]) {
+  background: linear-gradient(#dceefa, #c1deed 64%, #799fb9);
+}
+
 .ocean-reference-frame {
   position: absolute;
   inset: 0;

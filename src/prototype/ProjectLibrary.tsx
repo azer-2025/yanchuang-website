@@ -4,7 +4,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {Search, Layers, Code2, Compass, ChevronDown, Check, ArrowRight, RotateCcw, ArrowUpRight, Pause, Play} from 'lucide-react'
 import {Database} from './model'
 import {getZones} from './BusinessZones'
-import {visitPage} from './navigation'
+import {currentLocation,savedScrollTop,visitPage} from './navigation'
 import './project-library.css'
 
 import {OceanStickyNav} from './OceanStickyNav'
@@ -110,13 +110,27 @@ function FilterMenu({filter:f}:{filter:{icon:typeof Compass;name:string;value:st
  </div>
 }
 
-export function ProjectLibrary({db}:{db:Database}){
- const params=new URLSearchParams(location.search)
+export function ProjectLibrary({db,search}:{db:Database;search:string}){
+ // A pending route can update the address bar while this list is still visible.
+ const params=new URLSearchParams(search)
  const val=(key:string)=>params.get(key)||''
  const [dark,setDark]=useState(false)
  const zones=getZones(db)
  const zone=val('zone'),category=val('category'),tech=val('tech'),q=val('q')
  const {result,categories,tags,failed,onRetry}=useProjectPage(db,{zone,category,tech,q,page:Number(val('page'))})
+ // The browser clamps Back to the short loading state. Reapply this history
+ // entry's position once the rows exist, not after later searches or retries.
+ const restore=useRef<{url:string;top:number} | null>(null)
+ useLayoutEffect(()=>{
+  const top=savedScrollTop()
+  if(top!==undefined)restore.current={url:currentLocation(),top}
+ },[])
+ useLayoutEffect(()=>{
+  if(!result&&!failed)return
+  const saved=restore.current
+  restore.current=null
+  if(result&&saved&&saved.url===currentLocation())window.scrollTo({top:saved.top,behavior:'instant'})
+ },[result,failed])
  const page=result?.page??1,total=result?.pages??1
  function go(n:number){
   if(n===page)return
@@ -127,7 +141,7 @@ export function ProjectLibrary({db}:{db:Database}){
   })
  }
  function update(values:Record<string,string>){
-  const query=new URLSearchParams(location.search)
+  const query=new URLSearchParams(search)
   query.set('view','all')
   query.delete('page')
   for(const [key,value] of Object.entries(values))value?query.set(key,value):query.delete(key)
