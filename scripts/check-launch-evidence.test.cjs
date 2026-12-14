@@ -254,6 +254,60 @@ test('operator CLI rejects unsafe, reused, stale and invalid target files withou
  data.cases[1].category='nonexistent'
  fs.writeFileSync(target,JSON.stringify(data))
  blocked(invalid)
- fs.truncateSync(target,12*1024*1024+1)
- blocked(invalid)
+})
+
+// Do not approve load-test placeholders as public content. Use those rows as
+// private drafts alongside the existing synthetic public project.
+test('10k admin export binds the original bytes and compares even the last draft at cutover',t=>{
+ const {largeBatch}=require('./catalog-capacity.cjs')
+ const {dir,expected,evidence,run,sha}=stagedFixture(t)
+ const approved=path.join(dir,'content.json')
+ const target=path.join(dir,'private-target.json')
+ const data=candidate()
+ const {cases}=initial()
+ data.cases=[data.cases[0],...cases.filter(item=>item.id!==data.cases[0].id)]
+ for(let offset=0;offset<10000;offset+=250)data.cases.push(...largeBatch(cases,offset))
+ for(const item of data.cases.slice(1))item.status='draft'
+ assert.equal(data.cases.length,cases.length+10000)
+ // Same two-space UTF-8 JSON as the Account download, not the API envelope.
+ const download=Buffer.from(JSON.stringify(data,null,2))
+ const compact=Buffer.from(JSON.stringify(data))
+ assert.ok(compact.length>12*1024*1024&&download.length>compact.length)
+ fs.writeFileSync(approved,download)
+ const output=run('--fingerprints')
+ assert.equal(output.status,0,output.stderr)
+ const hashes=JSON.parse(output.stdout.split(/\r?\n/)[0])
+ assert.deepEqual(hashes,{version:2,contentSha256:sha(download),buildSha256:expected})
+ const reviewedAt=new Date(Date.now()-1000).toISOString()
+ const approval={...record(),...hashes,reviewedAt}
+ approval.recovery.restoredAt=reviewedAt
+ fs.writeFileSync(evidence,JSON.stringify(approval))
+ const verify=()=>run('--expect-manifest='+expected,'--target-export='+target)
+ fs.writeFileSync(target,compact)
+ const matched=verify()
+ assert.equal(matched.status,0,matched.stderr)
+ assert.match(matched.stdout,/supplied target export matches/)
+ data.cases.at(-1).summary='SECRET final draft drift'
+ fs.writeFileSync(target,JSON.stringify(data,null,2))
+ const changed=verify()
+ assert.equal(changed.status,1,changed.stdout)
+ assert.match(changed.stderr,/target content differs/)
+ assert.doesNotMatch(changed.stderr,/SECRET|private-target|yc-evidence-/)
+})
+
+test('candidate and target enforce the same 32 MiB byte limit before parsing; review stays 64 KiB',t=>{
+ const {approved,target,content,verify,blocked,evidence}=parityFixture(t)
+ const oversized=/export exceeds 32 MiB/
+ fs.writeFileSync(target,content)
+ // Trailing spaces are legal JSON: isolate file length from syntax validation.
+ fs.appendFileSync(target,Buffer.alloc(32*1024*1024-content.length,0x20))
+ assert.equal(verify().status,0)
+ fs.appendFileSync(target,' ')
+ blocked(oversized)
+ fs.copyFileSync(target,approved)
+ fs.writeFileSync(target,content)
+ blocked(oversized,'--fingerprints')
+ fs.writeFileSync(approved,content)
+ fs.appendFileSync(evidence,Buffer.alloc(65536+1-fs.statSync(evidence).size,0x20))
+ blocked(/missing\/invalid private evidence/)
 })

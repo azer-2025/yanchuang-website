@@ -8,7 +8,10 @@ const {snapshot,check,initial}=require('../server/dist/server/content')
 const evidenceVersion=2
 const root=fs.realpathSync(path.resolve(__dirname,'..'))
 const day=86400000
-const exportLimit=12*1024*1024
+// Full, formatted offline exports can exceed the API request limit (10k profile: ~18 MiB).
+const exportLimitMiB=32
+const exportLimit=exportLimitMiB*1024*1024
+class ExportTooLarge extends Error {}
 const exportWindow=15*60*1000
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const sample=/待补充核实|示例历程|本示例用于理解项目|虚构演示案例|需求验证阶段的公司介绍示例|正式上线前需核实|可替换示例文案|尚未定稿/
@@ -59,7 +62,11 @@ function privateFile(file,limit){
  const relative=path.relative(root,absolute)
  const stat=fs.lstatSync(file)
  if((!path.isAbsolute(relative)&&relative!=='..'&&!relative.startsWith('..'+path.sep))||
-   !stat.isFile()||stat.size>limit)throw Error('Expected a private regular file')
+   !stat.isFile())throw Error('Expected a private regular file')
+ if(stat.size>limit){
+  if(limit===exportLimit)throw new ExportTooLarge('export exceeds '+exportLimitMiB+' MiB')
+  throw Error('Private file too large')
+ }
  return fs.readFileSync(file)
 }
 
@@ -86,7 +93,7 @@ function targetProblems(candidate,raw,target,reviewedAt){
   if(normalizedDigest(copy)!==normalizedDigest(raw))
    return ['target content differs from the approved export']
   return []
- }catch{return ['target export missing, unsafe or invalid']}
+ }catch(err){return [err instanceof ExportTooLarge?'target '+err.message:'target export missing, unsafe or invalid']}
 }
 
 function evidenceProblems(record,hashes,now=Date.now()){
@@ -153,9 +160,10 @@ function main(){
  else if(args[0]!=='--fingerprints')console.log('PASS: candidate fingerprints and review references match. Target content NOT checked.')
 }
 if(require.main===module){
- try{main()}catch{
-  console.error('BLOCKED: missing/invalid private evidence, content.json or build outputs. See P0-12-14-readiness.md.')
+ try{main()}catch(err){
+  console.error(err instanceof ExportTooLarge?'BLOCKED: candidate '+err.message:
+   'BLOCKED: missing/invalid private evidence, content.json or build outputs. See P0-12-14-readiness.md.')
   process.exitCode=1
  }
 }
-module.exports={builtFiles,privateFile,contentProblems,evidenceProblems}
+module.exports={exportLimit,builtFiles,privateFile,contentProblems,evidenceProblems}

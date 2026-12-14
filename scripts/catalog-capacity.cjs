@@ -18,6 +18,17 @@ async function login(base,config){
  return cookie
 }
 
+// Shared by the disposable database load and the offline export/approval regression.
+function largeBatch(cases,offset){
+ return Array.from({length:250},(_,i)=>{
+  const n=offset+i+1
+  const template=cases[(n+Math.floor(n/cases.length))%cases.length]
+  return {...template,id:'cap-'+n,title:template.title+(n%4===0?' capmatch ':' sample ')+n,
+   updated:new Date(Date.UTC(2025,0,1+n%365)).toISOString().slice(0,10),
+   featured:n%7===0,status:n%5===0?'draft':'published'}
+ })
+}
+
 async function largeProfile(store,base){
  const {writeProjects}=require('../server/dist/server/catalog.js')
  const {cases}=require('../server/dist/server/content.js').initial()
@@ -30,19 +41,21 @@ async function largeProfile(store,base){
   await db.query("SET LOCAL statement_timeout='5s'")
   for(let offset=0;offset<synthetic;offset+=250){
    seedDeadline.throwIfAborted()
-   const batch=Array.from({length:250},(_,i)=>{
-    const n=offset+i+1
-    const template=cases[(n+Math.floor(n/cases.length))%cases.length]
-    return {...template,id:'cap-'+n,title:template.title+(n%4===0?' capmatch ':' sample ')+n,
-     updated:new Date(Date.UTC(2025,0,1+n%365)).toISOString().slice(0,10),
-     featured:n%7===0,status:n%5===0?'draft':'published'}
-   })
+   const batch=largeBatch(cases,offset)
    await writeProjects(db,batch,1,all.length+1)
    all.push(...batch)
   }
   await db.query('ANALYZE projects; ANALYZE project_blocks')
  })
  const cookie=await login(base,store.config)
+ // Mirror the account-page GET and download format separately from timed pagination.
+ const response=await fetch(base+'/admin/content',{headers:{cookie},redirect:'error',signal:AbortSignal.timeout(10000)})
+ assert.equal(response.status,200)
+ const {data}=await response.json()
+ assert.deepEqual(data.cases.map(c=>c.id),all.map(c=>c.id))
+ const exportBytes=Buffer.byteLength(JSON.stringify(data,null,2))
+ assert.ok(exportBytes<=require('./check-launch-evidence.cjs').exportLimit,'Admin export exceeds offline review limit')
+ console.log(JSON.stringify({scope:'disposable admin export only',projects:data.cases.length,exportBytes}))
  const published=all.filter(c=>c.status==='published')
  // Independent ordering oracle: stable sort retains insertion position within each date.
  const recent=[...all].sort((a,b)=>b.updated.localeCompare(a.updated))
@@ -159,3 +172,5 @@ module.exports=async function catalogCapacity(root,api){
   console.log(JSON.stringify({scope:'disposable loopback only',synthetic:profile.synthetic,tiers}))
  }finally{await pool.end()}
 }
+
+module.exports.largeBatch=largeBatch
