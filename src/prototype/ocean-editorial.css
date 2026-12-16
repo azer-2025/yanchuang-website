@@ -1001,9 +1001,7 @@ body:has(.ocean-site),
 .ocean-site .mf-track-viewport {
   position: relative;
   width: 100%;
-  /* Match the 94% home column and its desktop cap. */
-  --slide-height: max(492px, min(94vw, 1920px) / 2.2);
-  height: calc(var(--slide-height) + 64px);
+  padding-block: 26px 38px;
   overflow-x: clip;
   overflow-y: visible;
 }
@@ -1057,21 +1055,19 @@ body:has(.ocean-site),
 }
 
 .ocean-site .mf-track {
-  position: absolute;
-  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   perspective: 1800px;
 }
 
-/* Position adjacent slides relative to the shared content width. */
+/* Stack the slides in one grid cell so the preview sets the track height. */
 .ocean-site .mf-item {
-  --item-w: var(--home-width);
-  --slide-offset: calc(var(--slide-height) * .053 + 8px);
-  position: absolute;
-  top: 26px;
-  left: 50%;
-  width: var(--item-w);
-  height: var(--slide-height);
-  margin-left: calc(var(--item-w) / -2);
+  --slide-offset: calc(3% + 8px);
+  grid-area: 1 / 1;
+  position: relative;
+  width: var(--home-width);
+  margin-inline: auto;
+  min-width: 0;
   will-change: transform, opacity;
   transition:
     transform .66s cubic-bezier(.25,.78,.2,1),
@@ -1135,7 +1131,7 @@ body:has(.ocean-site),
 .ocean-site .mf-deployment-shell {
   position: relative;
   width: 100%;
-  height: 100%;
+  box-sizing: border-box;
   padding: 7px;
   border-radius: var(--home-radius);
   border: 1px solid var(--home-line);
@@ -1201,8 +1197,21 @@ body:has(.ocean-site),
   .ocean-site .mf-item:not([data-pose="center"]) { opacity: 0; pointer-events: none; }
 }
 
-@media (max-width: 780px) {
-  .ocean-site .mf-track-viewport { --slide-height: clamp(692px, 102vw, 790px); }
+.ocean-site .mf-preview {
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--home-radius) - 8px);
+  overflow: hidden;
+}
+.ocean-site .mf-preview picture,
+.ocean-site .mf-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (max-width: 600px) {
+  .ocean-site .mf-preview { aspect-ratio: 3 / 5; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ocean-site .mf-item, .ocean-site .mf-deployment-shell { transition: none; }

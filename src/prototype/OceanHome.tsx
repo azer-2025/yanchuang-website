@@ -1,6 +1,5 @@
 import {useEffect, useState} from 'react';
 import {Database} from './model';
-import {homeRepresentatives} from './HomePage';
 import {OceanStickyNav} from './OceanStickyNav';
 import {OceanScene} from './OceanScene';
 import {CoolDockFeaturedProjects, CoolDockServiceProcess} from './CoolDockSections';
@@ -12,7 +11,6 @@ import './ocean-editorial.css';
 import './home-design.css';
 
 export function OceanHome({db}: {db: Database}) {
-  const cases = homeRepresentatives(db);
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -44,7 +42,7 @@ export function OceanHome({db}: {db: Database}) {
     <div className="ocean-content-sea">
       <div className="ocean-content-sections">
         <SiteBoundary fallback={retry=><SiteStatus kind="error" scope="section" title="项目案例暂时无法显示" onRetry={retry}/>}>
-          <CoolDockFeaturedProjects cases={cases} db={db} />
+          <CoolDockFeaturedProjects />
         </SiteBoundary>
         <SiteBoundary fallback={retry=><SiteStatus kind="error" scope="section" title="专业方向暂时无法显示" onRetry={retry}/>}>
           <DirectionFeatures cases={db.cases} />

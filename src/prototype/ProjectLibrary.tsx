@@ -1,4 +1,4 @@
-import {SiteLoading,SiteStatus} from '../siteStatus'
+import {ProjectCardsSkeleton,SiteStatus} from '../siteStatus'
 import {useProjectPage} from './useProjectPage'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {Search, Layers, Code2, Compass, ChevronDown, Check, ArrowRight, RotateCcw, ArrowUpRight, Pause, Play} from 'lucide-react'
@@ -176,7 +176,7 @@ export function ProjectLibrary({db,search}:{db:Database;search:string}){
    </div>
    <div className="kr-grid" key={JSON.stringify([page,zone,category,tech,q])}>{result?.data.cases.map(c=><ProjectCard key={c.id} db={result.data} c={c}/>)}</div>
    {total>1&&<Pager page={page} total={total} go={go}/>}
-   {failed?<SiteStatus kind="error" scope="section" onRetry={onRetry}/>:!result?<SiteLoading scope="section"/>:!result.total&&<SiteStatus kind="empty" scope="section" title="没有匹配的案例" description="请更换关键词或清空筛选。"/>}
+   {failed?<SiteStatus kind="error" scope="section" onRetry={onRetry}/>:!result?<ProjectCardsSkeleton/>:!result.total&&<SiteStatus kind="empty" scope="section" title="没有匹配的案例" description="请更换关键词或清空筛选。"/>}
    <footer>项目示例 · 仅供选题与技术交流参考<a href="/#contact">联系咨询 ↗</a></footer>
   </section>
   </div>

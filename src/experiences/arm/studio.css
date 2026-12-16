@@ -1,0 +1,337 @@
+.ax {
+  height: 100%;
+  overflow: auto;
+  background: #0e1218;
+  color: #e8eef6;
+  color-scheme: dark;
+  font: 500 15px/1.45 var(--site-font-body, system-ui);
+  --orange: #ff873e;
+  --edge: #303942;
+  --cyan: #67e4d5;
+  --muted: #a1afc1;
+  font-variant-numeric: tabular-nums;
+}
+.ax * {
+  box-sizing: border-box;
+}
+.ax :is(header, strong, button, small, .ax-row, .ax-ticks, nav, .ax-tools, .ax-pos) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ax svg {
+  width: 18px;
+  height: 18px;
+}
+.ax header {
+  height: 76px;
+  padding: 0 3vw;
+  border-bottom: 1px solid var(--edge);
+  gap: 24px;
+}
+.ax strong {
+  font-size: 22px;
+}
+.ax strong svg {
+  background: var(--orange);
+  color: #10161c;
+  padding: 7px;
+  width: 37px;
+  height: 37px;
+  border-radius: 10px;
+}
+.ax em {
+  font: 600 14px monospace;
+  color: var(--orange);
+  letter-spacing: 0.08em;
+}
+.ax header span {
+  border-left: 1px solid var(--edge);
+  padding-left: 24px;
+  color: var(--muted);
+}
+.ax small,
+.ax p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ax header small {
+  margin-left: auto;
+  color: var(--cyan);
+}
+.ax i {
+  background: currentColor;
+  box-shadow: 0 0 14px currentColor;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.ax main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(370px, 29vw, 480px);
+  gap: 18px;
+  padding: 22px 3vw 80px;
+  min-height: calc(100% - 76px);
+}
+.ax article {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.ax :is(aside, section, .ax-stage) {
+  border: 1px solid var(--edge);
+  background: #171d25;
+  border-radius: 20px;
+  min-width: 0;
+}
+.ax .ax-stage {
+  flex: 1;
+  min-height: 460px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse, #2a3848aa, transparent 72%),
+    radial-gradient(#45526588 0.8px, transparent 1px) 0 0/20px 20px,
+    #151c25;
+}
+.ax-canvas {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.ax-canvas canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.ax button,
+.ax select {
+  background: #252e39;
+  border: 0;
+  border-radius: 10px;
+  min-height: 38px;
+  cursor: pointer;
+  color: inherit;
+  justify-content: center;
+  font: inherit;
+  font-size: 14px;
+  padding: 0 12px;
+  transition: background 0.2s;
+}
+.ax button:hover {
+  background: #374251;
+}
+.ax button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ax button[aria-pressed='true'] {
+  background: #403029;
+  color: #ff9a5f;
+}
+.ax button.ax-main {
+  background: var(--orange);
+  color: #14191f;
+  font-weight: 700;
+  padding-inline: 18px;
+}
+.ax .ax-tools,
+.ax-pos,
+.ax-tip {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+}
+.ax-tools {
+  gap: 3px;
+  background: #10161edb;
+  border: 1px solid var(--edge);
+  padding: 4px;
+  border-radius: 14px;
+}
+.ax-tools button,
+.ax-ticks button,
+.ax nav button {
+  background: none;
+}
+.ax .ax-pos,
+.ax .ax-tip {
+  top: auto;
+  bottom: 20px;
+  pointer-events: none;
+}
+.ax .ax-pos {
+  font: 14px monospace;
+  gap: 16px;
+}
+.ax-pos b {
+  color: var(--cyan);
+  margin-right: 5px;
+}
+.ax .ax-tip {
+  left: auto;
+  right: 20px;
+}
+.ax section {
+  padding: 16px 24px;
+}
+.ax output {
+  margin-left: auto;
+  font: 15px monospace;
+}
+.ax input {
+  min-width: 0;
+  width: 100%;
+  accent-color: var(--orange);
+  cursor: pointer;
+  height: 20px;
+  margin: 0;
+}
+.ax section input {
+  margin: 12px 0 4px;
+}
+.ax-ticks {
+  justify-content: space-between;
+  gap: 0;
+}
+.ax-ticks button {
+  padding: 0 3px;
+  font: 13px monospace;
+  color: var(--muted);
+  min-height: 25px;
+  min-width: 0;
+}
+.ax nav {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--edge);
+  gap: 3px;
+}
+.ax nav button {
+  flex: 1;
+  padding: 0;
+  gap: 6px;
+}
+.ax-body {
+  padding: 20px 24px;
+}
+.ax h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.ax-body > .ax-row {
+  justify-content: space-between;
+}
+.ax-axis {
+  padding: clamp(9px, 1.5vh, 22px) 0;
+  border-bottom: 1px solid var(--edge);
+}
+.ax-axis b {
+  font: 600 15px monospace;
+  color: var(--orange);
+}
+.ax-axis .ax-row + .ax-row {
+  margin-top: 6px;
+}
+.ax-axis button {
+  min-height: 30px;
+  padding: 0 8px;
+}
+.ax-body > .ax-row:last-child {
+  margin-top: 18px;
+}
+.ax-list {
+  max-height: 53vh;
+  overflow: auto;
+}
+.ax-list .ax-row {
+  margin: 9px 0;
+}
+.ax-list button:first-child {
+  margin-right: auto;
+}
+.ax-list button {
+  padding: 0 8px;
+}
+.ax-body > p ~ .ax-row {
+  margin-top: 14px;
+}
+@media (max-width: 1050px) {
+  .ax-tip {
+    display: none !important;
+  }
+  .ax main {
+    padding-inline: 14px;
+    gap: 12px;
+  }
+  .ax section {
+    padding: 14px;
+  }
+  .ax section .ax-row {
+    gap: 6px;
+  }
+}
+@media (max-width: 880px) {
+  .ax main {
+    grid-template-columns: 100%;
+  }
+  .ax .ax-stage {
+    min-height: clamp(340px, 54vh, 600px);
+  }
+  .ax header {
+    height: 62px;
+  }
+  .ax header span {
+    display: none;
+  }
+  .ax .ax-body {
+    padding: 16px;
+  }
+  .ax .ax-tools {
+    top: 9px;
+    left: 10px;
+  }
+  .ax .ax-pos {
+    left: 12px;
+    bottom: 12px;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .ax .ax-pos small {
+    font-size: 11px;
+  }
+  .ax section button,
+  .ax section select,
+  .ax section button.ax-main {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .ax section output {
+    font-size: 12px;
+  }
+  .ax section {
+    padding: 10px;
+  }
+  .ax header {
+    gap: 5px;
+  }
+  .ax .ax-axis button {
+    min-height: 38px;
+  }
+  .ax-ticks button {
+    padding: 0;
+    font-size: 10px;
+  }
+  .ax nav button {
+    font-size: 13px;
+  }
+  .ax main {
+    padding-inline: 9px;
+  }
+  .ax .ax-tools button {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+}

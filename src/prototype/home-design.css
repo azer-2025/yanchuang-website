@@ -110,22 +110,22 @@
 .home-experience .direction-features {
   background: linear-gradient(transparent, var(--home-wash) 20%, var(--home-wash) 80%, transparent);
 }
-/* Single-column cards use the full grid width. Each desktop column occupies 32%. */
+/* Use one desktop size even inside the nested course container. */
 .home-experience .df-grid {
-  --direction-size: clamp(17px, 2.08cqi, 30px);
+  --direction-size: clamp(17px, 1.955vw, 30px);
   --direction-inset: clamp(16px, 2cqi, 32px);
 }
 .home-experience .df-grid :is(.df-courses-header, .software-scan-heading, .mechanical-tear-card, .df-folder-card) h3 {
+  color: var(--home-ink);
   font: 650 var(--direction-size)/1.15 var(--site-font-heading);
   letter-spacing: -.035em;
 }
 .home-experience .df-grid > .feature-card { background: var(--home-wash); }
-.home-experience .df-courses, .home-experience .df-folder-card {
+.home-experience :is(.df-courses, .df-folder-card, .mechanical-tear-card) {
   background: linear-gradient(150deg,#fafdff 10%,#dee9ff);
 }
 .home-experience .df-courses {
-  --direction-size: clamp(17px, 6.5cqi, 30px);
-  color: #101b34;
+  color: var(--home-ink);
 }
 .home-experience .df-courses-header {
   display: flex;
@@ -141,7 +141,7 @@
   inset: clamp(15px, 2cqi, 28px) auto auto var(--direction-inset);
   pointer-events: none;
 }
-.home-experience .df-folder-card > h3 { color: #101b34; transition: opacity .18s; }
+.home-experience .df-folder-card > h3 { transition: opacity .18s; }
 .df-folder-card:has(.df-folder-toggle[aria-pressed="true"]) > h3 { opacity: 0; }
 @media (hover: hover) and (pointer: fine) {
   .df-folder-card:has(.df-folder-toggle:hover) > h3 { opacity: 0; }
@@ -156,11 +156,24 @@
   }
 }
 .home-experience .software-scan-heading { padding: clamp(10px, 1.5cqi, 20px) var(--direction-inset) 0; }
-.home-experience[data-dark="true"] :is(.df-folder-card, .df-courses, .software-scan) {
+.home-experience[data-dark="true"] :is(.df-folder-card, .df-courses, .software-scan, .mechanical-tear-card) {
   background: linear-gradient(140deg, #1a263c, #223454);
   border-color: var(--home-line);
 }
-.home-experience[data-dark="true"] :is(.df-folder-card > h3, .df-courses-header h3, .software-scan-heading h3) { color: var(--home-ink); }
+.home-experience[data-dark="true"] :is(.df-course-slide, .df-course-artwork span, .df-courses-motion) {
+  background: var(--home-card);
+  color: var(--home-ink);
+}
+.home-experience[data-dark="true"] .df-course-copy p { color: var(--home-muted); }
+.home-experience[data-dark="true"] .df-course-slide[data-position="1"] { --tint: #334c70; }
+.home-experience[data-dark="true"] .df-course-slide[data-position="2"] { --tint: #2b4164; }
+.home-experience[data-dark="true"] .df-course-slide[data-position="3"] { --tint: #253959; }
+.home-experience[data-dark="true"] .df-courses-filters li[data-current="true"],
+.home-experience[data-dark="true"] .direction-guide {
+  background: #263e64;
+  border-color: #405d88;
+  color: #d5e6ff;
+}
 .home-experience[data-dark="true"] .df-courses-filters li:not([data-current="true"]) { background: #141e2e; color: var(--home-muted); border-color: var(--home-line); }
 .home-experience .df-courses :is(.df-courses-mark, .df-course-next) {
   background: var(--home-blue); border-color: var(--home-blue);
@@ -173,6 +186,7 @@
   box-shadow: 0 3px 12px #1334760a;
 }
 .home-experience .direction-guide:hover { background: #e9f1ff; }
+.home-experience[data-dark="true"] .direction-guide:hover { background: #324f7c; }
 .home-experience .software-scan { background: #eaf1fd; border-color: #dce6f5; }
 .home-experience .mf-deployment-window { border-radius: calc(var(--home-radius) - 8px); background: #fff; }
 .home-experience .blc-bottom-dock {

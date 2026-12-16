@@ -8,7 +8,7 @@ import {guideContent} from './guideContent'
 import {DesignAnatomy} from './DesignAnatomy'
 import {OceanStickyNav} from './OceanStickyNav'
 import {HomeHeading} from './HomeHeading'
-import {Artwork} from './ProjectArtwork'
+import {systems,cover,link} from './systems/catalog'
 import {visitPage} from './navigation'
 import './professional-guide.css'
 
@@ -51,8 +51,7 @@ function Topics({zone}:{zone:BusinessZone}){
 export function ProfessionalGuide({zone,db,zones}:{zone:BusinessZone;db:SiteData;zones:BusinessZone[]}){
  const [dark,setDark]=useState(false)
  const data=guideContent[zone.id]
- const projects=db.cases.filter(c=>c.status==='published'&&c.zone===zone.id)
- const library='/cases?view=all&zone='+zone.id
+ const projects=systems.filter(c=>c.zone===zone.id||(zone.id==="management"&&c.id==="show"))
  return <div className="home-experience pg" data-dark={dark}>
   <OceanStickyNav homePath="/" dark={dark} toggleTheme={()=>setDark(!dark)}/>
   <div className="pg-wrap">
@@ -73,7 +72,7 @@ export function ProfessionalGuide({zone,db,zones}:{zone:BusinessZone;db:SiteData
       <h1>{zone.name}</h1>
       <p>{zone.intro}</p>
       <div className="pg-links"><a className="home-action" href="#design-directions">探索选题 <ArrowDown/></a>
-       {projects.length>0&&<a className="home-action home-action-secondary" href="#case-results">相关案例 <span>{db.publishedByZone?.[zone.id]??projects.length}</span></a>}
+       {projects.length>0&&<a className="home-action home-action-secondary" href="#case-results">相关案例 <span>{projects.length}</span></a>}
       </div>
      </div>
      <figure><img src={'/media/guides/'+zone.id+'.jpg'} alt={data.caption}/>
@@ -83,11 +82,11 @@ export function ProfessionalGuide({zone,db,zones}:{zone:BusinessZone;db:SiteData
     <Topics zone={zone}/>
     <section id="case-results" className="pg-block">
      <div className="pg-heading"><HomeHeading id="projects-heading" label="项目案例" title="看看这个方向的项目"/>
-      <a className="home-action home-action-secondary" href={projects.length?library:'/cases?view=all'}>{projects.length?'查看本专业全部案例':'全部项目案例'} <ArrowUpRight/></a>
+      <a className="home-action home-action-secondary" href="/cases">全部项目案例 <ArrowUpRight/></a>
      </div>
-     <div className="pg-projects">{projects.slice(0,3).map(c=>
-      <a key={c.id} href={'/cases/'+encodeURIComponent(c.id)}>
-       <Artwork c={c}/><div><h3>{c.title}<ArrowUpRight/></h3><p>{c.summary}</p></div>
+     <div className="pg-projects">{projects.map(c=>
+      <a key={c.id} href={link(c.id)}>
+       <img src={cover(c.id)} alt="" style={{width:"100%"}}/><div><h3>{c.title}<ArrowUpRight/></h3><p>{c.summary}</p></div>
       </a>)}</div>
      {!projects.length&&<p>该专业暂无已发布的项目，可以先查看其他方向。</p>}
     </section>

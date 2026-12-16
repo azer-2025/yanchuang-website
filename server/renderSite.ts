@@ -25,7 +25,7 @@ export function createPublicSite(origin:string,template:string,ids:()=>Promise<s
     res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(p=>'<url><loc>'+escapeMarkup(origin+p)+'</loc></url>').join('\n')+'</urlset>')
     return
    }
-   if(assets.test(path)&&!path.includes('..')&&!path.includes('/.')){
+   if((path==='/demo/residence.glb'||assets.test(path))&&!path.includes('..')&&!path.includes('/.')){
     await serveAsset(req,res,root,path)
     return
    }

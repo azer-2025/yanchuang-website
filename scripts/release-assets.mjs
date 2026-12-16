@@ -6,6 +6,13 @@ import {dirname, resolve} from 'node:path'
 // URLs from oceanMedia, StageShowcase, ObolFinale, ProjectLibrary and guide ids.
 const under = (dir, names) => names.trim().split(/\s+/).map(name => dir + '/' + name)
 export const releaseAssets = [
+  // @techstark/opencv-js 4.11.0-release.1 (Apache-2.0), loaded only on demand
+  ...under('media/park-vision','opencv.js LICENSE.txt'),
+  'demo/residence.glb',
+  'media/swift-route/shanghai.json',
+  ...under('media/sound-wave','2.webp 6.webp 4.webp 10.webp 17.webp 21.webp 8.webp 15.webp 23.webp 5.webp 19.webp 22.webp credits.txt'),
+  ...under('demo','jobs-1600.webp jobs-420.webp arm-1600.webp arm-420.webp home-1600.webp home-420.webp show-1600.webp show-420.webp'),
+  ...under('demo','jobs.webp route.webp park.webp show.webp home.webp arm.webp plc.webp'),
   'favicon.svg', 'demo/project-screen.svg', 'demo/project-demo.webm',
   ...under('fonts', 'site-typography.css Inter-Variable.woff2 Inter-OFL.txt Nunito-Variable.woff2 Nunito-OFL.txt'),
   'licenses/ascii-sharks.txt', 'media/ascii-folder/LICENSE.txt', 'media/ascii-folder/box.png',

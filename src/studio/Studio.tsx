@@ -1,3 +1,4 @@
+import {PageSkeleton,ListSkeleton} from '../PageSkeleton'
 import {ProjectSheet} from './ProjectSheet'
 import {BulkProjects} from './BulkProjects'
 import {InquiryInbox} from './InquiryInbox'
@@ -201,7 +202,7 @@ function Workspace({snap,refresh,logout}:{snap:ProjectPage;refresh:(s:ProjectPag
    {c.status==='published'&&<a className="yc-link" target="_blank" rel="noreferrer" href={'/cases/'+encodeURIComponent(c.id)} aria-label={'预览'+c.title}><ArrowUpRight/></a>}
    {!overview&&<button aria-label={'删除'+c.title} onClick={async()=>{if(await ask('删除项目？','「'+c.title+'」将从官网和项目库移除，已上传的素材会保留。','删除项目'))saveProject(c,true)}}><Trash2/></button>}
   </div>}</BulkProjects>
-  {listError?<p role="alert">{listError} <button onClick={()=>reload(n=>n+1)}>重试</button></p>:pending?<p role="status" className="yc-empty">正在加载项目…</p>:!rows.length&&<p className="yc-empty">没有匹配的项目</p>}
+  {listError?<p role="alert">{listError} <button onClick={()=>reload(n=>n+1)}>重试</button></p>:pending?<ListSkeleton rows={overview?5:8}/>:!rows.length&&<p className="yc-empty">没有匹配的项目</p>}
   {!overview&&!pending&&<footer><small>共 {snap.total} 个项目</small><button aria-label="上一页" disabled={at<=1} onClick={()=>go(at-1)}><ChevronLeft/></button>{at} / {last}<button aria-label="下一页" disabled={at>=last} onClick={()=>go(at+1)}><ChevronRight/></button></footer>}
  </section>
  return <div className="yc-shell">
@@ -267,6 +268,6 @@ export default function Studio(){
   </div>
   {problem&&<p role="alert">{problem}</p>}<Analytics/>
  </main></div>
- return <div className="yc">{problem?<div className="yc-empty">{problem}<button onClick={()=>location.reload()}>重试</button></div>:snap===undefined?null:
+ return <div className="yc">{problem?<div className="yc-empty">{problem}<button onClick={()=>location.reload()}>重试</button></div>:snap===undefined?<PageSkeleton/>:
   snap?<Workspace snap={snap} refresh={set} logout={async()=>{try{await api('logout',{});window.dispatchEvent(new Event('yc-expired'))}catch(e){report(readable(e))}}}/>:<Login done={load}/>}</div>
 }

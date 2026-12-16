@@ -1,0 +1,483 @@
+.habitat {
+  height: 100%;
+  overflow: auto;
+  color-scheme: light;
+  color: #192533;
+  background: radial-gradient(ellipse at 32% 40%, #fff, transparent 64%), #edf1f6;
+  font: 500 15px/1.45 var(--site-font-body, system-ui);
+  --glass: #ffffffcc;
+  --muted: #647487;
+  --heat: #256cdb;
+  --line: #8597ab26;
+  --active: #1f3449;
+  --on: white;
+}
+.habitat[data-night='true'] {
+  background: radial-gradient(ellipse at 35% 50%, #435064, #1c2331);
+  --glass: #2e3749e6;
+  color: #fff;
+  --muted: #ccd3dc;
+  --heat: #ffbe83;
+  --line: #ffffff24;
+  --active: #ffe6c7;
+  --on: #432a16;
+  color-scheme: dark;
+}
+.habitat * {
+  box-sizing: border-box;
+}
+.habitat
+  :is(
+    header,
+    .hh-head,
+    .hh-title,
+    nav,
+    .hh-stats,
+    .hh-modes,
+    .hh-views,
+    .hh-row > div,
+    strong,
+    button,
+    .hh-stats span
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.habitat :is(header, .hh-head, .hh-title) {
+  justify-content: space-between;
+}
+.habitat :is(h1, h2, p) {
+  margin: 0;
+}
+.habitat svg {
+  width: 20px;
+  height: 20px;
+}
+.habitat button {
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 15px;
+  border-radius: 22px;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.habitat button:active {
+  transform: scale(0.96);
+}
+.habitat button:hover {
+  background: #879bb526;
+}
+.habitat :disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.habitat header,
+.habitat main {
+  width: min(93%, 1740px);
+  margin: auto;
+}
+.habitat header {
+  height: 84px;
+  border-bottom: 1px solid var(--line);
+}
+.habitat strong {
+  font-size: 23px;
+}
+.habitat strong svg {
+  background: var(--active);
+  color: var(--on);
+  padding: 8px;
+  width: 39px;
+  height: 39px;
+  border-radius: 13px;
+}
+.habitat em {
+  font-style: normal;
+  font-size: 18px;
+  letter-spacing: -0.04em;
+}
+.habitat main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(374px, 28vw, 460px);
+  gap: 2vw;
+  padding: 3vh 0 70px;
+}
+.habitat article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  min-height: min(70vh, 760px);
+  height: max(645px, calc(100dvh - 194px));
+}
+.habitat h1 {
+  font-size: clamp(32px, 3vw, 52px);
+  letter-spacing: -0.055em;
+}
+.habitat small,
+.habitat p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.hh-stats span {
+  gap: 5px;
+  font-size: 17px;
+}
+.hh-stats svg,
+.hh-row svg {
+  color: var(--heat);
+}
+.hh-stats {
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.hh-stage {
+  position: relative;
+  flex: 1;
+  min-height: 340px;
+  display: grid;
+  place-items: center;
+}
+.hh-stage .scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 24px;
+}
+.hh-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 21px 14px #26395430);
+}
+.hh-tools {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+}
+.hh-tools button {
+  padding: 10px;
+}
+.hh-views,
+.hh-tools,
+.habitat header button,
+.habitat aside {
+  border-radius: 30px;
+  background: var(--glass);
+  box-shadow:
+    0 12px 44px #2034560c,
+    inset 0 1px #fff5;
+}
+.hh-views {
+  align-self: center;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  padding: 5px;
+  gap: 2px;
+  margin-top: 10px;
+}
+.habitat aside {
+  padding: clamp(18px, 1.8vw, 36px);
+  align-self: start;
+}
+.habitat h2 {
+  font-size: 21px;
+}
+.hh-modes {
+  margin: 16px 0 20px;
+  gap: 7px;
+}
+.hh-modes button {
+  flex: 1;
+  flex-direction: column;
+  padding: 13px 0;
+  background: var(--line);
+  border-radius: 18px;
+  font-size: 14px;
+}
+.hh-modes svg {
+  width: 24px;
+  height: 24px;
+}
+.habitat nav {
+  padding: 4px;
+  gap: 0;
+  background: var(--line);
+  border-radius: 23px;
+}
+.habitat nav button {
+  flex: 1;
+  padding: 0;
+  min-height: 36px;
+  font-size: 14px;
+}
+.habitat button[aria-pressed='true'],
+.habitat .hh-remote button {
+  background: var(--active);
+  color: var(--on);
+}
+.habitat .hh-modes button[aria-pressed='true'] svg {
+  color: #ed924e;
+}
+.hh-row {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.hh-row:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.hh-row output,
+.hh-row button {
+  margin-left: auto;
+}
+.hh-row input {
+  display: block;
+  width: 100%;
+  margin: 11px 0 0;
+  accent-color: var(--heat);
+  cursor: pointer;
+}
+.hh-row button[role='switch'] {
+  background: #9998;
+  min-height: 28px;
+  width: 48px;
+  padding: 3px;
+  justify-content: start;
+}
+.hh-row button:before {
+  content: '';
+  display: block;
+  background: white;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  transition: transform 0.22s;
+}
+.hh-row button[aria-checked='true'] {
+  background: #438365;
+}
+.hh-row button[aria-checked='true']:before {
+  transform: translateX(20px);
+}
+.habitat p {
+  margin-top: 15px;
+  line-height: 1.75;
+}
+.hh-remote {
+  text-align: center;
+  padding-top: 18px;
+}
+.hh-remote img {
+  display: block;
+  margin: 16px auto;
+  width: 200px;
+  border-radius: 17px;
+}
+.hh-remote a {
+  color: var(--heat);
+}
+.hh-remote button {
+  width: 100%;
+  margin-top: 16px;
+}
+@media (max-width: 930px) {
+  .habitat main {
+    grid-template-columns: 100%;
+    padding-top: 0;
+    gap: 12px;
+    padding-bottom: 85px;
+  }
+  .habitat article {
+    padding: 12px 0;
+    height: auto;
+    min-height: 0;
+  }
+  .hh-stage {
+    height: 71vw;
+    min-height: 250px;
+    flex: auto;
+  }
+  .hh-head {
+    padding: 0 6px;
+  }
+  .habitat header {
+    height: 68px;
+  }
+  .hh-stats {
+    gap: 8px;
+  }
+  .hh-stats span {
+    font-size: 14px;
+  }
+  .hh-stats svg {
+    width: 15px;
+  }
+  .hh-views button {
+    padding: 0 13px;
+  }
+  .hh-tools button {
+    padding: 6px;
+    min-height: 34px;
+  }
+  .hh-tools svg {
+    width: 17px;
+    height: 17px;
+  }
+  .hh-views {
+    margin-top: 8px;
+  }
+  .habitat em {
+    font-size: 14px;
+  }
+  .habitat strong {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .habitat header button {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .habitat h1 {
+    font-size: 26px;
+  }
+  .habitat small {
+    font-size: 12px;
+  }
+}
+.habitat {
+  --tile: #f1f5fa;
+  --blue: #2469ce;
+  --sun: #b5670e;
+  transition:
+    background-color 0.6s,
+    color 0.4s;
+}
+.habitat[data-night='true'] {
+  --tile: #394457;
+  --blue: #95c6ff;
+  --sun: #ffd18b;
+}
+.hh-retry {
+  position: absolute;
+  inset: 40% 10%;
+  z-index: 2;
+}
+.habitat .hh-stats span {
+  border-radius: 24px;
+  padding: 9px 14px;
+  background: var(--glass);
+  gap: 6px;
+}
+.habitat .hh-stats {
+  gap: 7px;
+}
+.hh-modes button[aria-pressed='true'] {
+  box-shadow: 0 5px 12px #162b4a21;
+}
+.hh-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+.hh-tiles .hh-row {
+  position: relative;
+  border: 0;
+  background: var(--tile);
+  border-radius: 21px;
+  padding: 16px 15px;
+  min-height: 104px;
+  transition: background 0.4s;
+}
+.hh-tiles .hh-row > div {
+  display: grid;
+  gap: 10px;
+  font-weight: 600;
+}
+.hh-tiles .hh-row svg {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  padding: 6px;
+  background: var(--glass);
+  color: var(--blue);
+}
+.hh-tiles .hh-row:is([data-device='0'], [data-device='9'])[data-on='true'] svg {
+  color: var(--sun);
+  background: #ffaa3026;
+}
+.hh-tiles .hh-row[data-on='false'] svg {
+  color: var(--muted);
+}
+.hh-tiles :is(output, button[role='switch']) {
+  position: absolute;
+  right: 14px;
+  top: 20px;
+}
+.hh-tiles .hh-row output {
+  color: var(--muted);
+  font-size: 14px;
+}
+.hh-tiles input {
+  height: 14px;
+  margin-top: 10px;
+  accent-color: var(--blue);
+}
+.hh-tiles p {
+  grid-column: 1/-1;
+}
+.habitat .hh-views button {
+  padding-inline: clamp(10px, 1.05vw, 17px);
+}
+@media (max-width: 1150px) {
+  .habitat .hh-stats span {
+    padding: 6px 8px;
+    font-size: 14px;
+  }
+  .habitat .hh-views button {
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .habitat .hh-stats span {
+    padding: 5px 4px;
+    font-size: 12px;
+  }
+  .habitat .hh-views {
+    width: 100%;
+  }
+  .habitat .hh-views button {
+    flex: 1;
+    padding: 0 4px;
+    font-size: 13px;
+    min-height: 36px;
+  }
+  .habitat .hh-stats {
+    gap: 3px;
+  }
+  .hh-tiles .hh-row {
+    padding: 12px;
+  }
+  .hh-tiles :is(output, button[role='switch']) {
+    top: 16px;
+    right: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .habitat,
+  .habitat * {
+    transition: none !important;
+  }
+}

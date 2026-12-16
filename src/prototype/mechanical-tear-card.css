@@ -3,29 +3,11 @@
   overflow: hidden;
   border-radius: 1.25rem;
   isolation: isolate;
-  background: #254664 url('/media/mechanical-tear/blueprint.webp') center / cover no-repeat;
+  background: var(--home-wash);
 }
 
-/* Let the blueprint fade behind the heading, including when the canvas is active. */
-.mechanical-tear-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
+.mechanical-tear-card > h3 {
   z-index: 1;
-  pointer-events: none;
-  background: radial-gradient(ellipse 82% 33% at 16% 0, #fafdff 10%, #fafdffe6 50%, transparent 100%);
-}
-
-.mechanical-tear-card h3 {
-  position: absolute;
-  z-index: 1;
-  inset: clamp(15px, 2.1cqi, 27px) auto auto clamp(16px, 2.4cqi, 30px);
-  color: #101b34;
-  font-size: clamp(17px, 1.95cqi, 25px);
-  font-weight: 650;
-  letter-spacing: -.035em;
-  line-height: 1.15;
-  pointer-events: none;
 }
 
 .mechanical-tear-surface {
@@ -36,13 +18,18 @@
   padding: 0;
   border: 0;
   border-radius: inherit;
-  background: transparent;
+  background: #254664 url('/media/mechanical-tear/blueprint.webp') center / cover no-repeat;
+  /* Fade the canvas and fallback together into the shared card surface. */
+  mask-image: linear-gradient(to bottom, transparent 10%, #0002 15%, #000b 24%, #000 33%);
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
 }
 
 .mechanical-tear-surface:enabled { cursor: crosshair; }
-.mechanical-tear-surface:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+.mechanical-tear-card:has(.mechanical-tear-surface:focus-visible) {
+  outline: 3px solid var(--home-accent);
+  outline-offset: 3px;
+}
 
 .mechanical-tear-surface canvas {
   position: absolute;

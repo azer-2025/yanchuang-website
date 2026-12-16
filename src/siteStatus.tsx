@@ -1,13 +1,12 @@
 import {Component, type ReactNode} from 'react'
-import {Button, EmptyState, Skeleton, Toast} from './components/ui/primitives'
+import {Button, EmptyState, Toast} from './components/ui/primitives'
 import './site-status.css'
 
 type Scope = 'page' | 'section'
 
-export function SiteLoading({scope = 'page', label = '正在加载…'}: {scope?: Scope; label?: string}) {
-  return <div className="site-status" data-scope={scope} role="status">
-    <Skeleton/>
-    <span>{label}</span>
+export function ProjectCardsSkeleton() {
+  return <div className="ps-cards" role="status" aria-label="正在加载项目">
+    {Array.from({length: 6}, (_, index) => <div key={index} aria-hidden="true"><i/><i/><i/></div>)}
   </div>
 }
 

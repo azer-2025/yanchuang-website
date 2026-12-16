@@ -1,17 +1,8 @@
 import {useEffect, useRef, useState} from 'react';
-import type {Case, Database} from './model';
 import {ArrowUpRight} from 'lucide-react';
 import {HomeHeading} from './HomeHeading';
-import {Artwork} from './ProjectArtwork';
-import {CaseDemo} from './CaseDemo';
-
-const DEMO_IDS = ['campus', 'machine', 'jobs', 'image'];
-function demoIndex(id: string, index: number) {
-  const known = DEMO_IDS.indexOf(id);
-  return known >= 0 ? known : index % DEMO_IDS.length;
-}
-const SHORT_TABS = ['二手交易', '三维机械', '数据分析', '图像识别'];
-
+import {systems,link} from './systems/catalog'
+const cases=[systems[0],systems[4],systems[5],systems[3]]
 function computePose(idx: number, active: number, total: number): 'center' | 'left' | 'right' | 'far-left' | 'far-right' {
   if (idx === active) return 'center';
   const prev = (active - 1 + total) % total;
@@ -21,7 +12,7 @@ function computePose(idx: number, active: number, total: number): 'center' | 'le
   return idx < active ? 'far-left' : 'far-right';
 }
 
-export function BailianCarouselShowcase({cases, db: _db}: {cases: Case[]; db: Database}) {
+export function BailianCarouselShowcase() {
   const [selected, setActive] = useState(0);
   const active = selected < cases.length ? selected : 0;
 
@@ -51,7 +42,7 @@ export function BailianCarouselShowcase({cases, db: _db}: {cases: Case[]; db: Da
 
   const total = cases.length;
   const current = cases[active] || cases[0];
-  const currentDetail = '/cases/' + encodeURIComponent(current.id);
+  const currentDetail = link(current.id);
 
   return (
     <section className="blc-section home-section" id="service-cases" aria-labelledby="oc-cases-title">
@@ -73,7 +64,7 @@ export function BailianCarouselShowcase({cases, db: _db}: {cases: Case[]; db: Da
           {cases.map((c, idx) => {
             const pose = computePose(idx, active, total);
             const isCenter = pose === 'center';
-            const variant = demoIndex(c.id, idx);
+            const variant = idx;
 
             return (
               <div
@@ -83,8 +74,12 @@ export function BailianCarouselShowcase({cases, db: _db}: {cases: Case[]; db: Da
                 aria-hidden={!isCenter || undefined}
               >
                 <div className="mf-deployment-shell" inert={!isCenter}>
-                  {DEMO_IDS.includes(c.id) && !c.cover?.src?.startsWith('/api/') && c.story?.demo!==false
-                    ? <CaseDemo variant={variant} active={isCenter} /> : <Artwork c={c} />}
+                  <a href={link(c.id)} className="mf-preview">
+                    <picture>
+                      <source media="(max-width: 600px)" srcSet={`/demo/${c.id}-420.webp`} />
+                      <img src={`/demo/${c.id}-1600.webp`} alt={c.title} loading="lazy" decoding="async" />
+                    </picture>
+                  </a>
                 </div>
 
                 {!isCenter && (pose === 'left' || pose === 'right') && (
@@ -127,7 +122,7 @@ export function BailianCarouselShowcase({cases, db: _db}: {cases: Case[]; db: Da
               className={'blc-dock-pill' + (on ? ' is-active' : '')}
               onClick={() => setActive(idx)}
             >
-              {DEMO_IDS.includes(c.id) && c.story?.demo!==false ? SHORT_TABS[demoIndex(c.id, idx)] : c.title.slice(0,6)}
+              {['就业分析','智能家居','机械设计','演出票务'][idx]}
             </button>
           );
         })}

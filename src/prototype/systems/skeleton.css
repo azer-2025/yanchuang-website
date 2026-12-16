@@ -1,0 +1,378 @@
+.system-skeleton,
+.sk-scene {
+  --base: #f5f5f7;
+  --panel: white;
+  --block: #e4e8ed;
+  --soft: #edf0f3;
+  --gap: clamp(14px, 1.6vw, 26px);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--base);
+  pointer-events: none;
+}
+.system-skeleton * {
+  box-sizing: border-box;
+}
+.system-skeleton > div {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.system-skeleton i,
+.sk-scene i {
+  display: block;
+  flex: none;
+  height: 12px;
+  border-radius: 12px;
+  background: var(--block);
+}
+.system-skeleton i:nth-child(even) {
+  background: var(--soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .system-skeleton i,
+  .sk-scene i {
+    animation: sk-pulse 1.45s ease-in-out infinite alternate;
+  }
+  @keyframes sk-pulse {
+    from {
+      opacity: 0.52;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+.sk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 8%;
+  height: 76px;
+  padding: 0 3%;
+  background: var(--panel);
+}
+.sk-head i:first-child {
+  width: min(20%, 176px);
+  height: 30px;
+}
+.sk-head i:nth-child(2) {
+  width: min(42%, 580px);
+  height: 32px;
+}
+.sk-head i:last-child {
+  width: min(18%, 120px);
+  height: 22px;
+}
+.sk-rows {
+  overflow: hidden;
+  min-height: 0;
+}
+.sk-rows > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--soft);
+}
+.sk-rows > div > i:first-child {
+  width: 40px;
+  height: 40px;
+}
+.sk-rows > div > div {
+  flex: 1;
+}
+.sk-rows > div > div i + i {
+  width: 65%;
+  height: 9px;
+  margin-top: 10px;
+}
+.sk-rows > div > i:last-child {
+  width: 16%;
+  height: 20px;
+}
+.sk-cards,
+.sk-charts {
+  display: flex;
+  gap: var(--gap);
+}
+.sk-cards > div {
+  flex: 1;
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 20px;
+}
+.sk-cards i {
+  width: 65%;
+}
+.sk-cards i + i {
+  margin-top: 12px;
+  height: 22px;
+  width: 85%;
+}
+.sk-content {
+  padding: var(--gap);
+}
+.sk-content > i {
+  margin: 12px 0 24px;
+  width: 24%;
+  height: 32px;
+}
+.sk-charts {
+  margin: var(--gap) 0;
+}
+.sk-charts > i {
+  flex: 2;
+  height: 36vh;
+  background: var(--panel);
+}
+.sk-charts > i + i {
+  flex: 1;
+}
+.system-skeleton[data-app='jobs'] > div {
+  padding-left: clamp(206px, 16vw, 258px);
+}
+.sk-rail {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: clamp(206px, 16vw, 258px);
+  padding: 24px;
+  background: var(--panel);
+  border-right: 1px solid var(--soft);
+}
+.sk-rail > i {
+  height: 30px;
+  margin-bottom: 24px;
+}
+.sk-rail .sk-rows > div {
+  padding: 10px 0;
+}
+.sk-rail .sk-rows > div > i:first-child {
+  width: 22px;
+  height: 22px;
+}
+.sk-rail .sk-rows i + i,
+.sk-rail .sk-rows > div > i:last-child {
+  display: none;
+}
+.system-skeleton:is([data-app='show'], [data-app='arm'], [data-app='park']) {
+  --base: #0e131a;
+  --panel: #181f28;
+  --block: #303b48;
+  --soft: #252d38;
+}
+.system-skeleton[data-app='show'] {
+  --base: #0c0c10;
+  --panel: #17171d;
+  --block: #34343e;
+  --soft: #26262f;
+}
+.sk-hero {
+  background: var(--panel);
+  min-height: clamp(420px, 35.5vw, 735px);
+  display: grid;
+  align-content: center;
+  gap: 22px;
+  padding: 0 5%;
+}
+.sk-hero i {
+  width: 25%;
+}
+.sk-hero i:nth-child(2) {
+  width: 45%;
+  height: 68px;
+}
+.sk-hero i:last-child {
+  width: 160px;
+  height: 44px;
+  border-radius: 28px;
+}
+.system-skeleton[data-app='show'] .sk-cards > div {
+  height: 32vh;
+}
+.system-skeleton[data-app='show'] .sk-content {
+  padding: 24px 5%;
+}
+.system-skeleton[data-app='route'] {
+  --base: #edf2f4;
+  --block: #dfe8e9;
+  --soft: #edf2f2;
+  --side: clamp(310px, 26vw, 390px);
+}
+.sk-map {
+  position: relative;
+  flex: 1;
+  background:
+    linear-gradient(118deg, transparent 64%, #dfecee 64% 71%, transparent 71%),
+    repeating-linear-gradient(24deg, transparent 0 105px, #ffffff85 105px 111px),
+    repeating-linear-gradient(114deg, transparent 0 155px, #ffffff85 155px 162px);
+}
+.sk-map > div {
+  position: absolute;
+  background: var(--panel);
+  border-radius: 22px;
+  box-shadow: 0 8px 28px #2745470c;
+  overflow: hidden;
+}
+.sk-orders {
+  top: 24px;
+  left: 24px;
+  bottom: 76px;
+  width: var(--side);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+.sk-orders > i {
+  height: 42px;
+  background: var(--soft);
+}
+.sk-orders .sk-rows > div {
+  padding: 30px 4px;
+}
+.sk-map .sk-head,
+.sk-work .sk-head {
+  height: 40px;
+  padding: 0;
+  background: none;
+}
+.sk-map .sk-cards {
+  right: 24px;
+  top: 24px;
+  gap: 0;
+  width: 370px;
+}
+.sk-map .sk-cards > div {
+  padding: 16px;
+}
+.sk-trip {
+  bottom: 32px;
+  width: min(630px, calc(100% - var(--side) - 120px));
+  left: calc(50% + var(--side) / 2);
+  transform: translateX(-50%);
+  padding: 18px 22px;
+}
+.sk-trip > i {
+  height: 6px;
+  margin: 12px 0;
+}
+.sk-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 24vw, 420px);
+  gap: var(--gap);
+  width: min(95%, 1820px);
+  margin: 24px auto;
+}
+.sk-view,
+.sk-controls {
+  background: var(--panel);
+  border-radius: 22px;
+  padding: 20px;
+}
+.sk-view > i {
+  height: clamp(330px, 53vh, 780px);
+  margin: 16px 0;
+  background: var(--soft);
+  border-radius: 18px;
+}
+.sk-controls > .sk-cards {
+  gap: 10px;
+  margin: 16px 0;
+}
+.sk-controls > .sk-cards > div {
+  padding: 10px;
+  background: var(--soft);
+}
+.sk-controls > i {
+  height: 160px;
+  margin-top: 12px;
+}
+.system-skeleton:is([data-app='park'], [data-app='arm']) .sk-work {
+  width: 94%;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 470px);
+}
+.system-skeleton[data-app='home'],
+.sk-scene {
+  --base: #ede5da;
+  --panel: #faf7f2;
+  --block: #dcd3c8;
+  --soft: #e9e0d5;
+}
+.system-skeleton[data-app='home'] .sk-view,
+.system-skeleton[data-app='home'] > div > .sk-head {
+  background: transparent;
+}
+.sk-scene {
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.sk-scene i {
+  width: 88%;
+  height: 64%;
+  border-radius: 24px;
+}
+@media (max-width: 880px) {
+  .system-skeleton[data-app='jobs'] > div {
+    padding-left: 0;
+  }
+  .sk-rail {
+    display: none;
+  }
+  .system-skeleton .sk-work,
+  .system-skeleton:is([data-app='park'], [data-app='arm']) .sk-work {
+    grid-template-columns: 100%;
+    margin-top: 14px;
+  }
+  .sk-view > i {
+    height: clamp(230px, 50vw, 360px);
+  }
+  .sk-cards {
+    gap: 8px;
+  }
+  .sk-cards > div {
+    padding: 12px;
+  }
+  .sk-content .sk-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .sk-head {
+    height: 64px;
+  }
+  .sk-orders {
+    inset: auto 10px 24px;
+    width: auto;
+    height: 46px;
+    padding: 5px 14px;
+  }
+  .sk-map .sk-cards {
+    inset: 10px 10px auto;
+    width: auto;
+  }
+  .sk-trip {
+    left: 10px;
+    right: 10px;
+    transform: none;
+    width: auto;
+    bottom: 80px;
+    padding: 10px 15px;
+  }
+  .sk-trip > i {
+    margin: 6px 0;
+  }
+  .system-skeleton[data-app='route'] > div > .sk-head {
+    height: 102px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+  .system-skeleton[data-app='route'] > div > .sk-head i:nth-child(2) {
+    order: 3;
+    width: 100%;
+  }
+}

@@ -1,3 +1,4 @@
+import {PageSkeleton} from './PageSkeleton'
 import {StrictMode,lazy,Suspense,useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {preload} from 'react-dom'
@@ -5,8 +6,10 @@ import {oceanMedia} from './prototype/oceanMedia'
 import type {Snapshot} from './studio/api'
 import {loadPublicSnapshot} from './publicApi'
 import {publicRoute} from './publicHead'
-import {SiteBoundary,SiteFallbackNotice,SiteLoading,SiteStatus} from './siteStatus'
+import {SiteBoundary,SiteFallbackNotice,SiteStatus} from './siteStatus'
 
+import {SystemSkeleton} from './prototype/systems/Skeleton'
+const DirectExperience=lazy(()=>import('./prototype/systems/DirectExperience'))
 const Studio=lazy(()=>import('./studio/Studio'))
 const isStudio=publicRoute(location.pathname).admin
 type PublicContent={snapshot:Snapshot;Website:typeof import('./prototype/App').PrototypeApp;stale:boolean}
@@ -66,7 +69,7 @@ function PublicSite(){
   }
  },[])
  if(!content){
-  if(!problem)return <SiteLoading />
+  if(!problem)return <PageSkeleton/>
   return <SiteStatus kind="error" onRetry={problem==='application'?reload:()=>refreshRef.current()}/>
  }
  const {Website,snapshot,stale}=content
@@ -76,10 +79,20 @@ function PublicSite(){
  </>
 }
 
+// A refreshed experience has no gallery behind it. Defer the public site and its data until exit.
+function PublicEntry(){
+ const [direct,setDirect]=useState(()=>location.pathname==='/cases'&&new URLSearchParams(location.search).has('system'))
+ if(!direct)return <PublicSite/>
+ const id=new URLSearchParams(location.search).get('system')||''
+ return <Suspense fallback={<SystemSkeleton id={id}/>}>
+  <DirectExperience leave={()=>setDirect(false)}/>
+ </Suspense>
+}
+
 createRoot(document.getElementById('root')!).render(<StrictMode>
  <SiteBoundary fallback={()=><SiteStatus kind="error" onRetry={reload} retryLabel="刷新页面"/>}>
-  <Suspense fallback={<SiteLoading label={isStudio?'正在加载管理中心…':undefined}/>}>
-   {isStudio?<Studio/>:<PublicSite/>}
+  <Suspense fallback={<PageSkeleton/>}>
+   {isStudio?<Studio/>:<PublicEntry/>}
   </Suspense>
  </SiteBoundary>
 </StrictMode>)

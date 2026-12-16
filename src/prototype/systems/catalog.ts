@@ -1,0 +1,71 @@
+export const systems = [
+  {
+    id: 'jobs',
+    title: '职见 · 就业大数据分析',
+    zone: 'software',
+    summary: '按城市、职类和月份探索招聘需求，比较薪资，匹配岗位并导出明细。',
+    tabs: [
+      '市场概览',
+      '岗位分析',
+      '薪资分析',
+      '城市分析',
+      '企业分析',
+      '趋势预测',
+      '岗位推荐',
+      '岗位库',
+      '数据管理',
+    ],
+    color: '#1363e5',
+  },
+  {
+    id: 'route',
+    title: '蜂行 · 外卖配送调度',
+    zone: 'software',
+    summary: '在上海模拟路网上新建订单，选择骑手并比较四种路径算法。点击开始配送后可暂停、加速和回放。',
+    tabs: ['配送地图','订单中心','骑手管理','商家管理','算法实验室','运营统计'],
+    color: '#007c71',
+  },
+  {
+    id: 'park',
+    title: '泊视 · 停车场车位识别',
+    zone: 'software',
+    summary: '用 OpenCV 对比空场和当前画面，识别空位，规划停车路线并管理出入记录。',
+    tabs: ['车位监控', '图像识别', '停车引导', '出入记录'],
+    color: '#2670bf',
+  },
+  {
+    id: 'show',
+    title: '声浪 · 音乐演出票务',
+    zone: 'software',
+    summary: '发现巡演，按场次选座，模拟付款后打开票夹。个人中心可管理演出。',
+    tabs: ['发现演出', '艺人主页', '选座购票', '订单确认', '我的票夹', '演出管理'],
+    color: '#c83561',
+  },
+  {
+    id: 'home',
+    title: '栖境 · 智能家居',
+    zone: 'embedded',
+    summary: '走进三维住宅，调节灯光和窗帘，通过手机遥控切换生活场景。',
+    tabs: ['我的住宅', '环境联动', '手机遥控'],
+    color: '#b05315',
+  },
+  {
+    id: 'arm',
+    title: '轴迹 · 六自由度机械手',
+    zone: 'mechanical',
+    summary: '调节 J1 至 J6，记录姿态并编排轨迹。拖动时间轴预览，运行后可从记录恢复该组动作。',
+    tabs: ['三维工作台', '轨迹编排', '运行记录'],
+    color: '#2854bf',
+  },
+  {
+    id: 'plc',
+    title: '果序 · PLC 饮料调配与灌装',
+    zone: 'mechanical',
+    summary: '设定三种原料的配比与瓶数，启动模拟产线。可暂停、单步检查信号并导出批次用量。',
+    tabs: ['产线监控', '配方管理', '生产记录'],
+    color: '#6a4bb7',
+  },
+]
+export type System = (typeof systems)[number]
+export const cover = (id: string) => '/demo/' + id + '.webp'
+export const link = (id: string) => '/cases?system=' + id

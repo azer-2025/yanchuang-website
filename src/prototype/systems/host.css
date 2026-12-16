@@ -1,0 +1,115 @@
+html:has(.sys-dialog[open]),
+body:has(.sys-dialog[open]) {
+  overflow: hidden !important;
+}
+.sys-dialog {
+  position: fixed;
+  inset: 0;
+  border: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  overflow: hidden;
+}
+.sys-dialog::backdrop {
+  background: transparent;
+}
+.sys-frame {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  transform-origin: top left;
+  background: #f5f7fb;
+  color: #132334;
+  font-family: var(--site-font-body, system-ui);
+}
+.sys-frame[data-dark='true'] {
+  background: #101a27;
+  color: white;
+  color-scheme: dark;
+}
+.sys-cover {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: contain;
+  background: inherit;
+  pointer-events: none;
+  z-index: 5;
+}
+
+
+.system-dock {
+  position: absolute;
+  bottom: max(15px, env(safe-area-inset-bottom));
+  left: 16px;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  z-index: 4;
+  border-radius: 24px;
+  background: #ffffffed;
+  box-shadow:
+    0 4px 22px #132a4920,
+    0 0 0 1px #8194ac33;
+  backdrop-filter: blur(20px);
+}
+[data-dark='true'] .system-dock,
+[data-dark='true'] .system-help {
+  background: #213144f5;
+}
+.system-dock button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 13px var(--site-font-body);
+  height: 34px;
+  padding: 0 10px;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: 18px;
+}
+.system-dock svg {
+  width: 17px;
+  height: 17px;
+}
+.system-dock button:hover {
+  background: #8298bf26;
+}
+.system-help {
+  position: absolute;
+  bottom: 54px;
+  left: 0;
+  width: min(290px, 85vw);
+  background: white;
+  font-size: 14px;
+  line-height: 1.7;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 10px 45px #11213e24;
+}
+.system-fail {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  gap: 18px;
+}
+.sys-frame:has(dialog[open]) .system-dock {
+  visibility: hidden;
+}
+@media (max-width: 760px) {
+  .system-dock span {
+    display: none;
+  }
+  .system-dock button {
+    height: 38px;
+  }
+}

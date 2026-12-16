@@ -1,47 +1,19 @@
 import {CardImage} from './CardImage'
-import {useEffect, useMemo, useRef, useState} from 'react';
-import {mediaSource, type Case, type Database} from './model';
-import {zoneName} from './business';
-import {projectImages} from './projectShowcase';
+import {useEffect, useRef, useState} from 'react';
+import {systems as projects,cover,link as detail} from './systems/catalog';
 import {useCaseReel} from './case-reel';
 import {useCaseTheme, type CaseTheme} from './case-theme';
 import {CaseSmoke, CASE_SMOKE_IMAGE} from './CaseSmoke';
 import './case-archive.css';
 
-const featuredIds = ['campus', 'demo-stm32', 'machine', 'jobs', 'finance'];
-const demoArtwork: Record<string, {src: string; alt: string}> = {
-  campus: {src: '/demo/project-screen.svg', alt: '校园交易系统工作台界面'},
-  'demo-stm32': {src: '/media/obol/scene-embedded.webp', alt: '在台灯下焊接电路板的插图'},
-  machine: {src: '/media/obol/workbench.webp', alt: '法兰、卡尺与台钳的工作台示意'},
-  jobs: {src: '/media/obol/service-review.webp', alt: '人物围绕数据分析图表进行讨论的插图'},
-  finance: {src: '/media/obol/scene-management.webp', alt: '在桌面资料上记录和讨论的插图'},
-};
-
-function selectProjects(cases: Case[]) {
-  const published = cases.filter(project => project.status === 'published');
-  const preferred = featuredIds.flatMap(id => published.filter(project => project.id === id));
-  return [...new Set([...published.filter(project => project.featured), ...preferred, ...published])].slice(0, 5);
-}
-
-function caseImage(project: Case) {
-  const uploaded = projectImages(project).find(media => media.kind === 'image');
-  const src = mediaSource(uploaded);
-  return src ? {src, alt: uploaded?.name || project.title} : demoArtwork[project.id];
-}
-
-const detail = (id: string) => '/cases/' + encodeURIComponent(id);
 const counter = (index: number) => String(index).padStart(2, '0');
 const headline = ['项目', '案例'];
 
-export function CaseArchive({db}: {db: Database}) {
+export function CaseArchive() {
   const root = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const reelRefresh = useRef<() => void>(() => {});
   const {theme, toggle, curve, wiping, glitch, darkVisible} = useCaseTheme(root, () => reelRefresh.current());
-  const selected = useMemo(() => selectProjects(db.cases), [db.cases]);
-  const projects = useMemo(() => selected.map(project => ({
-    ...project, image: caseImage(project), discipline: zoneName(project.zone, db.zones),
-  })), [selected, db.zones]);
   const reel = useCaseReel(root, projects.length, setActiveIndex, curve);
   const active = projects[activeIndex] || projects[0];
   reelRefresh.current = reel.refresh;
@@ -78,7 +50,7 @@ export function CaseArchive({db}: {db: Database}) {
         </a>
         <nav aria-label="项目案例导航">
           <a href="/">返回首页</a>
-          <a href="/cases?view=all">全部案例</a>
+          <a href="/cases">全部案例</a>
           <a href="/#about">关于我们</a>
           <button className="case-theme-toggle" type="button" aria-pressed={theme === 'dark'}
             aria-label={theme === 'dark' ? '切换为浅海模式' : '切换为深海模式'} aria-disabled={wiping}
@@ -96,15 +68,14 @@ export function CaseArchive({db}: {db: Database}) {
             {[...line].map((letter, column) => <span data-case-letter={row * 2 + column} key={column}>{letter}</span>)}
           </span>)}
         </h1>
-        <p>从代码、电路到结构和研究，看看一个题目如何变成可以展示的作品。</p>
+        <p>滚动浏览七个项目，点击画面进入系统。无需登录，即可动手体验。</p>
       </div>
       <div className="case-archive-reel" data-case-reel aria-hidden="true">
         {Array.from({length: reel.repeat}, (_, copy) => projects.map((project, index) => <article
           data-reel-item={copy * projects.length + index} key={copy + '-' + project.id}>
           <a tabIndex={-1} href={detail(project.id)} draggable={false}>
-            <figure data-demo-screen={project.image?.src === '/demo/project-screen.svg' || undefined}>
-              {project.image ? <CardImage src={project.image.src} alt={copy === 0 ? project.image.alt : ''}/> : null}
-              <div className="case-reel-placeholder"><small>{project.discipline}</small><b>{project.title}</b></div>
+            <figure><CardImage src={cover(project.id)} alt={copy===0?project.title:''}/>
+              <div className="case-reel-placeholder"><b>{project.title}</b></div>
             </figure>
           </a>
         </article>))}
@@ -135,7 +106,7 @@ export function CaseArchive({db}: {db: Database}) {
       <footer className="case-archive-foot">
         <div><span>联系</span><a href="/#contact">联系咨询</a></div>
         <div><span>毕业设计</span><a href="/#directions">专业方向</a></div>
-        <small>{active && active.story?.demo!==false ? '示例项目 · 研创亦行' : '研创亦行'}</small>
+        <small>交互体验 · 研创亦行</small>
       </footer>
     </div>;
   }

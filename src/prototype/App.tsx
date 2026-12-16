@@ -1,3 +1,5 @@
+import {PageSkeleton} from '../PageSkeleton'
+import {SystemHost} from './systems/Host'
 import {currentLocation,initializeNavigation,syncNavigation,visitPage} from './navigation';
 import {pageHead,publicRoute} from '../publicHead';
 import {usePublicAnalytics} from '../analytics';
@@ -5,11 +7,8 @@ import {lazy,Suspense,useState,useEffect,useLayoutEffect,useRef,useTransition,ty
 import {preload} from 'react-dom';
 import {oceanMedia} from './oceanMedia';
 import type {Database,Case} from './model';
-import {ApiError} from '../studio/api';
-import {loadPublicProject} from '../publicApi';
-import {SiteBoundary,SiteFallbackNotice,SiteLoading,SiteStatus} from '../siteStatus';
+import {SiteBoundary,SiteStatus} from '../siteStatus';
 
-import {caseTransition} from './caseTransition';
 import {SiteNav,Contact} from './Public';
 import {focusHeading,fragmentTarget,glideToHomeAnchor} from './home-anchor';
 import './prototype.css';
@@ -25,8 +24,6 @@ function routePage<P extends object>(load:()=>Promise<ComponentType<P>>){
 const OceanHome=routePage(async()=> (await import('./OceanHome')).OceanHome)
 const CasesPage=routePage(async()=> (await import('./CaseBrowser')).CasesPage)
 const CaseArchive=routePage(async()=> (await import('./CaseArchive')).CaseArchive)
-const ProjectLibrary=routePage(async()=> (await import('./ProjectLibrary')).ProjectLibrary)
-const CaseDetail=routePage(async()=> (await import('./ProjectDetail')).CaseDetail)
 const dev=(import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV
 const ObolHome=dev?routePage(async()=> (await import('./ObolHome')).ObolHome):null
 const ObolNav=dev?routePage(async()=> (await import('./ObolHome')).ObolNav):null
@@ -39,38 +36,6 @@ function updateHead(route:ReturnType<typeof publicRoute>,project?:Case){
  document.head.append(tags.content)
 }
 
-function PublishedDetail({id,db,showNotice}:{id:string;db:Database;showNotice:boolean}){
- const [result,setResult]=useState<{project:Case;stale:boolean}>()
- const [failure,setFailure]=useState<'not-found'|'error'>()
- const [attempt,retry]=useState(0)
- const [busy,setBusy]=useState(true)
- useEffect(()=>{
-  const request=new AbortController()
-  setBusy(true)
-  setFailure(undefined)
-  loadPublicProject(id,request.signal).then(data=>{
-   if(!request.signal.aborted)setResult(data)
-  }).catch(error=>{
-   if(!request.signal.aborted){
-    if(error instanceof ApiError&&error.status===404){setResult(undefined);setFailure('not-found')}
-    else setFailure('error')
-   }
-  }).finally(()=>{if(!request.signal.aborted)setBusy(false)})
-  return ()=>request.abort()
- },[id,db,attempt])
- usePublicAnalytics('/detail',false,result?.project.id)
- useEffect(()=>{
-  if(result||failure)updateHead(publicRoute('/cases/'+id),result?.project)
- },[id,result,failure])
- const again=()=>retry(n=>n+1)
- if(result)return <>
-  {showNotice&&(result.stale||failure)&&<SiteFallbackNotice busy={busy} onRetry={again}/>}
-  <CaseDetail c={result.project} db={db}/>
- </>
- if(failure==='not-found')return <SiteStatus kind="not-found" scope="section" title="没有找到这个项目" description="该案例可能已下架或不存在。" homeHref="/cases"/>
- if(failure==='error')return <SiteStatus kind="error" scope="section" title="项目暂时无法加载" onRetry={again} homeHref="/cases"/>
- return <SiteLoading scope="section" label="正在加载项目…"/>
-}
 function scrollToAnchor(hash: string) {
  fragmentTarget(hash)?.scrollIntoView({behavior:'instant'});
 }
@@ -104,7 +69,7 @@ function RouteAnchor({href,oceanHome,intent}:{href:string;oceanHome:boolean;inte
  return null
 }
 
-export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailNotice?:boolean}){
+export function PrototypeApp({db}:{db:Database;showDetailNotice?:boolean}){
  const [href,setHref]=useState(currentLocation);
  const [pending,startTransition]=useTransition();
  const intent=useRef<ScrollIntent|null>(null);
@@ -119,7 +84,8 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
  useEffect(()=>{
   if(!detail)updateHead(publicRoute(path,library))
  },[path,library,detail]);
- const archive=path==='/cases'&&!library;
+ const archive=path==='/cases'||!!detail||path==='/other';
+ useEffect(()=>{if(detail||library||path==='/other')visitPage('/cases',true)},[detail,library,path]);
  useEffect(()=>{
   initializeNavigation();
   let stopGlide:(()=>void)|undefined;
@@ -127,13 +93,7 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
   const pop=()=>{
    intent.current=null;
    syncNavigation();
-   const top=history.state?.caseReturnY;
-   if(document.querySelector('.kr-preview[data-editor=false]')&&typeof top==='number'){
-    caseTransition('close',()=>{
-     changed();
-     history.scrollRestoration='auto';
-    },top);
-   }else startTransition(changed);
+   startTransition(changed);
   };
   const click=(e:MouseEvent)=>{
    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
@@ -171,17 +131,16 @@ export function PrototypeApp({db,showDetailNotice=true}:{db:Database;showDetailN
  const guide=!!zone;
  if(oceanHome)page=<OceanHome db={db}/>;
  else if(obol&&ObolHome)page=<ObolHome db={db}/>;
- else if(library)page=<ProjectLibrary db={db} search={route.search}/>;
- else if(archive)page=<CaseArchive db={db}/>;
- else if(path==='/other'||zone)page=<CasesPage key={guide?"guide":path} db={db} zone={zone?.id}/>;
- else if(detail)page=<PublishedDetail key={detail} id={detail} db={db} showNotice={showDetailNotice}/>;
+ else if(archive)page=<CaseArchive/>;
+ else if(zone)page=<CasesPage key={guide?"guide":path} db={db} zone={zone?.id}/>;
  else page=<SiteStatus kind="not-found" scope="section" title="没有找到这个页面"/>;
  const pageClass=obol?' obol-site':oceanHome?' home-v05 ocean-preview ocean-site':'';
  return <div className={'prototype-app'+pageClass}>
+  <SystemHost/>
   {!detail&&!guide&&!library&&!archive&&!oceanHome&&(obol&&ObolNav?<Suspense fallback={null}><ObolNav/></Suspense>:<SiteNav path={path} db={db}/>)}
   {pending&&<div className="sea-route-progress" role="progressbar" aria-label="正在加载页面"/>}
   {/* Keep the boundary mounted across route keys so React can retain the previous screen. */}
-  <Suspense fallback={<SiteLoading scope="section"/>}>
+  <Suspense fallback={<PageSkeleton pathname={path}/>}>
    <main key={guide?"guide":path+(archive?'-archive':library?'-library':'')} className="sea-route-stage">
     <SiteBoundary resetKey={path} fallback={retry=><SiteStatus kind="error" scope="section" onRetry={retry}/>}>
      {page}
