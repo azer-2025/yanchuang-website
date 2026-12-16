@@ -5,6 +5,7 @@ process.chdir(join(__dirname,'..'))
 if(process.env.YC_ENV==='production'||process.env.NODE_ENV==='production')
  throw Error('生产环境请使用 pnpm start:prod')
 process.env.YC_ENV='development'
+process.env.YC_STARTER='1'
 process.env.NODE_ENV='development'
 const {apiPort,webPort,embedded}=require('../server/config.cjs').loadConfig()
 function run(...args){

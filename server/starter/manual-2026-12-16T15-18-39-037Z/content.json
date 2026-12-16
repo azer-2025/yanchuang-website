@@ -1,0 +1,681 @@
+{
+  "data": {
+    "version": 1,
+    "partitionsV2": true,
+    "zones": [
+      {
+        "id": "embedded",
+        "name": "嵌入式 / 电子信息方向",
+        "code": "EMBEDDED & ELECTRONICS",
+        "visual": "circuit",
+        "keywords": [
+          "STM32",
+          "单片机",
+          "PCB设计",
+          "传感器",
+          "MATLAB仿真"
+        ],
+        "slogan": "从智能硬件到自动化控制，探索电子技术的实际应用。",
+        "intro": "涵盖单片机、嵌入式系统、MATLAB 仿真、PCB 电路设计及自动化控制等方向，涉及硬件选型、功能设计、程序开发与系统调试。"
+      },
+      {
+        "id": "software",
+        "name": "软件开发方向",
+        "code": "SOFTWARE DEVELOPMENT",
+        "visual": "system",
+        "keywords": [
+          "Java",
+          "Python",
+          "Spring Boot",
+          "Qt",
+          "MySQL",
+          "算法"
+        ],
+        "slogan": "从功能设计到系统实现，让软件创意真正落地。",
+        "intro": "涵盖 Web 系统、管理平台、微信小程序、人工智能应用、数据分析及桌面软件等方向，涉及需求分析、功能设计、前后端开发、数据库设计与系统测试，满足不同类型的软件项目需求。"
+      },
+      {
+        "id": "mechanical",
+        "name": "机械机电方向",
+        "code": "MECHANICAL & MECHATRONICS",
+        "visual": "model",
+        "keywords": [
+          "CAD",
+          "SolidWorks",
+          "UG/NX",
+          "PLC",
+          "机械设计",
+          "工程仿真"
+        ],
+        "slogan": "融合机械设计与自动化技术，解决实际工程问题。",
+        "intro": "涵盖机械结构设计、机电一体化、PLC 控制、自动化生产、三维建模及工程仿真等方向，涉及结构设计、控制方案、运动仿真与系统协同，适合机械设计及自动化相关项目。"
+      },
+      {
+        "id": "management",
+        "name": "经管艺术体育方向",
+        "code": "BUSINESS, ARTS & SPORTS",
+        "visual": "report",
+        "keywords": [
+          "工商管理",
+          "会计学",
+          "财务管理",
+          "市场营销",
+          "视觉传达设计",
+          "环境设计",
+          "体育教育",
+          "运动训练"
+        ],
+        "slogan": "立足专业特点，将理论分析、创意设计与实践应用相结合。",
+        "intro": "涵盖经济管理、市场营销、财务分析、人力资源、视觉传达设计、环境设计及体育相关专业，涉及数据分析、经营管理、设计创作、方案策划与体育实践等不同类型的项目。"
+      }
+    ],
+    "categories": [
+      {
+        "id": "system",
+        "name": "系统与网站开发",
+        "zone": "software"
+      },
+      {
+        "id": "data",
+        "name": "数据分析与可视化",
+        "zone": "software"
+      },
+      {
+        "id": "ai",
+        "name": "人工智能与算法",
+        "zone": "software"
+      },
+      {
+        "id": "miniapp",
+        "name": "微信小程序",
+        "zone": "software"
+      },
+      {
+        "id": "engineering",
+        "name": "机械与电气",
+        "zone": "mechanical"
+      },
+      {
+        "id": "business",
+        "name": "工程与经管",
+        "zone": "management"
+      },
+      {
+        "id": "mcu",
+        "name": "单片机与传感器",
+        "zone": "embedded"
+      },
+      {
+        "id": "pcb",
+        "name": "PCB设计",
+        "zone": "embedded"
+      },
+      {
+        "id": "matlab",
+        "name": "MATLAB仿真",
+        "zone": "embedded"
+      },
+      {
+        "id": "desktop",
+        "name": "桌面软件",
+        "zone": "software"
+      },
+      {
+        "id": "plc",
+        "name": "PLC控制",
+        "zone": "mechanical"
+      },
+      {
+        "id": "modeling",
+        "name": "三维建模",
+        "zone": "mechanical"
+      },
+      {
+        "id": "art-design",
+        "name": "艺术设计类",
+        "zone": "management"
+      },
+      {
+        "id": "sports",
+        "name": "体育类",
+        "zone": "management"
+      }
+    ],
+    "home": {
+      "title": "毕业设计全流程\n辅导与技术支持",
+      "subtitle": "从当前进度出发，找到更清晰的解决思路。",
+      "services": "选题与方向规划|评估专业要求、实现难度与时间安排。\n项目与技术支持|围绕代码、系统、图纸、模型等技术问题提供指导。\n进度与任务梳理|梳理阶段目标、剩余任务与推进顺序。\n修改与完善指导|理解老师反馈，明确修改内容与后续方向。",
+      "advantages": "从具体问题出发|围绕题目、技术要求与当前进度进行分析。\n分阶段推进|明确任务优先级，让下一步有清晰方向。\n保持真实沟通|以记录与反馈连接每一个项目阶段。"
+    },
+    "company": {
+      "intro": "武汉研创亦行科技有限公司，专注毕业设计相关咨询、辅导与技术支持。我们从具体课题与当前进度出发，重视问题分析、阶段沟通与项目理解。\n此处为需求验证阶段的公司介绍示例，正式上线前需核实与替换。",
+      "process": "描述当前问题|提供专业、题目、技术栈与当前进度。\n评估方向与范围|结合要求与时间明确可支持的内容。\n分阶段沟通推进|逐项梳理技术问题与阶段任务。\n反馈与完善|记录修改意见，理解项目与成果表达。",
+      "timeline": "2021|起步，积累校园服务与线下运营经验。\n2022|开展毕业设计相关咨询与项目辅导。\n2023|逐步拓展专业方向与服务区域。\n2024|积累跨区域、多院校的沟通经验。\n2025—至今|持续完善团队协作、项目跟进与服务流程。",
+      "contact": "武汉研创亦行科技有限公司\n联系方式与办公信息待补充核实"
+    },
+    "contact": {
+      "wechat": "",
+      "note": "添加时请备注：学校 + 专业 + 项目题目 + 当前阶段"
+    },
+    "cases": [
+      {
+        "id": "campus",
+        "title": "校园二手交易系统",
+        "major": "软件工程",
+        "zone": "software",
+        "category": "system",
+        "summary": "围绕校园闲置物品流转，连接信息发布、商品浏览、订单处理与管理审核。",
+        "stack": "Spring Boot, Vue, MySQL",
+        "tags": "Spring Boot, Vue, MySQL",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "system",
+        "updated": "2026-10-19",
+        "featured": true,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "047605ff-5c7d-4f0d-a8a9-58cbaf72f9df",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "e9a10bc7-c0dc-43c6-aeea-66075e198e2e",
+            "type": "text",
+            "text": "围绕校园闲置物品流转，连接信息发布、商品浏览、订单处理与管理审核。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "5f6620be-2ed0-48e9-a2b3-820453de048e",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "0e0501b0-3a82-4dc6-8909-60a90de2feae",
+            "type": "list",
+            "text": "用户与角色权限\n商品发布、分类与浏览\n订单状态与评论记录\n管理工作台"
+          },
+          {
+            "id": "35e029ed-8001-446c-a501-482c7de97178",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "3e984118-9d92-4dd3-9d26-ae04b71178f3",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          },
+          {
+            "id": "6adfc5c1-adea-45b5-bf77-6e1ffa064460",
+            "type": "image",
+            "text": "本地演示素材 · 非真实学生项目",
+            "media": {
+              "id": "demo-screen",
+              "name": "项目工作台示意.svg",
+              "kind": "image",
+              "src": "/demo/project-screen.svg"
+            }
+          },
+          {
+            "id": "bc86ff0d-b821-4b9a-b352-6eac86944e40",
+            "type": "heading",
+            "text": "项目演示视频"
+          },
+          {
+            "id": "424e3e57-91d2-4e3a-871f-31276c9c2731",
+            "type": "video",
+            "text": "6 秒本地示意视频，无真实业务数据；可在后台选择自己的视频替换。",
+            "media": {
+              "id": "demo-video",
+              "name": "本地示意视频.webm",
+              "kind": "video",
+              "src": "/demo/project-demo.webm"
+            }
+          }
+        ],
+        "cover": {
+          "id": "demo-screen",
+          "name": "项目工作台示意.svg",
+          "kind": "image",
+          "src": "/demo/project-screen.svg"
+        }
+      },
+      {
+        "id": "jobs",
+        "title": "就业数据分析平台",
+        "major": "数据科学",
+        "zone": "software",
+        "category": "data",
+        "summary": "从岗位数据清洗到指标分析，用可视化表达行业、城市与技能趋势。",
+        "stack": "Python, Pandas, ECharts",
+        "tags": "Python, Pandas, ECharts",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "chart",
+        "updated": "2026-10-19",
+        "featured": true,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "170119b2-ace2-439a-93a0-57766a07b814",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "1fbb8b46-108b-460a-92d7-b67104b52365",
+            "type": "text",
+            "text": "从岗位数据清洗到指标分析，用可视化表达行业、城市与技能趋势。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "b9d39e76-8087-4760-b006-f584e13e4456",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "1405a572-d654-407f-894d-cc2d2f4830ba",
+            "type": "list",
+            "text": "数据与业务需求分析\n核心模块拆分与验证\n阶段成果整理与演示"
+          },
+          {
+            "id": "f1ecc256-e7ce-4a10-ab6c-27cf9f8b6253",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "e7b041e9-48e9-4b27-ad97-a105bc524dca",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          }
+        ]
+      },
+      {
+        "id": "image",
+        "title": "垃圾分类图像识别",
+        "major": "人工智能",
+        "zone": "software",
+        "category": "ai",
+        "summary": "理解图像预处理、模型训练和分类结果验证之间的完整过程。",
+        "stack": "Python, PyTorch",
+        "tags": "Python, PyTorch",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "ai",
+        "updated": "2026-10-19",
+        "featured": true,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "247be545-0403-42d1-a74c-4b45f56ef097",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "bb71b4a9-6c3f-47b2-9f89-d0d70090e58b",
+            "type": "text",
+            "text": "理解图像预处理、模型训练和分类结果验证之间的完整过程。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "bdf3efcb-a2e6-459e-a034-bdcf1cf28874",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "13f069d7-1ef3-4fb5-9153-ee008343bd88",
+            "type": "list",
+            "text": "数据与业务需求分析\n核心模块拆分与验证\n阶段成果整理与演示"
+          },
+          {
+            "id": "24961143-b472-48c3-b0a3-b1debaf4cbbc",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "f829e0ae-0111-43cc-a52b-9337d3c7c9a7",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          }
+        ]
+      },
+      {
+        "id": "mini",
+        "title": "校园服务微信小程序",
+        "major": "软件工程",
+        "zone": "software",
+        "category": "miniapp",
+        "summary": "围绕预约、活动与消息通知，构建轻量的移动校园服务场景。",
+        "stack": "微信小程序, Node.js",
+        "tags": "微信小程序, Node.js",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "miniapp",
+        "updated": "2026-10-19",
+        "featured": false,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "2a48acc3-eb77-461b-b81f-0a387614940e",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "bf56895a-77e3-46d1-9215-dbc6fbc71e24",
+            "type": "text",
+            "text": "围绕预约、活动与消息通知，构建轻量的移动校园服务场景。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "4780c976-8b45-4005-aafa-b18a53033803",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "6fc9edf9-c131-4c60-9be8-f36a3148a040",
+            "type": "list",
+            "text": "数据与业务需求分析\n核心模块拆分与验证\n阶段成果整理与演示"
+          },
+          {
+            "id": "5a6a98a6-701a-4ee3-be95-66d08512e80e",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "ce709e69-f440-4eb0-b0b3-6287c5ffe750",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          }
+        ]
+      },
+      {
+        "id": "machine",
+        "title": "机械结构与三维建模",
+        "major": "机械设计制造及自动化",
+        "zone": "mechanical",
+        "category": "engineering",
+        "summary": "连接结构计算、零件装配与工程图表达，梳理完整的设计过程。",
+        "stack": "三维建模, 结构设计",
+        "tags": "三维建模, 结构设计",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "model",
+        "updated": "2026-10-19",
+        "featured": true,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "c940d998-8b5c-4bd4-a8e4-a26109041654",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "4f89ab0d-7ffc-4649-b7f1-36607811c18e",
+            "type": "text",
+            "text": "连接结构计算、零件装配与工程图表达，梳理完整的设计过程。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "c8435421-8a2b-4479-909a-050800c15755",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "d8b2ab6c-cf1e-4c6b-bd31-dc1e9c796df0",
+            "type": "list",
+            "text": "数据与业务需求分析\n核心模块拆分与验证\n阶段成果整理与演示"
+          },
+          {
+            "id": "1f8a1019-7263-4d13-8d51-aa402ad40ff9",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "9e515c21-06a7-45b2-876f-2dabb9582131",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          }
+        ]
+      },
+      {
+        "id": "finance",
+        "title": "企业财务分析研究",
+        "major": "财务管理",
+        "zone": "management",
+        "category": "business",
+        "summary": "从明确的研究问题出发，建立财务数据、分析指标与结论的联系。",
+        "stack": "财务分析, 数据整理",
+        "tags": "财务分析, 数据整理",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "report",
+        "updated": "2026-10-19",
+        "featured": false,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "d2b2e1ac-10e0-4f55-93df-78fa23c54876",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "9dda4260-347d-4b61-a585-3ffb00b3dc85",
+            "type": "text",
+            "text": "从明确的研究问题出发，建立财务数据、分析指标与结论的联系。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "f902fdd3-66d5-44ce-bab5-a97201aff4b0",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "2f60de01-8b0b-4af7-86cb-996206c2aba5",
+            "type": "list",
+            "text": "数据与业务需求分析\n核心模块拆分与验证\n阶段成果整理与演示"
+          },
+          {
+            "id": "57810960-1696-4a6d-9706-453c370af4b6",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "f6f9e41e-20c0-4cd6-9d2f-4d1e05a142c4",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          }
+        ]
+      },
+      {
+        "id": "demo-stm32",
+        "title": "STM32 环境监测与告警系统",
+        "major": "电子信息工程",
+        "zone": "embedded",
+        "category": "mcu",
+        "summary": "围绕温湿度采集、阈值判断与告警逻辑，理解硬件选型、程序开发与系统调试。",
+        "stack": "STM32, 传感器, 单片机",
+        "tags": "STM32, 传感器, 单片机",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "circuit",
+        "updated": "2026-10-19",
+        "featured": false,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "a52f040b-a3d3-4c92-a668-0e1e42417176",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "39783234-c5df-4bbb-8e1c-b7a90ef77f94",
+            "type": "text",
+            "text": "围绕温湿度采集、阈值判断与告警逻辑，理解硬件选型、程序开发与系统调试。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "dcdc08aa-2199-4d27-8c4f-de4595149930",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "bc844009-a65d-4315-a303-1cca92bd19a6",
+            "type": "list",
+            "text": "数据与业务需求分析\n核心模块拆分与验证\n阶段成果整理与演示"
+          },
+          {
+            "id": "076e98e1-22e5-48df-b4db-b6e2d3d2e0a1",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "fd049804-dced-47f9-9a61-b60ee288d521",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          }
+        ]
+      },
+      {
+        "id": "demo-matlab",
+        "title": "控制系统 MATLAB 仿真",
+        "major": "自动化",
+        "zone": "embedded",
+        "category": "matlab",
+        "summary": "从系统模型、参数设置到响应曲线，观察控制方案的仿真验证路径。",
+        "stack": "MATLAB, 控制仿真",
+        "tags": "MATLAB, 控制仿真",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "chart",
+        "updated": "2026-10-19",
+        "featured": false,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "502d9ae4-83d7-4a99-bd38-eceea7099286",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "fdd5b0e7-8302-490f-b0bf-aa1fa08559c2",
+            "type": "text",
+            "text": "从系统模型、参数设置到响应曲线，观察控制方案的仿真验证路径。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "9465e94b-002f-4eb4-a608-281a7c3d4f28",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "367ef836-36be-4d65-9ed1-8a4f32997047",
+            "type": "list",
+            "text": "数据与业务需求分析\n核心模块拆分与验证\n阶段成果整理与演示"
+          },
+          {
+            "id": "df5ab2ca-7570-4a3e-b95e-2575b48eee39",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "d1b65567-6b5e-45b4-a9d3-fc6077316dc7",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          }
+        ]
+      },
+      {
+        "id": "demo-design",
+        "title": "校园视觉识别与导视方案",
+        "major": "视觉传达设计",
+        "zone": "management",
+        "category": "art-design",
+        "summary": "围绕信息层级与校园场景，梳理视觉识别、导视信息与应用方案。",
+        "stack": "视觉传达设计, 版式设计",
+        "tags": "视觉传达设计, 版式设计",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "report",
+        "updated": "2026-10-19",
+        "featured": false,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "2cb838e8-8448-42ea-9992-b95770255de3",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "0141bba9-bd66-4aa8-bbb6-4c32fb567fb1",
+            "type": "text",
+            "text": "围绕信息层级与校园场景，梳理视觉识别、导视信息与应用方案。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "1df1208e-f3c1-44a3-a296-3331f68269e2",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "ee4c3458-9abf-43fd-a003-5d19f31b2bc3",
+            "type": "list",
+            "text": "数据与业务需求分析\n核心模块拆分与验证\n阶段成果整理与演示"
+          },
+          {
+            "id": "5701e969-fdcd-46d2-93bb-66eec9ec47a1",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "9e30143a-73eb-4729-b5cb-1d8b73bc46cc",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          }
+        ]
+      },
+      {
+        "id": "demo-sports",
+        "title": "校园体能训练方案研究",
+        "major": "体育教育",
+        "zone": "management",
+        "category": "sports",
+        "summary": "结合训练目标、阶段安排与评估指标，呈现体育实践方案的研究结构。",
+        "stack": "体育教育, 运动训练",
+        "tags": "体育教育, 运动训练",
+        "features": "需求与流程梳理\n核心功能实现\n项目运行与演示",
+        "visual": "chart",
+        "updated": "2026-10-19",
+        "featured": false,
+        "status": "published",
+        "blocks": [
+          {
+            "id": "a130601e-10f5-4138-b78b-fccae8bdfc51",
+            "type": "heading",
+            "text": "项目背景"
+          },
+          {
+            "id": "caeb1eda-dfb8-4e91-bfce-04c84495419b",
+            "type": "text",
+            "text": "结合训练目标、阶段安排与评估指标，呈现体育实践方案的研究结构。 本示例用于理解项目结构与技术方向，具体实施内容需要结合院校要求与个人进度评估。"
+          },
+          {
+            "id": "ab46df47-9870-454f-bd62-b8007556b8e3",
+            "type": "heading",
+            "text": "功能与实现思路"
+          },
+          {
+            "id": "4a69ad83-768f-4555-b112-9c16cef6e2a6",
+            "type": "list",
+            "text": "数据与业务需求分析\n核心模块拆分与验证\n阶段成果整理与演示"
+          },
+          {
+            "id": "3ab37b3f-88c9-4b37-a9a4-89ce75b78f62",
+            "type": "heading",
+            "text": "成果说明"
+          },
+          {
+            "id": "ceb8ccd6-4fdc-4b45-9b1a-7e1a6f571fb8",
+            "type": "text",
+            "text": "当前为虚构演示案例，封面为本地图形示意。可在后台添加真实的图片、视频与项目介绍模块。"
+          }
+        ]
+      }
+    ]
+  },
+  "media": [
+    {
+      "id": "9f6a700d-3f3b-45f2-a77f-f8ebf8f1e58f",
+      "name": "方向插图.webp",
+      "mime": "image/webp",
+      "bytes": 8148,
+      "created": "2026-12-12T16:44:40.122Z",
+      "width": null,
+      "height": null,
+      "trashed_at": null,
+      "sha256": "3d875087f59f13d15c2c3d680ad3d491b4236a05549ceb00384fb90d97be05dd"
+    }
+  ],
+  "revision": 4,
+  "snapshotId": "manual-2026-12-16T15-18-39-037Z"
+}

@@ -1,3 +1,13 @@
+# 研创亦行 · Windows 本地体验
+
+1. 下载 `feat/site-next-roadmap` 分支并解压，安装 Windows x64 版 Node.js 22（含 npm）。
+2. 双击根目录 `start.cmd`，首次运行需联网安装依赖。保留窗口，等终端显示官网地址。
+3. 打开 [官网](http://localhost:5173/)、[全部案例和七个系统](http://localhost:5173/cases) 或 [后台](http://localhost:5173/admin)。初始管理员账号和随机密码保存在 `%LOCALAPPDATA%\YanchuangStudio\初始登录.txt`。
+
+`server/starter` 是 2026-12-16 的官网内容快照，含 10 个案例、方向、分类、首页、公司和联系信息及 1 张素材。`start.cmd` 和 `pnpm dev` 首次启动时自动创建本地 PostgreSQL 并导入快照。数据库、上传和本机登录信息保存在 `%LOCALAPPDATA%\YanchuangStudio`。已有数据库继续使用原数据。生产环境不自动导入。
+
+快照不含原管理员账号密码、访客咨询、访问统计和操作记录。后续后台修改保存在各自电脑上，不会随 Git 自动同步。
+
 ## 当前构建入口
 
 [统一发布构建](P0-10-build.md)：`pnpm build:verify` 校验前后端；`pnpm build:release` 额外检查素材授权与上线证据，通过后才打包。以下为历史说明，不作为生产操作指南。

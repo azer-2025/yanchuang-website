@@ -35,7 +35,9 @@ async function seedDatabase(db:PoolClient){
    await db.query('INSERT INTO admins VALUES ($1,$2)',['admin',await hash(pass)])
   }
   if(!(await db.query('SELECT 1 FROM site')).rowCount){
-   const data=initial({production:config.production})
+   const data=config.embedded && !config.production && process.env.YC_STARTER==='1'
+    ? await import('./starter').then(m=>m.installStarter(db,files))
+    : initial({production:config.production})
    check(data)
    const {cases,...settings}=data
    await db.query('INSERT INTO site VALUES (1,1,$1)',[settings])

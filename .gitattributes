@@ -1,0 +1,2 @@
+server/starter/** -text
+*.cmd text eol=crlf
