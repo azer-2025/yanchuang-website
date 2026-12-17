@@ -6,7 +6,7 @@ const stop = (address: string) =>
   fetch(endpoint(address), { method: 'DELETE', headers, keepalive: true }).catch(() => {})
 type State = { v: number[]; revision: number; phones: number }
 export function useRoom() {
-  const [v, set] = useState(presets.日常),
+  const [v, set] = useState(presets.自然光),
     [room, join] = useState(''),
     [phones, count] = useState(0),
     [error, note] = useState(''),

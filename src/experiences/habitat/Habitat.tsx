@@ -1,205 +1,236 @@
-import { SceneSkeleton } from '../../prototype/systems/Skeleton'
-import { lazy, Suspense, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
-  House,
-  Sun,
-  Film,
-  Moon,
-  DoorOpen,
-  Smartphone,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Lightbulb,
+  ArrowLeft,
+  ArrowUpRight,
   Blinds,
-  AirVent,
-  Tv,
-  SlidersHorizontal,
-  BedDouble,
-  Droplets,
-  Thermometer,
+  ChevronRight,
+  CloudSun,
+  Cpu,
+  LampDesk,
+  Moon,
+  Settings2,
+  Smartphone,
+  Sun,
+  SunDim,
+  X,
 } from 'lucide-react'
 import { QR } from '../../prototype/systems/QR'
-import { presets, actual, mode, keys, min, max, unit } from './controls'
+import { presets, actual, keys, min, max, unit } from './controls'
 import { useRoom } from './useRoom'
+import { parts, useCurtain } from './Hardware'
+import Residence from './Residence'
 import './habitat.css'
-const Scene = lazy(() => import('./Residence'))
-const rooms = ['全屋', '客厅', '卧室', '餐厨', '书房', '阳台', '卫浴']
+
+const scenes = Object.entries(presets).map(([name, state], i) => ({
+  name,
+  state,
+  Icon: [Sun, CloudSun, SunDim, Moon][i],
+}))
+const sheets = ['硬件清单', '联动设置', '手机遥控']
+
 export default function Habitat() {
-  const { v, edit, room, phones, connect, busy, error } = useRoom(),
-    a = actual(v)
-  const [tab, open] = useState(0),
-    [camera, move] = useState({ step: 0 }),
-    [area, view] = useState(0)
-  const tabs = ['设备', '环境', '手机遥控']
-  const icons = [
-    Lightbulb,
-    Blinds,
-    Sun,
-    AirVent,
-    Tv,
-    Thermometer,
-    Droplets,
-    SlidersHorizontal,
-    Thermometer,
-    BedDouble,
-  ]
+  const { v, edit, room, phones, connect, busy, error } = useRoom()
+  const a = useMemo(() => actual(v), [v])
+  const [light, target, lux, auto, night, fill, shade] = a
+  const position = useCurtain(target)
+  const [focus, inspect] = useState<number | null>(null)
+  const [sheet, open] = useState(0)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const selected = focus === null ? null : parts[focus]
+  const status =
+    position !== target
+      ? target > position
+        ? '正在收起卷帘'
+        : '正在放下卷帘'
+      : !auto
+        ? '手动控制'
+        : night
+          ? '夜间关帘，台灯照明'
+          : lux >= shade
+            ? '强光遮阳，卷帘关闭'
+            : lux < fill
+              ? '光线偏暗，台灯补光'
+              : '自然采光，台灯关闭'
+
+  useEffect(() => {
+    if (focus === null) return
+    const back = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !dialog.current?.open) {
+        event.preventDefault()
+        inspect(null)
+      }
+    }
+    document.addEventListener('keydown', back)
+    return () => document.removeEventListener('keydown', back)
+  }, [focus])
+
+  function show(index: number) {
+    open(index)
+    dialog.current?.showModal()
+  }
+  function change(i: number, value: number) {
+    if (i < 2) edit({ 0: light, 1: target, 3: 0, [i]: value })
+    else if (i === 2) edit({ 2: value, 4: 0 })
+    else edit({ [i]: value })
+  }
+  function range(i: number) {
+    const Icon = [LampDesk, Blinds, Sun][i]
+    return (
+      <label className="hc-range" key={i}>
+        <span>
+          {Icon && <Icon />}
+          {keys[i]}
+          <b>
+            {i === 1 ? Math.round(position) : a[i]}
+            <small>{unit(i)}</small>
+          </b>
+        </span>
+        <input
+          type="range"
+          min={min[i]}
+          max={max[i]}
+          value={a[i]}
+          disabled={busy}
+          aria-label={keys[i]}
+          style={{ '--pct': `${(100 * (a[i] - min[i])) / (max[i] - min[i])}%` } as CSSProperties}
+          onChange={(e) => change(i, +e.target.value)}
+        />
+      </label>
+    )
+  }
+
   return (
-    <div className="habitat" data-night={v[2] < 35}>
+    <div className="habitat" data-focus={!!selected}>
+      <Residence values={a} position={position} focus={focus} inspect={inspect} />
       <header>
-        <strong>
-          <House />
-          栖境 <em>Habitat</em>
-        </strong>
-        <button onClick={() => open(2)}>
-          <Smartphone />
-          {phones ? phones + ' 台已连接' : room ? '等待扫码' : '连接手机'}
-        </button>
+        <div className="hc-brand">
+          <Cpu />
+          栖境 <strong>Habitat</strong>
+          <span>交互仿真</span>
+        </div>
+        <div className="hc-menu">
+          {sheets.map((name, i) => {
+            const Icon = [Cpu, Settings2, Smartphone][i]
+            return (
+              <button key={name} onClick={() => show(i)} aria-label={name} title={name}>
+                <Icon />
+                <span>{i === 2 && phones ? `${phones} 台在线` : name}</span>
+              </button>
+            )
+          })}
+        </div>
       </header>
-      <main>
-        <article>
-          <div className="hh-head">
-            <div>
-              <h1>{area ? rooms[area] : '我的家'}</h1>
-              <small>模拟住宅 · {mode(v)}模式</small>
-            </div>
-            <div className="hh-stats">
-              <span>
-                <Thermometer />
-                {v[5]}°C
-              </span>
-              <span>
-                <Droplets />
-                {v[6]}%
-              </span>
-              <span>
-                <Sun />
-                {v[2]}%
-              </span>
-            </div>
-          </div>
-          <div className="hh-stage">
-            <Suspense fallback={<SceneSkeleton />}>
-              <Scene values={a} camera={camera} area={area} />
-            </Suspense>
-            <div className="hh-tools">
-              {[ZoomIn, ZoomOut, RotateCcw].map((Icon, i) => (
-                <button
-                  key={i}
-                  aria-label={['放大', '缩小', '重置视角'][i]}
-                  onClick={() => move({ step: [1, -1, 0][i] })}
-                >
-                  <Icon />
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="hh-views">
-            {rooms.map((n, i) => (
+      {selected ? (
+        <section className="hc-caption" data-right={selected.x < 900} aria-live="polite">
+          <button onClick={() => inspect(null)}>
+            <ArrowLeft /> 返回全景
+          </button>
+          <h1>{selected.title}</h1>
+          <strong>{selected.model}</strong>
+          <p>{selected.text}</p>
+        </section>
+      ) : (
+        <div className="hc-title">
+          <h1>窗帘与照明联动</h1>
+          <p>
+            STM32F103C8T6 <span>·</span> 光照实验台
+          </p>
+        </div>
+      )}
+      <main className="hc-deck">
+        <div className="hc-toolbar">
+          <div className="hc-presets" role="group" aria-label="模拟光照场景">
+            {scenes.map(({ name, state, Icon }) => (
               <button
-                key={n}
-                aria-pressed={area === i}
-                onClick={() => {
-                  view(i)
-                  move({ step: 0 })
-                }}
+                key={name}
+                disabled={busy}
+                aria-pressed={!!auto && lux === state[2] && night === state[4]}
+                onClick={() => edit({ 2: state[2], 3: 1, 4: state[4] })}
               >
-                {n}
+                <Icon />
+                {name}
               </button>
             ))}
           </div>
-        </article>
-        <aside>
-          <div className="hh-title">
-            <h2>生活场景</h2>
-            <small>{v[7] ? '自动联动' : '手动控制'}</small>
-          </div>
-          <div className="hh-modes">
-            {Object.entries(presets).map(([n, p], i) => {
-              const Icon = [Sun, Film, Moon, DoorOpen][i]
-              return (
-                <button key={n} disabled={busy} aria-pressed={mode(v) === n} onClick={() => edit({ ...p })}>
-                  <Icon />
-                  {n}
-                </button>
-              )
-            })}
-          </div>
-          <nav>
-            {tabs.map((n, i) => (
-              <button key={n} aria-pressed={tab === i} onClick={() => open(i)}>
-                {n}
-              </button>
-            ))}
-          </nav>
-          <section key={tab} className={tab === 0 ? 'hh-tiles' : undefined}>
-            {tab === 2 ? (
-              <div className="hh-remote">
-                <h2>{phones ? '手机已连接' : room ? '扫码控制住宅' : '双屏联动'}</h2>
-                <p>手机和电脑连接同一 Wi-Fi，用手机浏览器扫描二维码。退出体验或 30 分钟后连接失效。</p>
-                {room && (
-                  <>
-                    <QR value={room} />
-                    <a href={room} target="_blank" rel="noreferrer">
-                      在新窗口打开遥控器
-                    </a>
-                  </>
-                )}
-                <button disabled={busy} onClick={connect}>
-                  {room ? '断开连接' : busy ? '连接中…' : '生成遥控二维码'}
-                </button>
-              </div>
-            ) : (
-              (tab ? [7, 2, 5, 6, 8] : [0, 9, 1, 8, 3, 4]).map((i) => {
-                const Icon = icons[i],
-                  locked = !!v[7] && (i === 0 || i === 3),
-                  toggle = max[i] === 1
-                return (
-                  <div key={i} className="hh-row" data-device={i} data-on={!!a[i]}>
-                    <div>
-                      <Icon />
-                      {keys[i]}
-                      {locked && <small>自动</small>}
-                      {toggle ? (
-                        <button
-                          role="switch"
-                          aria-checked={!!a[i]}
-                          aria-label={keys[i]}
-                          disabled={locked || busy}
-                          onClick={() => edit({ [i]: 1 - a[i] })}
-                        />
-                      ) : (
-                        <output>
-                          {a[i]}
-                          {unit(i)}
-                        </output>
-                      )}
-                    </div>
-                    {!toggle && (
-                      <input
-                        type="range"
-                        aria-label={keys[i]}
-                        min={min[i]}
-                        max={max[i]}
-                        disabled={locked || busy}
-                        value={a[i]}
-                        onChange={(e) => edit({ [i]: +e.target.value })}
-                      />
-                    )}
-                  </div>
-                )
-              })
-            )}
-            {tab === 1 && (
-              <p>
-                联动开启后，光照低于 35% 时客厅灯光调至 85%，否则调至 15%。室温高于设定温度或湿度超过 70%
-                时开启空调。切换生活场景将恢复手动控制。
-              </p>
-            )}
-            {error && <p role="status">{error}</p>}
-          </section>
-        </aside>
+          <span className="hc-status" role="status">
+            {status}
+          </span>
+          <button
+            className="hc-auto"
+            role="switch"
+            aria-checked={!!auto}
+            disabled={busy}
+            onClick={() => edit(auto ? { 0: light, 1: target, 3: 0 } : { 3: 1 })}
+          >
+            自动联动
+            <i />
+          </button>
+        </div>
+        <div className="hc-inputs">{[2, 1, 0].map(range)}</div>
       </main>
+      <dialog
+        ref={dialog}
+        className="hc-sheet"
+        onCancel={(e) => e.stopPropagation()}
+        aria-labelledby="hc-heading"
+      >
+        <div className="hc-heading">
+          <h2 id="hc-heading">{sheets[sheet]}</h2>
+          <button aria-label="关闭" onClick={() => dialog.current?.close()}>
+            <X />
+          </button>
+        </div>
+        {sheet === 0 &&
+          parts.map(({ title, model }, i) => (
+            <button
+              className="hc-part"
+              key={model}
+              onClick={() => {
+                dialog.current?.close()
+                inspect(i)
+              }}
+            >
+              {title}
+              <span>{model}</span>
+              <ChevronRight />
+            </button>
+          ))}
+        {sheet === 1 && (
+          <>
+            <p>
+              调节自动模式的触发条件。低于补光阈值时台灯调到
+              80%，达到遮阳阈值时放下卷帘。夜间模式优先关帘，台灯调到 90%。
+            </p>
+            {range(5)}
+            {range(6)}
+            <p>直接调节窗帘或台灯会切换到手动控制。选择光照场景可恢复自动联动。</p>
+            <button className="hc-action" disabled={busy} onClick={() => edit({ 5: 300, 6: 1000 })}>
+              恢复默认阈值
+            </button>
+          </>
+        )}
+        {sheet === 2 && (
+          <div className="hc-remote">
+            <p>
+              {phones
+                ? '手机已连接，可以直接控制实验台。'
+                : '手机与电脑连接同一 Wi-Fi，扫码后可调节光照、卷帘和台灯。配对有效期为 30 分钟。'}
+            </p>
+            {room && (
+              <>
+                <QR value={room} />
+                <a href={room} target="_blank" rel="noreferrer">
+                  在新窗口打开遥控器 <ArrowUpRight />
+                </a>
+              </>
+            )}
+            <button className="hc-action" disabled={busy} onClick={connect}>
+              {room ? '断开连接' : busy ? '连接中…' : '生成遥控二维码'}
+            </button>
+            {error && <p role="status">{error}</p>}
+          </div>
+        )}
+      </dialog>
     </div>
   )
 }

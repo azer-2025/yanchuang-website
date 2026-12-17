@@ -3,15 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>栖境 · 住宅遥控</title>
+    <title>栖境 · 光照实验台</title>
     <style>
       * {
         box-sizing: border-box;
       }
       body {
-        background: linear-gradient(145deg, #f8fbff, #edf1f6 50%, #e3ecf8);
+        background: linear-gradient(145deg, #253638, #131719 48%);
+        color-scheme: dark;
         min-height: 100vh;
-        color: #192533;
+        color: #fffaf0;
         font: 16px system-ui;
         margin: auto;
         padding: 32px 18px 60px;
@@ -33,12 +34,22 @@
       small,
       p {
         font-size: 13px;
-        color: #647487;
+        color: #d2cec6;
+        line-height: 1.65;
       }
-      @media(min-width:380px){
-        main { grid-template-columns: repeat(2,minmax(0,1fr)); }
-        main :is(label,button) { padding:13px; flex-wrap:wrap; font-size:14px; min-height:80px; }
-        main output { font-size:13px; }
+      @media (min-width: 380px) {
+        main {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        main :is(label, button) {
+          padding: 13px;
+          flex-wrap: wrap;
+          font-size: 14px;
+          min-height: 80px;
+        }
+        main output {
+          font-size: 13px;
+        }
       }
       main {
         display: grid;
@@ -49,9 +60,9 @@
       label {
         font: inherit;
         color: inherit;
-        border: none;
+        border: 1px solid #fff2d62e;
         border-radius: 20px;
-        background: #ffffffdb;
+        background: #ffffff0d;
         padding: 16px;
         flex: 1;
       }
@@ -60,7 +71,7 @@
       }
       input {
         width: 100%;
-        accent-color: #256cdb;
+        accent-color: #9cd9cd;
         margin: 8px 0;
         height: 24px;
       }
@@ -68,8 +79,8 @@
         cursor: pointer;
       }
       button.on {
-        background: #1f3449;
-        color: white;
+        background: #fffaf0;
+        color: #292620;
       }
       button:disabled,
       input:disabled {
@@ -87,16 +98,15 @@
         border-radius: 15px;
       }
       output {
-        color: #2469ce;
+        color: #9cd9cd;
       }
       #stats {
-        background: #1f3449;
-        color: #ffffff;
+        background: #111413;
+        color: #9cd9cd;
+        font-size: clamp(13px, 4vw, 16px);
+        font-variant-numeric: tabular-nums;
         border-radius: 20px;
         padding: 20px;
-      }
-      b {
-        font-size: 19px;
       }
       button span {
         font-size: 13px;
@@ -114,9 +124,11 @@
       <small id="note">正在连接…</small>
     </header>
     <nav></nav>
-    <div id="stats">住宅环境</div>
+    <div id="stats">实验台</div>
     <main></main>
-    <p>自动联动时，光照低于 35% 提亮客厅。室温超过设定温度或湿度超过 70% 时开启空调。</p>
+    <p>
+      自动联动时，低于补光阈值就开灯，达到遮阳阈值就关帘。夜间优先关帘并开灯。手动调节窗帘或台灯可接管控制。
+    </p>
     <script>
       const { presets, keys, min, max } = CONFIG
       const actual = ACTUAL
@@ -130,34 +142,42 @@
       const buttons = Object.entries(presets).map(([name, values]) => {
         const b = document.createElement('button')
         b.textContent = name
-        b.onclick = () => edit({ ...values })
+        b.onclick = () => edit({ 2: values[2], 3: 1, 4: values[4] })
         document.querySelector('nav').append(b)
         return [b, values]
       })
-      const fields = [0, 9, 1, 4, 3, 8, 7, 5, 6, 2].map((i) => {
+      const fields = [2, 3, 1, 0, 5, 6].map((i) => {
         const toggle = max[i] === 1
         const el = document.createElement(toggle ? 'button' : 'label')
         el.textContent = keys[i]
         const out = document.createElement(toggle ? 'span' : 'output')
         el.append(out)
         const input = document.createElement('input')
-        if (toggle) el.onclick = () => edit({ [i]: 1 - v[i] })
+        if (toggle)
+          el.onclick = () => {
+            if (v[3]) {
+              const a = actual(v)
+              edit({ 3: 0, 0: a[0], 1: a[1] })
+            } else edit({ 3: 1 })
+          }
         else {
           input.type = 'range'
           input.min = min[i]
           input.max = max[i]
           input.setAttribute('aria-label', keys[i])
-          input.oninput = () => edit({ [i]: +input.value })
+          input.oninput = () => {
+            const a = actual(v)
+            const value = +input.value
+            if (i < 2) edit({ 0: a[0], 1: a[1], 3: 0, [i]: value })
+            else if (i === 2) edit({ 2: value, 4: 0 })
+            else edit({ [i]: value })
+          }
           el.append(input)
         }
         main.append(el)
         return (a) => {
-          const lock = !!a[7] && (i === 0 || i === 3)
-          input.disabled = el.disabled = lock
           input.value = a[i]
-          out.textContent =
-            (lock ? '自动 · ' : '') +
-            (toggle ? (a[i] ? '已开启' : '已关闭') : a[i] + (i === 5 || i === 8 ? '°C' : '%'))
+          out.textContent = toggle ? (a[i] ? '已开启' : '已关闭') : a[i] + (i >= 2 ? ' lx' : '%')
           el.classList.toggle('on', toggle && !!a[i])
         }
       })
@@ -165,9 +185,9 @@
         if (!v.length) return
         const a = actual(v)
         document.querySelector('#stats').textContent =
-          '室温 ' + v[5] + '°C　 湿度 ' + v[6] + '%　 光照 ' + v[2] + '%'
+          '照度 ' + v[2] + ' lx　窗帘 ' + a[1] + '%　台灯 ' + a[0] + '%'
         fields.forEach((f) => f(a))
-        buttons.forEach(([b, p]) => b.classList.toggle('on', String(v) === String(p)))
+        buttons.forEach(([b, p]) => b.classList.toggle('on', !!v[3] && v[2] === p[2] && v[4] === p[4]))
       }
       function edit(p) {
         if (!v.length || closed) return
