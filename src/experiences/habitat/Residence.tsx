@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import Hardware, { parts, railAt } from './Hardware'
 
@@ -7,9 +8,26 @@ const photos = [...base, ...shade].map((name) => new URL(`./lab/${name}.webp`, i
 
 // Blend the four fixed-camera light passes. The cloth has its own cropped set, so
 // the lit patch on the shade stays in place as its bottom edge moves.
-function Lighting({ night, led, offset }: { night: number; led: number; offset: number }) {
+function Lighting({
+  night,
+  led,
+  offset,
+  onReady,
+}: {
+  night: number
+  led: number
+  offset: number
+  onReady?: () => void
+}) {
   const frame = (i: number) => (
-    <img src={photos[i + offset]} alt="" draggable={false} style={{ opacity: i % 2 ? night : 1 }} />
+    <img
+      src={photos[i + offset]}
+      alt=""
+      draggable={false}
+      onLoad={i === 0 ? onReady : undefined}
+      onError={i === 0 ? onReady : undefined}
+      style={{ opacity: i % 2 ? night : 1 }}
+    />
   )
   return (
     <>
@@ -34,6 +52,7 @@ export default function Residence({
   focus: number | null
   inspect: (key: number) => void
 }) {
+  const [ready, setReady] = useState(false)
   const [light, , lux] = values
   const night = 1 - Math.min(1, Math.max(0, (lux - 20) / 480))
   const selected = focus === null ? null : parts[focus]
@@ -54,21 +73,23 @@ export default function Residence({
         <Lighting {...lighting} offset={0} />
       </div>
       <div className="hc-frame">
-        <div className="hc-photo" style={{ transform: camera }}>
+        <div className="hc-photo" data-loading={!ready} style={{ transform: camera }}>
           <div
             className="hc-lighting"
             style={{ filter: `brightness(${1 + Math.max(0, lux - 500) / 5300})` }}
           >
-            <Lighting {...lighting} offset={0} />
+            <Lighting {...lighting} offset={0} onReady={() => setReady(true)} />
             <div
+              hidden={!ready}
               className="hc-cloth"
               style={{ clipPath: `polygon(0 0,100% 0,100% ${cut(1780)}%,0 ${cut(1080)}%)` }}
             >
               <Lighting {...lighting} offset={4} />
             </div>
           </div>
-          <Hardware values={values} position={position} />
-          {!selected &&
+          {ready && <Hardware values={values} position={position} />}
+          {ready &&
+            !selected &&
             parts.slice(0, 4).map(({ title, x, y }, i) => (
               <button
                 key={title}

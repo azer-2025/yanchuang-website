@@ -80,6 +80,14 @@
   width: 100%;
   height: 100%;
 }
+/* Keep the same camera and preview while the first lighting pass loads. */
+.hc-ambient,
+.hc-photo {
+  background: url('./lab-preview.webp') center / cover no-repeat;
+}
+.hc-photo[data-loading='true'] {
+  filter: blur(clamp(5px, 0.75vw, 16px)) brightness(0.72);
+}
 .hc-photo {
   transition: transform 0.86s cubic-bezier(0.23, 1, 0.32, 1);
   mask-image: linear-gradient(#000 87%, transparent);
@@ -315,6 +323,7 @@
 }
 .hc-title p {
   margin-top: 12px;
+  line-height: 1.9;
   font-size: clamp(13px, 1.04vw, 17px);
   letter-spacing: 0.05em;
   color: #e8efef;

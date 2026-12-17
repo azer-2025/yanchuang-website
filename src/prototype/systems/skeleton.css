@@ -1,5 +1,4 @@
-.system-skeleton,
-.sk-scene {
+.system-skeleton {
   --base: #f5f5f7;
   --panel: white;
   --block: #e4e8ed;
@@ -19,8 +18,7 @@
   display: flex;
   flex-direction: column;
 }
-.system-skeleton i,
-.sk-scene i {
+.system-skeleton i {
   display: block;
   flex: none;
   height: 12px;
@@ -31,8 +29,7 @@
   background: var(--soft);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .system-skeleton i,
-  .sk-scene i {
+  .system-skeleton i {
     animation: sk-pulse 1.45s ease-in-out infinite alternate;
   }
   @keyframes sk-pulse {
@@ -295,27 +292,6 @@
 .system-skeleton:is([data-app='park'], [data-app='arm']) .sk-work {
   width: 94%;
   grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 470px);
-}
-.system-skeleton[data-app='home'],
-.sk-scene {
-  --base: #ede5da;
-  --panel: #faf7f2;
-  --block: #dcd3c8;
-  --soft: #e9e0d5;
-}
-.system-skeleton[data-app='home'] .sk-view,
-.system-skeleton[data-app='home'] > div > .sk-head {
-  background: transparent;
-}
-.sk-scene {
-  background: none;
-  display: grid;
-  place-items: center;
-}
-.sk-scene i {
-  width: 88%;
-  height: 64%;
-  border-radius: 24px;
 }
 @media (max-width: 880px) {
   .system-skeleton[data-app='jobs'] > div {

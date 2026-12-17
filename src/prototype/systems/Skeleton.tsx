@@ -1,3 +1,4 @@
+import { HabitatSkeleton } from '../../experiences/habitat/HabitatSkeleton'
 import './skeleton.css'
 
 function Rows({ count }: { count: number }) {
@@ -60,15 +61,8 @@ function MapLayout() {
   )
 }
 
-export function SceneSkeleton() {
-  return (
-    <div className="sk-scene" role="status" aria-label="正在加载三维住宅">
-      <i />
-    </div>
-  )
-}
-
 export function SystemSkeleton({ id }: { id: string }) {
+  if (id === 'home') return <HabitatSkeleton />
   return (
     <div className="system-skeleton" data-app={id} role="status" aria-label="正在加载项目">
       <div aria-hidden="true">
@@ -113,7 +107,7 @@ export function SystemSkeleton({ id }: { id: string }) {
             </div>
             <div className="sk-controls">
               <Header />
-              {(id === 'home' || id === 'plc') && <Cards count={id === 'home' ? 4 : 3} />}
+              {id === 'plc' && <Cards count={3} />}
               {id === 'park' && <i />}
               <Rows count={id === 'park' ? 3 : 6} />
             </div>
